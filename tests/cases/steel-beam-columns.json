@@ -385,6 +385,51 @@
     "B2": 1.0814
    },
    "pass": null
+  },
+  {
+   "id": "ST-BCD1",
+   "name": "Test: design, lightest W or S beam-column for Pu = 800 kN, Mux = 120 kN·m, L = 4 m",
+   "method": "LRFD",
+   "input": {
+    "mode": "interaction",
+    "shape": "W250x73",
+    "Ag": 9290,
+    "rx": 110,
+    "ry": 64.5,
+    "bf2tf": 8.93,
+    "htw": 23.1,
+    "Zx": 989800,
+    "Sx": 894700,
+    "J": 578600,
+    "rts": 72.1,
+    "ho": 239.8,
+    "Zy": 463800,
+    "Sy": 306400,
+    "dsec": 254,
+    "bf": 254,
+    "tf": 14.2,
+    "tw": 8.6,
+    "Ix": 113210000,
+    "Iy": 38880000,
+    "grade": "A992",
+    "Fy": 345,
+    "Kx": 1,
+    "Lx": 4000,
+    "Ky": 1,
+    "Ly": 4000,
+    "Lb": 4000,
+    "Cb": 1,
+    "Pr": 800,
+    "Mrx": 120,
+    "Mry": 0,
+    "task": "design",
+    "searchType": "all"
+   },
+   "expect": {
+    "shape": "W300x60",
+    "passing": 167
+   },
+   "pass": true
   }
  ]
 }

@@ -245,6 +245,101 @@
     "smax": 562.5
    },
    "pass": null
+  },
+  {
+   "id": "PS-D1",
+   "name": "Test: design, 300 × 750 pretensioned beam, 12 m, Class U",
+   "method": null,
+   "input": {
+    "mode": "stresses",
+    "task": "design",
+    "section": "rect",
+    "b": 300,
+    "h": 750,
+    "fc": 40,
+    "fci": 30,
+    "fpi": 1300,
+    "losses": 18,
+    "span": 12,
+    "gammaC": 24,
+    "wD": 5,
+    "wL": 10,
+    "sustainedL": 0,
+    "targetClass": "U",
+    "dTendon": 100,
+    "aStrand": 98.7,
+    "fpu": 1860,
+    "fpy": 1674
+   },
+   "expect": {
+    "StReq": 11443615,
+    "SbReq": 15389570,
+    "PiMin": 783.28,
+    "ApsReq": 602.52,
+    "strands": 7,
+    "Aps": 690.9,
+    "Pi": 898.17,
+    "eMid": 275,
+    "eEnd": 0,
+    "cls": "U",
+    "zoneInside": true
+   },
+   "pass": true
+  },
+  {
+   "id": "PS-D2",
+   "name": "Test: design, 250 × 450 section too small for the same loads (stops on purpose)",
+   "method": null,
+   "input": {
+    "mode": "stresses",
+    "task": "design",
+    "section": "rect",
+    "b": 250,
+    "h": 450,
+    "fc": 40,
+    "fci": 30,
+    "fpi": 1300,
+    "losses": 18,
+    "span": 12,
+    "gammaC": 24,
+    "wD": 5,
+    "wL": 10,
+    "sustainedL": 0,
+    "targetClass": "U",
+    "dTendon": 100,
+    "aStrand": 98.7,
+    "fpu": 1860,
+    "fpy": 1674
+   },
+   "ok": false,
+   "errorIncludes": "section is too small"
+  },
+  {
+   "id": "PS-D3",
+   "name": "Test: design, strands for Mu = 900 kN·m, bonded, 300 × 750",
+   "method": null,
+   "input": {
+    "mode": "flexure",
+    "task": "design",
+    "bond": "bonded",
+    "section": "rect",
+    "b": 300,
+    "h": 750,
+    "dp": 650,
+    "aStrand": 98.7,
+    "fpu": 1860,
+    "fpy": 1674,
+    "fc": 40,
+    "fse": 1066,
+    "As": 0,
+    "Mu": 900
+   },
+   "expect": {
+    "design": 11,
+    "Aps": 1085.7,
+    "phiMn": 921.9
+   },
+   "pass": true
   }
  ]
 }

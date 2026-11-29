@@ -125,7 +125,7 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     const { input, missing } = siInput();
     if (st.shapeError) return fail([st.shapeError + '.']);
     if (missing.length) return fail(['Every input needs a number. Check: ' + missing.slice(0, 4).join(', ') + (missing.length > 4 ? ' and others' : '') + '.']);
-    try { return def.solve(input, { edition: edition(), method: method(), sys: sys() }); }
+    try { return def.solve(input, { edition: edition(), method: method(), sys: sys(), shapes: shapesNow() }); }
     catch (e) { return fail(['This combination of inputs could not be calculated (' + e.message + ').']); }
   }
 
@@ -437,7 +437,7 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     st.banner = 'Loaded from ' + sent.from; st.transient = false; save();
   }
   const firstShape = fieldList().find((f) => f.type === 'shape');
-  if (firstShape && !shapesNow()) loadShapes().then(() => { if (outlet.isConnected) renderAll(); });
+  if ((firstShape || def.shapeSearch) && !shapesNow()) loadShapes().then(() => { if (outlet.isConnected) renderAll(); });
   renderAll();
 
   return {

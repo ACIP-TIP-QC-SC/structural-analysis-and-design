@@ -16,5 +16,8 @@ export default [
   { id: 's1c', test: 'BT-3c', name: 'Test: slip-critical with two slip planes', mode: 'slip', method: 'LRFD', inputs: P({ V: 300, planes: 2 }), expect: { RnSlipPlanes: 112.32 }, pass: true },
   { id: 'e1', test: 'BT-4', name: 'Test: eccentric group, 6 bolts, 150 kN at 200 mm (threads excluded)', mode: 'eccentric', method: 'LRFD', inputs: P({ threads: 'X' }),
     expect: { J: 37500, M: 30000, direct: 25.0, rx: 60.0, ry: 40.0, R: 88.459 }, pass: true },
-  { id: 'e2', name: 'Example: the same group with threads included (fails on purpose)', mode: 'eccentric', method: 'LRFD', inputs: P({}) }
+  { id: 'e2', name: 'Example: the same group with threads included (fails on purpose)', mode: 'eccentric', method: 'LRFD', inputs: P({}) },
+  { id: 'bd1', test: 'BT-D1', name: 'Test: design, bolts per line for Vu = 500 kN, 2 lines of M20 A325-N', mode: 'bearing', method: 'LRFD', inputs: P({ task: 'design', V: 500 }), expect: { design: 3, n: 6, connection: 525.90 }, governing: 'Bolt shear', pass: true },
+  { id: 'bd2', test: 'BT-D2', name: 'Test: design, rows of 2 bolts for 150 kN at 200 mm eccentricity', mode: 'eccentric', method: 'LRFD', inputs: P({ task: 'design' }), expect: { design: 4, n: 8, R: 58.612 }, pass: true },
+  { id: 'bd3', test: 'BT-D3', name: 'Test: design, slip-critical (Class A, service level), Va = 300 kN (ASD)', mode: 'slip', method: 'ASD', inputs: P({ task: 'design', V: 300 }), expect: { design: 5, n: 10, slipAvail: 374.41 }, pass: true }
 ];

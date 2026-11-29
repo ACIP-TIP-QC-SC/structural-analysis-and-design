@@ -198,7 +198,8 @@ const concrete = {
     service: { sustained: 0.45, total: 0.60, base: 'fc' },   // Table 424.5.4.1 (printed with f'ci; see Section 9.4)
     shear: { dMin: 0.8, a: 0.05, b: 4.8, c: 0.42, min: 0.17, ratioMax: 1.0, apply: 0.4 },   // 422.5.2.1, Table 422.5.8.2
     avMin: { a: 0.062, b: 0.35, c: 80 },                      // Table 409.6.3.3
-    spacing: { low: { h: 0.75, max: 600 }, high: { h: 0.375, max: 300 }, Vs: 0.33 }   // 409.7.6.2.2 for prestressed members
+    spacing: { low: { h: 0.75, max: 600 }, high: { h: 0.375, max: 300 }, Vs: 0.33 },   // 409.7.6.2.2 for prestressed members
+    design: { tendonCover: 100, strandArea: 98.7 }            // Design mode defaults (practice, not code values): bottom fibre to tendon centroid, 12.7 mm 7-wire strand area
   }
 };
 
@@ -357,6 +358,7 @@ const steel = {
     minSize: [{ t: 6, w: 3 }, { t: 13, w: 5 }, { t: 19, w: 6 }, { t: Infinity, w: 8 }],               // Table 510.2.4
     maxSize: { tLimit: 6, less: 2 },                                     // 510.2.2.2
     minLength: 4,                                                        // 510.2.2.2
+    sizes: [3, 5, 6, 8, 10, 12, 14, 16, 18, 20], designStep: 10,       // Design mode: common fillet sizes and the length step, mm (practice, not code values)
     longWeld: { start: 100, a: 1.2, b: 0.002, cap: 300, use: 180 },      // Eq. 510.2-1
     cjp: { tension: { k: 1.0, phi: 0.90, omega: 1.67 }, shear: { k: 0.60, phi: 1.00, omega: 1.50 } },   // Table 510.2.5
     pjp: { tension: { k: 0.60, phi: 0.80, omega: 1.88 }, shear: { k: 0.60, phi: 0.75, omega: 2.00 } }

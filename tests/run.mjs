@@ -9,6 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const TOL = 0.002, EQ_TOL = 0.001;
 const edition = (await import(pathToFileURL(join(root, 'js/codes/nscp2015.js')))).default;
+const shapes = JSON.parse(readFileSync(join(root, 'data/steel-shapes.json'), 'utf8'));   // for the Design (shape search) cases
 
 const pick = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 const sig = (x) => (typeof x === 'number' ? (Math.abs(x) >= 1e5 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(4) : String(Number(x.toPrecision(6)))) : String(x));
@@ -25,7 +26,7 @@ for (const file of readdirSync(join(here, 'cases')).filter((f) => f.endsWith('.j
   lines.push('', '== ' + suite.module + '  (' + suite.calc + ')');
   for (const c of suite.cases) {
     cases++;
-    const ctx = { edition, method: c.method || null };
+    const ctx = { edition, method: c.method || null, shapes };
     const rows = [];
     let bad = 0;
     const add = (name, exp, got, ok) => { total++; if (!ok) { bad++; failed++; } rows.push('   ' + pad(name, 30) + pad(sig(exp), 16) + pad(sig(got), 16) + (ok ? 'ok' : 'FAIL')); };

@@ -183,6 +183,102 @@
    },
    "ok": false,
    "errorIncludes": "slender elements for compression"
+  },
+  {
+   "id": "ST-CD1",
+   "name": "Test: design, lightest W or S column for Pu = 1600 kN, KL = 4.5 m",
+   "method": "LRFD",
+   "input": {
+    "mode": "buckling",
+    "shape": "W250x73",
+    "Ag": 9290,
+    "rx": 110,
+    "ry": 64.5,
+    "bf2tf": 8.93,
+    "htw": 23.1,
+    "dsec": 254,
+    "bf": 254,
+    "tf": 14.2,
+    "tw": 8.6,
+    "grade": "A992",
+    "Fy": 345,
+    "Kx": 1,
+    "Lx": 4500,
+    "Ky": 1,
+    "Ly": 4500,
+    "P": 1600,
+    "task": "design",
+    "searchType": "all"
+   },
+   "expect": {
+    "shape": "W200x72",
+    "passing": 156,
+    "searched": 311
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-CD2",
+   "name": "Test: design, A36 W column, KLx 6 m, KLy 3 m, depth ≤ 310 mm (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "buckling",
+    "shape": "W250x73",
+    "Ag": 9290,
+    "rx": 110,
+    "ry": 64.5,
+    "bf2tf": 8.93,
+    "htw": 23.1,
+    "dsec": 254,
+    "bf": 254,
+    "tf": 14.2,
+    "tw": 8.6,
+    "grade": "A36",
+    "Fy": 248,
+    "Kx": 1,
+    "Lx": 6000,
+    "Ky": 1,
+    "Ly": 3000,
+    "P": 900,
+    "task": "design",
+    "searchType": "W",
+    "maxDepth": 310
+   },
+   "expect": {
+    "shape": "W250x59",
+    "passing": 19
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-CD3",
+   "name": "Test: design, no W shape within 210 mm depth carries 20 000 kN (stops on purpose)",
+   "method": "LRFD",
+   "input": {
+    "mode": "buckling",
+    "shape": "W250x73",
+    "Ag": 9290,
+    "rx": 110,
+    "ry": 64.5,
+    "bf2tf": 8.93,
+    "htw": 23.1,
+    "dsec": 254,
+    "bf": 254,
+    "tf": 14.2,
+    "tw": 8.6,
+    "grade": "A992",
+    "Fy": 345,
+    "Kx": 1,
+    "Lx": 4500,
+    "Ky": 1,
+    "Ly": 4500,
+    "P": 20000,
+    "task": "design",
+    "searchType": "W",
+    "maxDepth": 210
+   },
+   "ok": false,
+   "errorIncludes": "passes every check"
   }
  ]
 }

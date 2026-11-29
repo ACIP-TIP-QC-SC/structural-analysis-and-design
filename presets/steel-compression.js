@@ -11,5 +11,8 @@ export default [
   { id: 'c3', test: 'ST-C3', name: 'Test: A36, KLx = 8 m, KLy = 4 m (x axis governs)', mode: 'buckling', method: 'LRFD', inputs: P({ grade: 'A36', Fy: 248, Lx: 8000, Ly: 4000, P: 1200 }),
     expect: { klrx: 72.727, klry: 62.016, axis: 'x', limit: 133.76, Fe: 373.19, Fcr: 187.78, Pn: 1744.5, LRFD: 1570.1, ASD: 1044.6 }, pass: true },
   { id: 'c5', test: 'ST-C4', name: 'Test: custom section with a slender web (stops on purpose)', mode: 'buckling', method: 'LRFD', inputs: P({ shape: 'custom', htw: 60 }), ok: false, errorIncludes: 'slender elements for compression' },
+  { id: 'cd1', test: 'ST-CD1', name: 'Test: design, lightest W or S column for Pu = 1600 kN, KL = 4.5 m', mode: 'buckling', method: 'LRFD', inputs: P({ task: 'design', searchType: 'all' }), expect: { shape: 'W200x72', passing: 156, searched: 311 }, pass: true },
+  { id: 'cd2', test: 'ST-CD2', name: 'Test: design, A36 W column, KLx 6 m, KLy 3 m, depth ≤ 310 mm (ASD)', mode: 'buckling', method: 'ASD', inputs: P({ task: 'design', searchType: 'W', grade: 'A36', Fy: 248, Lx: 6000, Ly: 3000, P: 900, maxDepth: 310 }), expect: { shape: 'W250x59', passing: 19 }, pass: true },
+  { id: 'cd3', test: 'ST-CD3', name: 'Test: design, no W shape within 210 mm depth carries 20 000 kN (stops on purpose)', mode: 'buckling', method: 'LRFD', inputs: P({ task: 'design', searchType: 'W', P: 20000, maxDepth: 210 }), ok: false, errorIncludes: 'passes every check' },
   { id: 'c4', name: 'Example: overloaded column (fails on purpose)', mode: 'buckling', method: 'LRFD', inputs: P({ Lx: 6000, Ly: 6000, P: 1800 }) }
 ];

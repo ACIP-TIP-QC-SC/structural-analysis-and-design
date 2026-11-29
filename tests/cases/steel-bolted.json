@@ -490,6 +490,190 @@
     "R": 88.459
    },
    "pass": true
+  },
+  {
+   "id": "BT-D1",
+   "name": "Test: design, bolts per line for Vu = 500 kN, 2 lines of M20 A325-N",
+   "method": "LRFD",
+   "input": {
+    "mode": "bearing",
+    "grade": "A325",
+    "bolt": 20,
+    "threads": "N",
+    "planes": 1,
+    "lines": 2,
+    "perLine": 2,
+    "t": 12,
+    "Fu": 400,
+    "Le": 40,
+    "s": 75,
+    "edge": "sheared",
+    "deformation": true,
+    "V": 500,
+    "T": null,
+    "surface": "A",
+    "hole": "std",
+    "level": "service",
+    "Tslip": null,
+    "Nb": 1,
+    "layout": "pattern",
+    "rows": 3,
+    "cols": 2,
+    "pitch": 75,
+    "gauge": 100,
+    "points": [
+     {
+      "x": 0,
+      "y": 0
+     },
+     {
+      "x": 100,
+      "y": 0
+     },
+     {
+      "x": 0,
+      "y": 75
+     },
+     {
+      "x": 100,
+      "y": 75
+     }
+    ],
+    "P": 150,
+    "angle": 0,
+    "ex": 200,
+    "ey": 0,
+    "task": "design"
+   },
+   "expect": {
+    "design": 3,
+    "n": 6,
+    "connection": 525.9
+   },
+   "pass": true,
+   "governing": "Bolt shear"
+  },
+  {
+   "id": "BT-D2",
+   "name": "Test: design, rows of 2 bolts for 150 kN at 200 mm eccentricity",
+   "method": "LRFD",
+   "input": {
+    "mode": "eccentric",
+    "grade": "A325",
+    "bolt": 20,
+    "threads": "N",
+    "planes": 1,
+    "lines": 2,
+    "perLine": 2,
+    "t": 12,
+    "Fu": 400,
+    "Le": 40,
+    "s": 75,
+    "edge": "sheared",
+    "deformation": true,
+    "V": 300,
+    "T": null,
+    "surface": "A",
+    "hole": "std",
+    "level": "service",
+    "Tslip": null,
+    "Nb": 1,
+    "layout": "pattern",
+    "rows": 3,
+    "cols": 2,
+    "pitch": 75,
+    "gauge": 100,
+    "points": [
+     {
+      "x": 0,
+      "y": 0
+     },
+     {
+      "x": 100,
+      "y": 0
+     },
+     {
+      "x": 0,
+      "y": 75
+     },
+     {
+      "x": 100,
+      "y": 75
+     }
+    ],
+    "P": 150,
+    "angle": 0,
+    "ex": 200,
+    "ey": 0,
+    "task": "design"
+   },
+   "expect": {
+    "design": 4,
+    "n": 8,
+    "R": 58.612
+   },
+   "pass": true
+  },
+  {
+   "id": "BT-D3",
+   "name": "Test: design, slip-critical (Class A, service level), Va = 300 kN (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "slip",
+    "grade": "A325",
+    "bolt": 20,
+    "threads": "N",
+    "planes": 1,
+    "lines": 2,
+    "perLine": 2,
+    "t": 12,
+    "Fu": 400,
+    "Le": 40,
+    "s": 75,
+    "edge": "sheared",
+    "deformation": true,
+    "V": 300,
+    "T": null,
+    "surface": "A",
+    "hole": "std",
+    "level": "service",
+    "Tslip": null,
+    "Nb": 1,
+    "layout": "pattern",
+    "rows": 3,
+    "cols": 2,
+    "pitch": 75,
+    "gauge": 100,
+    "points": [
+     {
+      "x": 0,
+      "y": 0
+     },
+     {
+      "x": 100,
+      "y": 0
+     },
+     {
+      "x": 0,
+      "y": 75
+     },
+     {
+      "x": 100,
+      "y": 75
+     }
+    ],
+    "P": 150,
+    "angle": 0,
+    "ex": 200,
+    "ey": 0,
+    "task": "design"
+   },
+   "expect": {
+    "design": 5,
+    "n": 10,
+    "slipAvail": 374.41
+   },
+   "pass": true
   }
  ]
 }

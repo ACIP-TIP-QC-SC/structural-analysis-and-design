@@ -159,6 +159,147 @@
     "wReq": 5.4989
    },
    "pass": true
+  },
+  {
+   "id": "WD-D1",
+   "name": "Test: design, fillet size for two 150 mm welds, Pu = 300 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "fillet",
+    "FEXX": 480,
+    "w": 8,
+    "nLong": 2,
+    "Llong": 150,
+    "Ltrans": 0,
+    "angle": 0,
+    "t": 10,
+    "Fy": 248,
+    "Fu": 400,
+    "P": 300,
+    "groove": "cjp",
+    "loading": "tension",
+    "Lw": 200,
+    "E": 6,
+    "layout": "C",
+    "a": 250,
+    "b": 150,
+    "segments": [
+     {
+      "x1": 0,
+      "y1": 0,
+      "x2": 0,
+      "y2": 200
+     },
+     {
+      "x1": 100,
+      "y1": 0,
+      "x2": 100,
+      "y2": 200
+     }
+    ],
+    "ex": 250,
+    "ey": 0,
+    "task": "design",
+    "solveFor": "size"
+   },
+   "expect": {
+    "design": 8,
+    "wNeed": 6.5483
+   },
+   "pass": true
+  },
+  {
+   "id": "WD-D2",
+   "name": "Test: design, length of two 6 mm fillets for Pu = 300 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "fillet",
+    "FEXX": 480,
+    "w": 6,
+    "nLong": 2,
+    "Llong": 150,
+    "Ltrans": 0,
+    "angle": 0,
+    "t": 10,
+    "Fy": 248,
+    "Fu": 400,
+    "P": 300,
+    "groove": "cjp",
+    "loading": "tension",
+    "Lw": 200,
+    "E": 6,
+    "layout": "C",
+    "a": 250,
+    "b": 150,
+    "segments": [
+     {
+      "x1": 0,
+      "y1": 0,
+      "x2": 0,
+      "y2": 200
+     },
+     {
+      "x1": 100,
+      "y1": 0,
+      "x2": 100,
+      "y2": 200
+     }
+    ],
+    "ex": 250,
+    "ey": 0,
+    "task": "design",
+    "solveFor": "length"
+   },
+   "expect": {
+    "design": 170,
+    "lNeed": 163.71
+   },
+   "pass": true
+  },
+  {
+   "id": "WD-D3",
+   "name": "Test: design, no fillet up to 8 mm in a 10 mm plate carries 600 kN on 2 × 150 mm (stops on purpose)",
+   "method": "LRFD",
+   "input": {
+    "mode": "fillet",
+    "FEXX": 480,
+    "w": 8,
+    "nLong": 2,
+    "Llong": 150,
+    "Ltrans": 0,
+    "angle": 0,
+    "t": 10,
+    "Fy": 248,
+    "Fu": 400,
+    "P": 600,
+    "groove": "cjp",
+    "loading": "tension",
+    "Lw": 200,
+    "E": 6,
+    "layout": "C",
+    "a": 250,
+    "b": 150,
+    "segments": [
+     {
+      "x1": 0,
+      "y1": 0,
+      "x2": 0,
+      "y2": 200
+     },
+     {
+      "x1": 100,
+      "y1": 0,
+      "x2": 100,
+      "y2": 200
+     }
+    ],
+    "ex": 250,
+    "ey": 0,
+    "task": "design",
+    "solveFor": "size"
+   },
+   "ok": false,
+   "errorIncludes": "No fillet size"
   }
  ]
 }

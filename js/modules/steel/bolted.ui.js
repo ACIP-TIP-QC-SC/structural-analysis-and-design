@@ -1,7 +1,7 @@
 // Bolted connections: module definition and live drawings.
 import { solve } from './bolted.calc.js';
 import presets from '../../../presets/steel-bolted.js';
-import { num, sel } from './fields.js';
+import { num, sel, MEMBER_TASKS, isDesign } from './fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, circle, arrow } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -14,12 +14,12 @@ function fields(mode, method, val, ed) {
     f.push(sel('layout', 'Bolt layout', 'Group', 'pattern', [{ value: 'pattern', label: 'Rows × columns' }, { value: 'free', label: 'Free coordinates' }], { wide: true }));
     if (val.layout === 'free') f.push({ key: 'points', type: 'list', label: 'Bolt coordinates', step: 'Group', minRows: 2, maxRows: 40, columns: [{ key: 'x', label: 'x', quantity: 'length_mm' }, { key: 'y', label: 'y', quantity: 'length_mm' }],
       default: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 75 }, { x: 100, y: 75 }] });
-    else f.push(num('rows', 'rows', '', 'count', 'Group', 3, { min: 1 }), num('cols', 'columns', '', 'count', 'Group', 2, { min: 1 }), num('pitch', 'pitch between rows', 's', 'length_mm', 'Group', 75), num('gauge', 'gauge between columns', 'g', 'length_mm', 'Group', 100));
+    else f.push(...(isDesign(val) ? [] : [num('rows', 'rows', '', 'count', 'Group', 3, { min: 1 })]), num('cols', 'columns', '', 'count', 'Group', 2, { min: 1 }), num('pitch', 'pitch between rows', 's', 'length_mm', 'Group', 75), num('gauge', 'gauge between columns', 'g', 'length_mm', 'Group', 100));
     f.push(num('P', 'load on the group (' + (method || 'LRFD') + ')', 'P' + dem, 'force', 'Loads', 150), num('angle', 'load direction from the vertical (0 = downward)', 'θ', 'angle_deg', 'Loads', 0),
       num('ex', 'horizontal distance of the load from the centroid', 'ex', 'length_mm', 'Loads', 200), num('ey', 'vertical distance of the load from the centroid', 'ey', 'length_mm', 'Loads', 0));
     return f;
   }
-  f.push(num('lines', 'lines of bolts parallel to the load', '', 'count', 'Plates', 2, { min: 1 }), num('perLine', 'bolts in each line', '', 'count', 'Plates', 2, { min: 1 }),
+  f.push(num('lines', 'lines of bolts parallel to the load', '', 'count', 'Plates', 2, { min: 1 }), ...(isDesign(val) ? [] : [num('perLine', 'bolts in each line', '', 'count', 'Plates', 2, { min: 1 })]),
     num('t', 'thickness of the thinner or weaker part', 't', 'length_mm', 'Plates', 12), num('Fu', 'tensile strength of that part', 'Fu', 'stress', 'Plates', 400),
     num('Le', 'end distance', 'Le', 'length_mm', 'Plates', 40), num('s', 'spacing', 's', 'length_mm', 'Plates', 75),
     sel('edge', 'Edge type', 'Plates', 'sheared', [{ value: 'sheared', label: 'Sheared edge' }, { value: 'rolled', label: 'Rolled or gas-cut edge' }]),
@@ -71,7 +71,8 @@ export default {
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'bearing', label: 'Bearing-type', icon: 'bolts' }, { id: 'slip', label: 'Slip-critical', icon: 'bolts' }, { id: 'eccentric', label: 'Eccentric group', icon: 'bolts' }],
   steps: (mode) => (mode === 'eccentric' ? ['Setup', 'Bolts', 'Group', 'Loads', 'Results'] : mode === 'slip' ? ['Setup', 'Bolts', 'Plates', 'Slip', 'Loads', 'Results'] : ['Setup', 'Bolts', 'Plates', 'Loads', 'Results']),
+  tasks: () => MEMBER_TASKS,
   fields, presets, solve, draw,
   setupNote: 'Bolt stresses are the values printed in NSCP 2015, which differ from some other editions. The value used is shown in the first solution step.',
-  stepHelp: (step, mode) => (step === 'Group' ? 'Coordinates are in mm. The load acts at the given distance from the centroid of the group.' : '')
+  stepHelp: (step, mode, method, val) => (isDesign(val) && (step === 'Plates' || step === 'Group') ? (mode === 'eccentric' ? 'In Design mode the number of rows is an answer: rows are added until the critical bolt passes. Give the columns, pitch and gauge.' : 'In Design mode the number of bolts in each line is an answer: bolts are added until every check passes.') : step === 'Group' ? 'Coordinates are in mm. The load acts at the given distance from the centroid of the group.' : '')
 };

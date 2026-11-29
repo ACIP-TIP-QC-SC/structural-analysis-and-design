@@ -2,7 +2,7 @@
 import { solve } from './prestressed.calc.js';
 import presets from '../../../presets/rc-prestressed.js';
 import { fcField, fyField, num, sel } from './fields.js';
-import { canvas, fit, rect, line, text, cap, dimH, dimV, pline, poly, circle } from '../../ui/drawing.js';
+import { canvas, fit, rect, line, text, cap, dimH, dimV, pline, poly, circle, lineChart } from '../../ui/drawing.js';
 import { fmt } from '../../core/format.js';
 
 const strand = (step, ed, val) => {
@@ -14,16 +14,21 @@ const lambdaField = (step) => num('lambda', 'lightweight factor (1.0 normal weig
 
 function fields(mode, method, val, ed) {
   if (mode === 'stresses') {
-    const custom = val.section === 'custom', steel = val.force !== 'direct';
+    const custom = val.section === 'custom', design = val.task === 'design', steel = design || val.force !== 'direct';
     const f = [sel('section', 'Section', 'Section', 'rect', [{ value: 'rect', label: 'Rectangular' }, { value: 'custom', label: 'Custom section (A, I, yt, yb)' }])];
     if (custom) f.push(num('A', 'area', 'A', 'area', 'Section', 225000), num('I', 'moment of inertia', 'I', 'inertia', 'Section', 10546.875e6), num('yt', 'centroid to the top fibre', 'yt', 'length_mm', 'Section', 375), num('yb', 'centroid to the bottom fibre', 'yb', 'length_mm', 'Section', 375), num('h', 'total depth', 'h', 'length_mm', 'Section', 750));
     else f.push(num('b', 'width', 'b', 'length_mm', 'Section', 300), num('h', 'total depth', 'h', 'length_mm', 'Section', 750));
     f.push(fcField(ed, 'Section', { default: 40, choices: null }), num('fci', "concrete strength at transfer", "f'ci", 'stress', 'Section', 30));
-    f.push(sel('force', 'Prestress given as', 'Prestress', 'steel', [{ value: 'steel', label: 'Tendon area and stress' }, { value: 'direct', label: 'Forces Pi and Pe' }], { wide: true }));
-    if (steel) f.push(num('Aps', 'area of prestressing steel', 'Aps', 'area', 'Prestress', 789.6), num('fpi', 'tendon stress just after transfer', 'fpi', 'stress', 'Prestress', 1300),
+    if (design) f.push(num('fpi', 'tendon stress just after transfer', 'fpi', 'stress', 'Prestress', 1300), num('losses', 'long-term losses (%)', 'losses', 'ratio', 'Prestress', 18, { min: 0, max: 40 }),
+      sel('targetClass', 'Target class', 'Prestress', 'U', [{ value: 'U', label: 'Class U (uncracked)' }, { value: 'T', label: 'Class T (transition)' }]),
+      num('dTendon', 'bottom fibre to the tendon centroid (sets e max)', 'cp', 'length_mm', 'Prestress', ed.concrete.prestress.design.tendonCover),
+      num('aStrand', 'area of one strand (blank: exact Aps)', 'Ap1', 'area', 'Prestress', ed.concrete.prestress.design.strandArea, { optional: true }));
+    else f.push(sel('force', 'Prestress given as', 'Prestress', 'steel', [{ value: 'steel', label: 'Tendon area and stress' }, { value: 'direct', label: 'Forces Pi and Pe' }], { wide: true }));
+    if (design) { /* Aps, Pi and the eccentricities are answers */ }
+    else if (steel) f.push(num('Aps', 'area of prestressing steel', 'Aps', 'area', 'Prestress', 789.6), num('fpi', 'tendon stress just after transfer', 'fpi', 'stress', 'Prestress', 1300),
       num('losses', 'long-term losses (%)', 'losses', 'ratio', 'Prestress', 18, { min: 0, max: 40 }), ...strand('Prestress', ed, val));
     else f.push(num('Pi', 'prestress force just after transfer', 'Pi', 'force', 'Prestress', 1000), num('Pe', 'effective prestress force after losses', 'Pe', 'force', 'Prestress', 820));
-    f.push(num('eMid', 'eccentricity at midspan (below the centroid +)', 'e mid', 'length_mm', 'Prestress', 275), num('eEnd', 'eccentricity at the ends (below the centroid +)', 'e end', 'length_mm', 'Prestress', 275));
+    if (!design) f.push(num('eMid', 'eccentricity at midspan (below the centroid +)', 'e mid', 'length_mm', 'Prestress', 275), num('eEnd', 'eccentricity at the ends (below the centroid +)', 'e end', 'length_mm', 'Prestress', 275));
     f.push(num('span', 'simple span', 'L', 'length_m', 'Loads', 12), num('gammaC', 'unit weight of concrete (0 when the self weight is in wD)', 'γc', 'unitweight', 'Loads', 24, { min: 0 }),
       num('wD', 'superimposed dead load', 'wD', 'lineload', 'Loads', 5, { min: 0 }), num('wL', 'live load', 'wL', 'lineload', 'Loads', 10, { min: 0 }),
       num('sustainedL', 'sustained fraction of the live load', 'ψ', 'ratio', 'Loads', 0, { min: 0, max: 1 }));
@@ -33,10 +38,10 @@ function fields(mode, method, val, ed) {
     const f = [sel('bond', 'Tendons', 'Section', 'bonded', [{ value: 'bonded', label: 'Bonded' }, { value: 'unbonded', label: 'Unbonded' }]),
       num('b', 'width', 'b', 'length_mm', 'Section', 300), num('h', 'total depth', 'h', 'length_mm', 'Section', 750), num('dp', 'depth to the tendon centroid', 'dp', 'length_mm', 'Section', 650),
       fcField(ed, 'Section', { default: 40, choices: null }), lambdaField('Section'),
-      num('Aps', 'area of prestressing steel', 'Aps', 'area', 'Tendons', 789.6), ...strand('Tendons', ed, val), num('fse', 'effective stress after losses', 'fse', 'stress', 'Tendons', 1066),
+      ...(val.task === 'design' ? [num('aStrand', 'area of one strand', 'Ap1', 'area', 'Tendons', ed.concrete.prestress.design.strandArea)] : [num('Aps', 'area of prestressing steel', 'Aps', 'area', 'Tendons', 789.6)]), ...strand('Tendons', ed, val), num('fse', 'effective stress after losses', 'fse', 'stress', 'Tendons', 1066),
       num('As', 'non-prestressed tension steel (optional)', 'As', 'area', 'Tendons', 0, { min: 0 }), fyField(ed, 'Tendons'), num('d', 'depth to the non-prestressed steel (optional)', 'd', 'length_mm', 'Tendons', null, { optional: true })];
     if (val.bond === 'unbonded') f.push(num('span', 'span (for ln / h)', 'ln', 'length_m', 'Loads', 12));
-    f.push(num('Mu', 'factored moment (optional)', 'Mu', 'moment', 'Loads', null, { optional: true, min: 0 }));
+    f.push(val.task === 'design' ? num('Mu', 'factored moment', 'Mu', 'moment', 'Loads', 900, { min: 0 }) : num('Mu', 'factored moment (optional)', 'Mu', 'moment', 'Loads', null, { optional: true, min: 0 }));
     return f;
   }
   return [num('bw', 'web width', 'bw', 'length_mm', 'Section', 300), num('h', 'total depth', 'h', 'length_mm', 'Section', 750), num('dp', 'depth to the tendon centroid', 'dp', 'length_mm', 'Section', 650),
@@ -105,8 +110,40 @@ function drawShear(D, o) {
   return svg;
 }
 
+// Design view: elevation with the tendon limit zone, and the Magnel diagram (e against 10⁶/Pi).
+function drawDesign(D, o) {
+  const G = D.design, svg = canvas(520, 330, 'Tendon limit zone along the span and the Magnel diagram', o);
+  if (!(D.h > 0)) return svg;
+  const x0 = 30, x1 = 490, yT = 24, hh = 90, k = hh / D.h, yC = yT + D.yt * k, X = (xi) => x0 + xi * (x1 - x0);
+  const zone = G.zone.concat(G.zone.slice(0, -1).reverse().map((z) => Object.assign({}, z, { xi: 1 - z.xi })));
+  svg.add(rect(x0, yT, x1 - x0, hh, 'conc'), line(x0 - 6, yC, x1 + 6, yC, 'dash'));
+  svg.add(poly(zone.map((z) => [X(z.xi), yC + Math.max(z.lo, G.eMin) * k]).concat(zone.slice().reverse().map((z) => [X(z.xi), yC + Math.min(z.hi, G.eMax) * k])), 'comp'));
+  const pts = []; for (let i = 0; i <= 20; i++) { const xi = i / 20; pts.push([X(xi), yC + (G.eEnd + (G.e - G.eEnd) * 4 * xi * (1 - xi)) * k]); }
+  svg.add(pline(pts, 'markline'), text((x0 + x1) / 2, yT - 6, 'tendon (orange) inside its limit zone (shaded); depth exaggerated', 'middle'));
+  const sc = 1e9, yMax = Math.max(G.x * sc * 2.2, 1e-6);
+  // Each condition is a straight line in (e, 10⁹/Pi); clip it to the plotted box.
+  const clip = (l) => {
+    if (l.rhs === 0) return null;
+    const y = (e) => (l.k0 + l.k1 * e) / l.rhs * sc, ya = y(G.eMin), yb = y(G.eMax);
+    let ta = 0, tb = 1;
+    [[ya, yb, 0], [ya, yb, yMax]].forEach(([p, q, lim], i) => {
+      const d = q - p; if (Math.abs(d) < 1e-15) { if ((i === 0 && p < lim) || (i === 1 && p > lim)) { ta = 1; tb = 0; } return; }
+      const t = (lim - p) / d;
+      if ((i === 0) === (d > 0)) ta = Math.max(ta, t); else tb = Math.min(tb, t);
+    });
+    if (ta >= tb) return null;
+    const at = (t) => [G.eMin + t * (G.eMax - G.eMin), ya + t * (yb - ya)];
+    return { pts: [at(ta), at(tb)], cls: l.rhs > 0 ? 'line' : 'markline' };
+  };
+  const series = G.lines.map(clip).filter(Boolean);
+  svg.add(lineChart({ x: 70, y: 150, w: 380, h: 150, series, xMin: G.eMin, xMax: G.eMax, yMin: 0, yMax, xLabel: 'e (mm, below the centroid +)', yLabel: '10⁹ / Pi (1/N)',
+    markers: [{ x: G.e, y: G.x * sc, label: 'design' }], vlines: [{ x: G.eMax, label: 'e max' }] }));
+  return svg;
+}
+
 function draw(result, o) {
   const D = result.diagram || {};
+  if (D.design && D.mode === 'stresses') return drawDesign(D, o);
   if (D.mode === 'flexure') return drawFlexure(D, o);
   if (D.mode === 'shear') return drawShear(D, o);
   return drawStresses(D, o);
@@ -116,9 +153,12 @@ export default {
   id: 'rc/prestressed', group: 'rc', title: 'Prestressed',
   methods: [],
   modes: [{ id: 'stresses', label: 'Stresses', icon: 'beam' }, { id: 'flexure', label: 'Flexural strength', icon: 'beam' }, { id: 'shear', label: 'Shear', icon: 'beam' }],
+  tasks: (mode) => (mode === 'shear' ? [] : [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }]),
   steps: (mode) => (mode === 'stresses' ? ['Setup', 'Section', 'Prestress', 'Loads', 'Results'] : ['Setup', 'Section', 'Tendons', 'Loads', 'Results']),
   fields, presets, solve, draw,
   setupNote: 'Simply supported prestressed beams of rectangular section (a custom section for the stresses). Concrete stresses at transfer and at service with their permissible values and the class of the member, flexural strength with the approximate tendon stress fps and the minimum strength or reinforcement, and shear by the approximate method. Strain compatibility, flanged sections and the detailed shear method (Vci, Vcw) are not covered.',
   signNote: 'Compression is negative and tension positive. Eccentricity is positive below the centroid.',
-  stepHelp: (step, mode) => (step === 'Loads' && mode === 'stresses' ? 'Service (unfactored) loads. γc = 0 when the self weight is already in wD.' : step === 'Loads' ? 'Factored loads at the section considered.' : '')
+  stepHelp: (step, mode, method, val) => (val.task === 'design' && step === 'Prestress' ? 'In Design mode Aps, Pi and the eccentricities are answers. The section is checked against the moduli needed by the stress limits, Pi and e come from the Magnel diagram, and the tendon is kept inside its limit zone.'
+    : val.task === 'design' && step === 'Tendons' ? 'In Design mode the number of strands is an answer: strands are added until φMn ≥ Mu and the minimum strength is met.'
+    : step === 'Loads' && mode === 'stresses' ? 'Service (unfactored) loads. γc = 0 when the self weight is already in wD.' : step === 'Loads' ? 'Factored loads at the section considered.' : '')
 };

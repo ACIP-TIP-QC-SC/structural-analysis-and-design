@@ -36,3 +36,14 @@ export function estimatePatch(est, keys) {
 }
 export const W250x73 = { Ag: 9290, dsec: 254, bf: 254, tf: 14.2, tw: 8.6, bf2tf: 8.93, htw: 23.1, Ix: 113.21e6, Zx: 989.8e3, Sx: 894.7e3, rx: 110, Zy: 463.8e3, Sy: 306.4e3, ry: 64.5, J: 578.6e3, rts: 72.1, ho: 239.8, Iy: 38.88e6 };
 export const W250x45 = { Ag: 5703, dsec: 267, bf: 148, tf: 13.0, tw: 7.6, bf2tf: 5.7, htw: 29.5, Ix: 70.759e6, Zx: 599.8e3, Sx: 530.9e3, rx: 111, Zy: 144.9e3, Sy: 94.23e3, ry: 34.8, J: 258.9e3, rts: 40.6, ho: 253.7 };
+
+// Analyze / Design switch of the member modules. In Design the shape is an answer, not an input.
+export const MEMBER_TASKS = [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }];
+export const isDesign = (val) => val.task === 'design';
+const TYPE_LABEL = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)' };
+export function searchFields(types, step, def) {
+  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] })).concat(types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
+  return [sel('searchType', 'Shapes to search', step, def || types[0], opts, { wide: true }),
+    num('maxDepth', 'depth limit (optional)', 'd max', 'length_mm', step, null, { optional: true })];
+}
+export const DESIGN_HELP = 'In Design mode the section is an answer, not an input. Every shape of the chosen type is analyzed and the lightest one that passes every check is chosen. A depth limit is optional.';

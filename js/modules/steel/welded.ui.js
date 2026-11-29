@@ -1,7 +1,7 @@
 // Welded connections: module definition and live drawings.
 import { solve } from './welded.calc.js';
 import presets from '../../../presets/steel-welded.js';
-import { num, sel } from './fields.js';
+import { num, sel, MEMBER_TASKS, isDesign } from './fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, circle, arrow, path, poly } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -26,7 +26,9 @@ function fields(mode, method, val, ed) {
       num('Fy', 'base metal yield strength', 'Fy', 'stress', 'Base metal', 248), num('Fu', 'base metal tensile strength', 'Fu', 'stress', 'Base metal', 400), num('P', 'required strength', dem, 'force', 'Loads', 450));
     return f;
   }
-  f.push(num('w', 'fillet leg size', 'w', 'length_mm', 'Weld', 8), num('nLong', 'number of longitudinal welds', '', 'count', 'Weld', 2, { min: 0 }), num('Llong', 'length of each longitudinal weld', 'ℓ', 'length_mm', 'Weld', 150, { min: 0 }),
+  const design = isDesign(val), forLen = design && val.solveFor === 'length';
+  if (design) f.push(sel('solveFor', 'Find', 'Weld', 'size', [{ value: 'size', label: 'Fillet size for the lengths given' }, { value: 'length', label: 'Length of the longitudinal welds for the size given' }], { wide: true }));
+  f.push(...(design && !forLen ? [] : [num('w', 'fillet leg size', 'w', 'length_mm', 'Weld', 8)]), num('nLong', 'number of longitudinal welds', '', 'count', 'Weld', 2, { min: 0 }), ...(forLen ? [] : [num('Llong', 'length of each longitudinal weld', 'ℓ', 'length_mm', 'Weld', 150, { min: 0 })]),
     num('Ltrans', 'total length of transverse welds', '', 'length_mm', 'Weld', 0, { min: 0 }), num('angle', 'load angle to the weld axis (only without transverse welds)', 'θ', 'angle_deg', 'Weld', 0, { min: 0, max: 90 }),
     num('t', 'thickness of the thinner part joined', 't', 'length_mm', 'Base metal', 10), num('Fy', 'base metal yield strength', 'Fy', 'stress', 'Base metal', 248), num('Fu', 'base metal tensile strength', 'Fu', 'stress', 'Base metal', 400),
     num('P', 'required strength', dem, 'force', 'Loads', 300));
@@ -72,6 +74,7 @@ export default {
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'fillet', label: 'Fillet', icon: 'bolts' }, { id: 'groove', label: 'Groove', icon: 'bolts' }, { id: 'eccentric', label: 'Eccentric group', icon: 'bolts' }],
   steps: (mode) => (mode === 'eccentric' ? ['Setup', 'Weld', 'Loads', 'Results'] : ['Setup', 'Weld', 'Base metal', 'Loads', 'Results']),
+  tasks: (mode) => (mode === 'fillet' ? MEMBER_TASKS : []),
   fields, presets, solve, draw,
-  stepHelp: (step, mode) => (mode === 'eccentric' && step === 'Weld' ? 'Each weld is treated as a line of unit throat. Coordinates are in mm.' : '')
+  stepHelp: (step, mode, method, val) => (mode === 'fillet' && step === 'Weld' && isDesign(val) ? 'In Design mode the fillet size (or the weld length) is an answer: the smallest standard value that passes every check is used.' : mode === 'eccentric' && step === 'Weld' ? 'Each weld is treated as a line of unit throat. Coordinates are in mm.' : '')
 };

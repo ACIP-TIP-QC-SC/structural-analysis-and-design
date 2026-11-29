@@ -1493,7 +1493,9 @@ export const hasViz = (id) => !!BUILD[id];
 export function buildModel(id, mode, input, result) {
   const fn = BUILD[id];
   if (!fn || !result || !result.ok) return null;
-  const model = fn(input || {}, result, mode);
+  // In Design mode the sized member (chosen shape, footing size, ...) travels in diagram.designInput.
+  const inp = result.diagram && result.diagram.designInput ? Object.assign({}, input || {}, result.diagram.designInput) : (input || {});
+  const model = fn(inp, result, mode);
   if (!model || !model.parts || !model.parts.length) return null;
   return model;
 }

@@ -2,6 +2,7 @@
 // Units: mm, mm², MPa, kN; moments of the bolt group in kN·mm.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { available } from './common.js';
+import { designSize } from './shapeSearch.js';
 import { boltGroup, boltPattern } from './groupElastic.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force';
@@ -22,8 +23,21 @@ export function combinedFnt(grade, threads, frv, method, ed) {
   return Math.max(0, Math.min(grade.Fnt, raw));
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design: the fewest bolts in each line (bearing-type and slip-critical) or rows (eccentric rows × columns pattern).
+const COUNTS = Array.from({ length: 20 }, (_, i) => i + 1);
+function main(input, ctx) {
+  if (input.task !== 'design') return run(input, ctx);
+  if (input.mode === 'eccentric') {
+    if (input.layout === 'free') return { vals: { error: 'free layout' }, result: fail(['Design finds the number of rows of a rows × columns pattern. Choose that layout, or use Analyze for free coordinates.']) };
+    return designSize({ input, ctx, run, key: 'rows', values: COUNTS, name: 'number of rows', clause: 'bolt.shear', criteria: 'the eccentric load (critical bolt)',
+      show: (x) => x + ' rows of ' + Math.round(input.cols) + ' (' + x * Math.round(input.cols) + ' bolts)', hint: 'Add columns, use a larger bolt or a stronger grade.' });
+  }
+  return designSize({ input, ctx, run, key: 'perLine', values: COUNTS, name: 'bolts in each line', clause: 'bolt.shear', criteria: 'the required shear' + (input.mode === 'slip' ? ' and slip resistance' : ''),
+    show: (x) => x + ' (' + x * Math.round(input.lines) + ' bolts in ' + Math.round(input.lines) + ' line' + (Math.round(input.lines) > 1 ? 's' : '') + ')', hint: 'Add lines of bolts, use a larger bolt or a thicker part.' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, B = ed.steel.bolt, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD';

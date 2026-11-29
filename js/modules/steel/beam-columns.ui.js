@@ -1,7 +1,7 @@
 // Steel beam-columns: module definition and live drawing.
 import { solve } from './beam-columns.calc.js';
 import presets from '../../../presets/steel-beam-columns.js';
-import { num, sel, gradeFields, iProps, estimatePatch, W250x73 } from './fields.js';
+import { num, sel, gradeFields, iProps, estimatePatch, W250x73, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, line, text, cap, iShape, arrow, path, hatch } from '../../ui/drawing.js';
 import { fmt } from '../../core/format.js';
@@ -10,8 +10,9 @@ const KEYS = ['Ag', 'rx', 'ry', 'bf2tf', 'htw', 'Zx', 'Sx', 'J', 'rts', 'ho', 'Z
 
 function fields(mode, method, val, ed) {
   const keys = mode === 'amplify' ? ['Ix', 'Iy', 'dsec', 'bf', 'tf', 'tw'] : KEYS;
-  const f = [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x73', types: ['W', 'S'], props: iProps(keys, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
-  if (val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
+  const design = mode === 'interaction' && isDesign(val);
+  const f = design ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x73', types: ['W', 'S'], props: iProps(keys, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
+  if (!design && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), keys) : null) });
   const dem = method === 'ASD' ? 'a' : 'u';
   if (mode === 'amplify') {
@@ -71,6 +72,8 @@ export default {
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'interaction', label: 'Interaction', icon: 'ishape' }, { id: 'amplify', label: 'B1 and B2', icon: 'ishape' }],
   steps: (mode) => (mode === 'amplify' ? ['Setup', 'Section', 'Member', 'Loads', 'Storey', 'Results'] : ['Setup', 'Section', 'Material', 'Lengths', 'Loads', 'Results']),
+  tasks: (mode) => (mode === 'interaction' ? MEMBER_TASKS : []),
+  shapeSearch: true,
   fields, presets, solve, draw,
-  stepHelp: (step, mode) => (mode === 'interaction' && step === 'Loads' ? 'Required strengths must include second-order effects. Use the B1 and B2 mode to amplify a first-order analysis.' : mode === 'amplify' && step === 'Loads' ? 'Nt: from the analysis with the frame restrained against translation. Lt: from the lateral translation only.' : '')
+  stepHelp: (step, mode, method, val) => (mode === 'interaction' && step === 'Section' && isDesign(val) ? DESIGN_HELP : mode === 'interaction' && step === 'Loads' ? 'Required strengths must include second-order effects. Use the B1 and B2 mode to amplify a first-order analysis.' : mode === 'amplify' && step === 'Loads' ? 'Nt: from the analysis with the frame restrained against translation. Lt: from the lateral translation only.' : '')
 };

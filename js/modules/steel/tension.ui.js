@@ -1,7 +1,7 @@
 // Tension members: module definition and live drawing.
 import { solve } from './tension.calc.js';
 import presets from '../../../presets/steel-tension.js';
-import { num, sel, gradeFields, prop } from './fields.js';
+import { num, sel, gradeFields, prop, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, circle, arrow } from '../../ui/drawing.js';
 
 const rmin = (shape, val) => { const list = ['rx', 'ry', 'rz'].map((k) => val(shape, k)).filter((x) => typeof x === 'number'); return list.length ? Math.min(...list) : null; };
@@ -19,17 +19,18 @@ function fields(mode, method, val, ed) {
     f.push(sel('Ubs', 'Tension stress factor Ubs', 'Connection', 1.0, ed.steel.blockShear.ubs, { wide: true }), P);
     return f;
   }
-  const f = [{ type: 'shape', key: 'shape', label: 'Section', step: 'Section', default: 'W250x67', types: ['W', 'S', 'C', 'L'], props: [
+  const design = isDesign(val);
+  const f = design ? searchFields(['W', 'S', 'C', 'L'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section', step: 'Section', default: 'W250x67', types: ['W', 'S', 'C', 'L'], props: [
     prop('Ag', 'A', 'gross area', 'Ag', 'area', 8581), prop('dsec', 'd', 'depth (for Case 7)', 'd', 'length_mm', 257, { optional: true }),
     prop('bf', 'bf', 'flange width (for Case 7)', 'bf', 'length_mm', 204, { optional: true }), prop('rmin', null, 'least radius of gyration', 'r', 'length_mm', 51.1, { optional: true, from: rmin })] }];
   f.push(...gradeFields(ed, val, 'Material', 'A36', true));
   f.push(sel('conn', 'Connection type', 'Connection', 'bolted', [{ value: 'bolted', label: 'Bolted' }, { value: 'welded', label: 'Welded' }]));
   if (val.conn !== 'welded') f.push(sel('bolt', 'Bolt size (standard holes)', 'Connection', 20, bolts), num('nHoles', 'holes in the critical section', '', 'count', 'Connection', 4, { min: 0 }),
-    num('t', 'thickness of the element with the holes', 't', 'length_mm', 'Connection', 15.7), num('nGauge', 'staggered gauge spaces (0 = no stagger)', '', 'count', 'Connection', 0, { min: 0 }),
+    ...(design ? [] : [num('t', 'thickness of the element with the holes', 't', 'length_mm', 'Connection', 15.7)]), num('nGauge', 'staggered gauge spaces (0 = no stagger)', '', 'count', 'Connection', 0, { min: 0 }),
     num('sStag', 'stagger pitch', 's', 'length_mm', 'Connection', 75), num('gStag', 'stagger gauge', 'g', 'length_mm', 'Connection', 75));
   f.push(sel('Ucase', 'Shear lag factor U (' + ed.clauses['steel.tension.shearLag'].nscp + ')', 'Connection', 'case7f', ed.steel.shearLag, { wide: true }));
   if (val.Ucase === 'typed') f.push(num('Utyped', 'shear lag factor', 'U', 'ratio', 'Connection', 0.85, { min: 0.1, max: 1 }));
-  if (val.Ucase === 'case2') f.push(num('xbar', 'connection eccentricity', 'x̄', 'length_mm', 'Connection', 25), num('Lconn', 'length of connection', 'ℓ', 'length_mm', 'Connection', 150));
+  if (val.Ucase === 'case2') f.push(num('xbar', 'connection eccentricity' + (design ? ' (C and L shapes: from the table)' : ''), 'x̄', 'length_mm', 'Connection', 25), num('Lconn', 'length of connection', 'ℓ', 'length_mm', 'Connection', 150));
   if (val.Ucase === 'case4') f.push(num('Lweld', 'length of each weld', 'ℓ', 'length_mm', 'Connection', 200), num('wPlate', 'plate width', 'w', 'length_mm', 'Connection', 150));
   f.push(P, num('Lmem', 'member length (optional, for L/r)', 'L', 'length_mm', 'Loads', null, { optional: true }));
   return f;
@@ -65,6 +66,8 @@ export default {
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'member', label: 'Yielding and rupture', icon: 'tension' }, { id: 'block', label: 'Block shear', icon: 'block' }],
   steps: (mode) => (mode === 'block' ? ['Setup', 'Material', 'Connection', 'Loads', 'Results'] : ['Setup', 'Section', 'Material', 'Connection', 'Loads', 'Results']),
+  tasks: (mode) => (mode === 'member' ? MEMBER_TASKS : []),
+  shapeSearch: true,
   fields, presets, solve, draw,
-  stepHelp: (step, mode) => (step === 'Connection' && mode === 'member' ? 'Hole width for net area is the standard hole plus 2 mm. For a staggered chain, enter the number of gauge spaces crossed and its pitch and gauge.' : '')
+  stepHelp: (step, mode, method, val) => (mode === 'member' && step === 'Section' && isDesign(val) ? DESIGN_HELP + ' Bolt holes are taken in the flanges (t = tf), or in one leg for angles.' : step === 'Connection' && mode === 'member' ? 'Hole width for net area is the standard hole plus 2 mm. For a staggered chain, enter the number of gauge spaces crossed and its pitch and gauge.' : '')
 };

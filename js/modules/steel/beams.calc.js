@@ -2,6 +2,7 @@
 // Units: mm, mm³, mm⁴, MPa, kN, kN·m, kN/m.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
+import { designShape, combine } from './shapeSearch.js';
 
 const L = 'length_mm', ST = 'stress', F = 'force', M = 'moment', Z = 'modulus3';
 export const WEB_OUT = 'Sections with noncompact or slender webs are outside this calculator.';
@@ -49,8 +50,17 @@ export function shearStrengthI(p, ed) {
   return { Aw, rolled: false, lim, a, b, Cv, pair: H.other, Vn: H.k * p.Fy * Aw * Cv };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design: the lightest W or S shape for the mode's check. In Flexure an optional required shear is checked too.
+function main(input, ctx) {
+  if (input.task !== 'design') return run(input, ctx);
+  const withShear = input.mode === 'flexure' && input.Vd > 0;
+  const both = (p, c) => combine([run(p, c)].concat(withShear ? [run(Object.assign({}, p, { mode: 'shear', V: input.Vd }), c)] : []), ['shear']);
+  const what = input.mode === 'deflection' ? 'the deflection limit' : input.mode === 'shear' ? 'the required shear strength' : 'the required flexural strength' + (withShear ? ' and shear strength' : '');
+  return designShape({ input, ctx, run: both, types: ['W', 'S'], criteria: what, clause: input.mode === 'deflection' ? 'steel.deflection' : input.mode === 'shear' ? 'steel.shear' : 'steel.flex.yield' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, SE = ed.steel, X = SE.flexure, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD';

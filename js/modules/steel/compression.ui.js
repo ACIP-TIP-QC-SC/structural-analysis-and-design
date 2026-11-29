@@ -1,15 +1,15 @@
 // Compression members: module definition and live drawing.
 import { solve } from './compression.calc.js';
 import presets from '../../../presets/steel-compression.js';
-import { num, gradeFields, iProps, estimatePatch, W250x73 } from './fields.js';
+import { num, gradeFields, iProps, estimatePatch, W250x73, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, line, text, cap, path, iShape, hatch, arrow } from '../../ui/drawing.js';
 
 const KEYS = ['Ag', 'rx', 'ry', 'bf2tf', 'htw', 'dsec', 'bf', 'tf', 'tw'];
 
 function fields(mode, method, val, ed) {
-  const f = [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x73', types: ['W', 'S'], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
-  if (val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
+  const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x73', types: ['W', 'S'], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
+  if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), KEYS) : null) });
   f.push(...gradeFields(ed, val, 'Material', 'A992', false));
   f.push(num('Kx', 'effective length factor, x axis', 'Kx', 'ratio', 'Lengths', 1), num('Lx', 'unbraced length, x axis', 'Lx', 'length_mm', 'Lengths', 4500),
@@ -38,7 +38,9 @@ export default {
   id: 'steel/compression', group: 'steel', title: 'Compression members',
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'buckling', label: 'Flexural buckling', icon: 'ishape' }],
+  tasks: () => MEMBER_TASKS,
+  shapeSearch: true,
   steps: ['Setup', 'Section', 'Material', 'Lengths', 'Loads', 'Results'],
   fields, presets, solve, draw,
-  stepHelp: (step) => (step === 'Lengths' ? 'KL is the effective length about each axis. Use different lengths when the weak axis is braced at mid-height.' : '')
+  stepHelp: (step, mode, method, val) => (step === 'Section' && isDesign(val) ? DESIGN_HELP : step === 'Lengths' ? 'KL is the effective length about each axis. Use different lengths when the weak axis is braced at mid-height.' : '')
 };

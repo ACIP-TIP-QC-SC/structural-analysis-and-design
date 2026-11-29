@@ -371,6 +371,123 @@
     "deltaSelf": 0.062067,
     "delta": 2.8886
    }
+  },
+  {
+   "id": "ST-BD1",
+   "name": "Test: design, lightest W beam for Mu = 300 kN·m (Lb 3 m, Cb 1.14) and Vu = 200 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "flexure",
+    "shape": "W250x45",
+    "Ag": 5703,
+    "Zx": 599800,
+    "Sx": 530900,
+    "ry": 34.8,
+    "J": 258900,
+    "rts": 40.6,
+    "ho": 253.7,
+    "dsec": 267,
+    "tw": 7.6,
+    "bf": 148,
+    "tf": 13,
+    "bf2tf": 5.7,
+    "htw": 29.5,
+    "Ix": 70759000,
+    "Zy": 144900,
+    "Sy": 94230,
+    "grade": "A992",
+    "Fy": 345,
+    "axis": "major",
+    "Lb": 3000,
+    "cbFrom": "typed",
+    "Cb": 1.14,
+    "Mmax": 100,
+    "MA": 75,
+    "MB": 100,
+    "MC": 75,
+    "Mreq": 300,
+    "task": "design",
+    "searchType": "all",
+    "Vd": 200
+   },
+   "expect": {
+    "shape": "W400x54",
+    "passing": 249
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-BD2",
+   "name": "Test: design, lightest beam for L/360 under 20 kN/m on 8 m",
+   "method": null,
+   "input": {
+    "mode": "deflection",
+    "shape": "W250x45",
+    "Ag": 5703,
+    "Zx": 599800,
+    "Sx": 530900,
+    "ry": 34.8,
+    "J": 258900,
+    "rts": 40.6,
+    "ho": 253.7,
+    "dsec": 267,
+    "tw": 7.6,
+    "bf": 148,
+    "tf": 13,
+    "bf2tf": 5.7,
+    "htw": 29.5,
+    "Ix": 70759000,
+    "Zy": 144900,
+    "Sy": 94230,
+    "grade": "A992",
+    "Fy": 345,
+    "defCase": "simpleUniform",
+    "span": 8000,
+    "load": 20,
+    "limitRatio": 360,
+    "task": "design",
+    "searchType": "all"
+   },
+   "expect": {
+    "shape": "W450x60",
+    "passing": 229
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-BD3",
+   "name": "Test: design, A36 beam web for Vu = 600 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "shear",
+    "shape": "W250x45",
+    "Ag": 5703,
+    "Zx": 599800,
+    "Sx": 530900,
+    "ry": 34.8,
+    "J": 258900,
+    "rts": 40.6,
+    "ho": 253.7,
+    "dsec": 267,
+    "tw": 7.6,
+    "bf": 148,
+    "tf": 13,
+    "bf2tf": 5.7,
+    "htw": 29.5,
+    "Ix": 70759000,
+    "Zy": 144900,
+    "Sy": 94230,
+    "grade": "A36",
+    "Fy": 248,
+    "V": 600,
+    "task": "design",
+    "searchType": "all"
+   },
+   "expect": {
+    "shape": "W525x66",
+    "passing": 224
+   },
+   "pass": true
   }
  ]
 }

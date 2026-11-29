@@ -5,6 +5,7 @@
 import { S, v, u, si, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { sqrtFc } from './shear-torsion.calc.js';
 import { fmt } from '../../core/format.js';
+import { designStresses, designFlexure } from './prestressed.design.js';
 
 const L = 'length_mm', LM = 'length_m', A = 'area', I = 'inertia', ST = 'stress', F = 'force', M = 'moment', W = 'lineload', APM = 'area_per_mm';
 
@@ -23,6 +24,8 @@ export function compute(input, ctx) { return run(input, ctx).vals; }
 export function solve(input, ctx) { return run(input, ctx).result; }
 
 function run(input, ctx) {
+  if (input.task === 'design' && input.mode === 'stresses') return designStresses(input, ctx.edition, stresses);
+  if (input.task === 'design' && input.mode === 'flexure') return designFlexure(input, ctx.edition, flexure);
   const mode = input.mode === 'flexure' || input.mode === 'shear' ? input.mode : 'stresses';
   return mode === 'flexure' ? flexure(input, ctx.edition) : mode === 'shear' ? shear(input, ctx.edition) : stresses(input, ctx.edition);
 }

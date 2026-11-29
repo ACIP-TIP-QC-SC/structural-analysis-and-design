@@ -2,6 +2,7 @@
 // Units: mm, mm², MPa, kN, kN·m.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
+import { designShape } from './shapeSearch.js';
 import { compressiveStrength, compressionLocal } from './compression.calc.js';
 import { flexuralStrengthI, flexuralStrengthMinor, flexureLocal, WEB_OUT } from './beams.calc.js';
 
@@ -13,8 +14,16 @@ export function interactionValue(Pr, Pc, Mrx, Mcx, Mry, Mcy, ed) {
   return r >= K.break ? { eq: 'a', ratio: r, value: r + K.k * m } : { eq: 'b', ratio: r, value: r / K.half + m };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design (Interaction mode): the lightest W or S shape that satisfies Eq. 508.1-1a or 1b with KL/r within the preferred maximum.
+function main(input, ctx) {
+  if (input.task !== 'design' || input.mode === 'amplify') return run(input, ctx);
+  const K = ctx.edition.steel.compression;
+  return designShape({ input, ctx, run, types: ['W', 'S'], clause: 'bc.interaction', criteria: 'the required axial strength and moments (interaction ≤ 1.0), with KL/r ≤ ' + K.klrMax,
+    accept: (vals) => (vals.klr > K.klrMax ? 'slender' : '') });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, SE = ed.steel, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD';

@@ -167,6 +167,82 @@
     "ASD": 461.66
    },
    "pass": true
+  },
+  {
+   "id": "ST-TD1",
+   "name": "Test: design, lightest W tension member, 4 M20 holes, Pu = 1500 kN, L = 6 m",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "W250x67",
+    "Ag": 8581,
+    "dsec": 257,
+    "bf": 204,
+    "rmin": 51.1,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "case7f",
+    "Utyped": 0.85,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 1500,
+    "Lmem": 6000,
+    "task": "design",
+    "searchType": "W"
+   },
+   "expect": {
+    "shape": "W350x57",
+    "passing": 241
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TD2",
+   "name": "Test: design, lightest single angle, 1 M20 hole, Case 8 (U = 0.80), Pu = 400 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "W250x67",
+    "Ag": 8581,
+    "dsec": 257,
+    "bf": 204,
+    "rmin": 51.1,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 1,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "case8a",
+    "Utyped": 0.85,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 400,
+    "Lmem": 3000,
+    "task": "design",
+    "searchType": "L"
+   },
+   "expect": {
+    "shape": "L153x89x8",
+    "passing": 77
+   },
+   "pass": true
   }
  ]
 }

@@ -1,7 +1,7 @@
 // Steel beams: module definition and live drawing.
 import { solve } from './beams.calc.js';
 import presets from '../../../presets/steel-beams.js';
-import { num, sel, gradeFields, iProps, estimatePatch, W250x45 } from './fields.js';
+import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, rect, line, text, cap, path, iShape, arrow, lineChart, hatch, poly } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
@@ -12,8 +12,8 @@ const PROPS = { flexure: ['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Z
 function fields(mode, method, val, ed) {
   const extra = mode === 'deflection' ? ['Ag'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
   const keys = PROPS[mode].concat(opt);
-  const f = [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
-  if (val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
+  const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
+  if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), keys) : null) });
   if (mode === 'deflection') {
     const T = ed.theory.deflection, point = T[val.defCase || 'simpleUniform'].point;
@@ -33,6 +33,7 @@ function fields(mode, method, val, ed) {
     else f.push(num('Cb', 'lateral-torsional buckling factor', 'Cb', 'ratio', 'Bracing', 1.0, { min: 1, max: 3 }));
   }
   f.push(num('Mreq', 'required flexural strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Ma' : 'Mu', 'moment', 'Loads', 120));
+  if (isDesign(val)) f.push(num('Vd', 'required shear strength (optional, checked too)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true }));
   return f;
 }
 
@@ -76,6 +77,8 @@ export default {
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'flexure', label: 'Flexure', icon: 'ishape' }, { id: 'shear', label: 'Shear', icon: 'shearI' }, { id: 'deflection', label: 'Deflection', icon: 'deflect' }],
   steps: (mode) => (mode === 'flexure' ? ['Setup', 'Section', 'Material', 'Bracing', 'Loads', 'Results'] : mode === 'shear' ? ['Setup', 'Section', 'Material', 'Loads', 'Results'] : ['Setup', 'Section', 'Loading', 'Results']),
+  tasks: () => MEMBER_TASKS,
+  shapeSearch: true,
   fields, presets, solve, draw,
-  stepHelp: (step) => (step === 'Bracing' ? 'Lb is the distance between points braced against lateral movement of the compression flange. Cb = 1.0 is conservative.' : step === 'Loading' ? 'Use service loads for deflection. Limits are set by the designer; L/360 is a common limit for live load.' : '')
+  stepHelp: (step, mode, method, val) => (step === 'Section' && isDesign(val) ? DESIGN_HELP : step === 'Bracing' ? 'Lb is the distance between points braced against lateral movement of the compression flange. Cb = 1.0 is conservative.' : step === 'Loading' ? 'Use service loads for deflection. Limits are set by the designer; L/360 is a common limit for live load.' : '')
 };

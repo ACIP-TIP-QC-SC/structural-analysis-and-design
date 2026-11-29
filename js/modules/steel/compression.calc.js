@@ -2,6 +2,7 @@
 // Units: mm, mm², MPa, kN.
 import { S, v, u, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
+import { designShape } from './shapeSearch.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force';
 
@@ -19,8 +20,16 @@ export function compressiveStrength(p, ed) {
   return { klrx, klry, klr, axis, limit, Fe, Fcr, inelastic, Pn: Fcr * p.Ag };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design: the lightest W or S shape with Pn ≥ the required strength and KL/r within the preferred maximum.
+function main(input, ctx) {
+  if (input.task !== 'design') return run(input, ctx);
+  const K = ctx.edition.steel.compression;
+  return designShape({ input, ctx, run, types: ['W', 'S'], clause: 'steel.comp.Fcr', criteria: 'the required compressive strength, with KL/r ≤ ' + K.klrMax,
+    accept: (vals) => (vals.klr > K.klrMax ? 'slender' : '') });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, SE = ed.steel, K = SE.compression, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD';

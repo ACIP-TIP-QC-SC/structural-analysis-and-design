@@ -13,5 +13,8 @@ export default [
   { id: 'g2', name: 'Example: partial joint penetration weld in shear', mode: 'groove', method: 'LRFD', inputs: P({ groove: 'pjp', loading: 'shear', t: 16, E: 8, Lw: 250, P: 300 }) },
   { id: 'e1', test: 'WD-3', name: 'Test: C-shaped group, 120 kN at 250 mm (LRFD)', mode: 'eccentric', method: 'LRFD', inputs: P({ P: 120, w: 6 }),
     expect: { L: 550, xbar: 40.909, Ix: 5.9896e6, Iy: 1.3295e6, Ip: 7.3191e6, direct: 0.21818, fx: 0.51236, fy: 0.44715, fr: 0.83974, wReq: 5.4989 }, pass: true },
-  { id: 'e2', name: 'Example: two parallel welds, free coordinates (ASD)', mode: 'eccentric', method: 'ASD', inputs: P({ layout: 'free', P: 60, ex: 150, w: 8 }) }
+  { id: 'e2', name: 'Example: two parallel welds, free coordinates (ASD)', mode: 'eccentric', method: 'ASD', inputs: P({ layout: 'free', P: 60, ex: 150, w: 8 }) },
+  { id: 'fd1', test: 'WD-D1', name: 'Test: design, fillet size for two 150 mm welds, Pu = 300 kN', mode: 'fillet', method: 'LRFD', inputs: P({ task: 'design', solveFor: 'size' }), expect: { design: 8, wNeed: 6.5483 }, pass: true },
+  { id: 'fd2', test: 'WD-D2', name: 'Test: design, length of two 6 mm fillets for Pu = 300 kN', mode: 'fillet', method: 'LRFD', inputs: P({ task: 'design', solveFor: 'length', w: 6 }), expect: { design: 170, lNeed: 163.71 }, pass: true },
+  { id: 'fd3', test: 'WD-D3', name: 'Test: design, no fillet up to 8 mm in a 10 mm plate carries 600 kN on 2 × 150 mm (stops on purpose)', mode: 'fillet', method: 'LRFD', inputs: P({ task: 'design', solveFor: 'size', P: 600 }), ok: false, errorIncludes: 'No fillet size' }
 ];

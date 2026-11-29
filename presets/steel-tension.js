@@ -12,5 +12,7 @@ export default [
   { id: 't3', name: 'Example: welded plate 150 × 12, longitudinal welds', mode: 'member', method: 'LRFD', inputs: M({ shape: 'custom', Ag: 1800, dsec: 150, bf: 12, rmin: 3.46, conn: 'welded', Ucase: 'case4', Lweld: 250, wPlate: 150, P: 350 }) },
   { id: 'b1', test: 'ST-T2', name: 'Test: block shear, 12 mm plate, 2 lines of 3 M20 bolts (LRFD)', mode: 'block', method: 'LRFD', inputs: B({}), expect: Object.assign({ avail: 692.5 }, t2), pass: true },
   { id: 'b1a', test: 'ST-T2a', name: 'Test: block shear, same plate (ASD)', mode: 'block', method: 'ASD', inputs: B({ P: 400 }), expect: Object.assign({ avail: 461.66 }, t2), pass: true },
-  { id: 'b2', name: 'Example: block shear from typed areas', mode: 'block', method: 'LRFD', inputs: B({ bsFrom: 'typed', Agv: 3000, Anv: 2100, Ant: 500, Ubs: 1.0, P: 450 }) }
+  { id: 'b2', name: 'Example: block shear from typed areas', mode: 'block', method: 'LRFD', inputs: B({ bsFrom: 'typed', Agv: 3000, Anv: 2100, Ant: 500, Ubs: 1.0, P: 450 }) },
+  { id: 'td1', test: 'ST-TD1', name: 'Test: design, lightest W tension member, 4 M20 holes, Pu = 1500 kN, L = 6 m', mode: 'member', method: 'LRFD', inputs: M({ task: 'design', searchType: 'W', P: 1500, Lmem: 6000 }), expect: { shape: 'W350x57', passing: 241 }, pass: true },
+  { id: 'td2', test: 'ST-TD2', name: 'Test: design, lightest single angle, 1 M20 hole, Case 8 (U = 0.80), Pu = 400 kN', mode: 'member', method: 'LRFD', inputs: M({ task: 'design', searchType: 'L', nHoles: 1, Ucase: 'case8a', P: 400, Lmem: 3000 }), expect: { shape: 'L153x89x8', passing: 77 }, pass: true }
 ];

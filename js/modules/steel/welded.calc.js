@@ -2,6 +2,7 @@
 // Units: mm, MPa, kN; strengths per unit length in N/mm; weld group stresses in kN/mm.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { available } from './common.js';
+import { designSize } from './shapeSearch.js';
 import { weldGroup, weldShape } from './groupElastic.js';
 
 const L = 'length_mm', ST = 'stress', F = 'force', NPM = 'n_per_mm', KPM = 'force_per_mm';
@@ -19,8 +20,22 @@ export function longWeldLength(Lw, w, ed) {
   return { L: beta * Lw, beta };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design (Fillet mode): the smallest standard fillet size for the lengths given, or the shortest longitudinal welds for the size given.
+function main(input, ctx) {
+  if (input.task !== 'design' || input.mode !== 'fillet') return run(input, ctx);
+  const W = ctx.edition.steel.weld;
+  if (input.solveFor === 'length') {
+    if (!(Math.round(input.nLong) > 0)) return { vals: { error: 'no long' }, result: fail(['Finding a length needs at least one longitudinal weld.']) };
+    const lens = Array.from({ length: 200 }, (_, i) => (i + 1) * W.designStep);
+    return designSize({ input, ctx, run, key: 'Llong', values: lens, name: 'length of each longitudinal weld', clause: 'weld.strength', criteria: 'the required strength',
+      show: (x) => x + ' mm', hint: 'Use a larger fillet or add a transverse weld.' });
+  }
+  return designSize({ input, ctx, run, key: 'w', values: W.sizes, name: 'fillet size', clause: 'weld.strength', criteria: 'the required strength and the size limits',
+    show: (x) => x + ' mm', hint: 'Lengthen the welds or add a transverse weld.' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, W = ed.steel.weld, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD';

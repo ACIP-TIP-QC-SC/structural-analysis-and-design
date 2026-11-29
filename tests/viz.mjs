@@ -1,12 +1,13 @@
 // Checks the 3D / stress / animation models: node tests/viz.mjs   (no dependencies)
 // For every preset, builds the model and evaluates its stress field and displacements
 // at every geometry corner over the animation; all values must be finite.
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const edition = (await import(pathToFileURL(join(root, 'js/codes/nscp2015.js')))).default;
+const shapes = JSON.parse(readFileSync(join(root, 'data/steel-shapes.json'), 'utf8'));
 const { buildModel, hasViz } = await import(pathToFileURL(join(root, 'js/ui/viz/models.js')));
 let n = 0, bad = 0, models = 0, fails = 0;
 const problems = [];
@@ -17,7 +18,7 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
   for (const p of P.default) {
     const input = Object.assign({}, p.inputs, { mode: p.mode });
     let r, model;
-    try { r = calc.solve(input, { edition, method: p.method || null }); model = buildModel(P.meta.module, p.mode, input, r); }
+    try { r = calc.solve(input, { edition, method: p.method || null, shapes }); model = buildModel(P.meta.module, p.mode, input, r); }
     catch (e) { bad++; problems.push(P.meta.module + ' ' + p.id + ': threw ' + e.stack.split('\n').slice(0, 2).join(' ')); continue; }
     if (!model) continue;
     models++;

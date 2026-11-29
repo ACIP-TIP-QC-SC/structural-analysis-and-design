@@ -38,7 +38,8 @@ export const QUANTITIES = {
   pressure_lo: { si: 'kPa',   us: 'psf',   f: 0.04788026 },    // wind pressures (ksf is too coarse)
   time_s:      { si: 's',     us: 's',     f: 1 },             // period T
   dist_km:     { si: 'km',    us: 'mi',    f: 1.609344 },      // distance to the seismic source
-  density:     { si: 'kg/m³', us: 'pcf',   f: 16.018463 }       // concrete density wc
+  density:     { si: 'kg/m³', us: 'pcf',   f: 16.018463 },      // concrete density wc
+  mass_per_m:  { si: 'kg/m',  us: 'lb/ft', f: 1.4881639 }       // steel shape mass (design search)
 };
 
 export const SYSTEMS = { SI: 'SI (mm, MPa, kN·m)', US: 'English (in, ksi, kip·ft)' };
