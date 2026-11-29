@@ -1,7 +1,7 @@
 // Combined and strap footings: module definition and live drawing (plan with shear and moment diagrams).
 import { solve } from './combined.calc.js';
 import presets from '../../../presets/found-combined.js';
-import { fcField, fyField, num, bar } from '../rc/fields.js';
+import { fcField, fyField, num, bar, footingDepthFields } from '../rc/fields.js';
 import { canvas, rect, line, text, cap, poly, lineChart, dimH } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
 
@@ -11,11 +11,12 @@ function fields(mode, method, val, ed) {
     num('cB1', 'column B size along the footing', 'cB1', 'length_mm', 'Columns', 500), num('cB2', 'column B size across', 'cB2', 'length_mm', 'Columns', 500),
     num('PDB', 'column B service dead load', 'PDB', 'force', 'Columns', 900), num('PLB', 'column B service live load', 'PLB', 'force', 'Columns', 600),
     num('s', 'spacing of the columns, centre to centre', 's', 'length_m', 'Footing', 5.0), num('a', 'centre of column A to the footing end near it', 'a', 'length_m', 'Footing', 0.2),
-    num('qa', 'net allowable soil pressure', 'qa', 'pressure', 'Footing', 200)];
-  if (mode === 'strap') { f.push(num('L1', 'length of the exterior footing along the strap', 'L1', 'length_m', 'Footing', 2.0)); return f; }
+    num('qa', 'allowable soil pressure', 'qa', 'pressure', 'Footing', 200), { key: 'qaGross', type: 'check', label: 'qa is the gross pressure: subtract the footing and soil weight', step: 'Footing', default: false }];
+  if (val.qaGross) f.push(num('Df', 'depth of the footing base below grade', 'Df', 'length_m', 'Footing', 1.5), num('gammaC', 'unit weight of concrete', 'γc', 'unitweight', 'Footing', ed.found.defaults.gammaC), num('gammaS', 'unit weight of soil', 'γs', 'unitweight', 'Footing', ed.found.defaults.gammaS));
+  if (mode === 'strap') { f.push(num('L1', 'length of the exterior footing along the strap', 'L1', 'length_m', 'Footing', 2.0)); if (val.qaGross) f.push(num('h', 'footing thickness', 'h', 'length_mm', 'Footing', 600)); return f; }
   if (mode === 'trapezoidal') f.push(num('Lt', 'footing length (fixed)', 'L', 'length_m', 'Footing', 5.7));
   else f.push(num('B', 'footing width used (optional; blank = rounded from the loads)', 'B', 'length_m', 'Footing', 2.0, { optional: true }));
-  f.push(num('h', 'footing thickness', 'h', 'length_mm', 'Footing', 850), bar('db', 'bar size', 'Materials', 25), fcField(ed, 'Materials'), fyField(ed, 'Materials'));
+  f.push(...footingDepthFields(val, ed, 'Footing', 850, 750), bar('db', 'bar size', 'Materials', 25), fcField(ed, 'Materials'), fyField(ed, 'Materials'));
   return f;
 }
 

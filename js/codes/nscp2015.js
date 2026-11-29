@@ -59,7 +59,7 @@ const concrete = {
   barClearMin: 50,                      // 425.2.1 as printed in NSCP 2015
   barClearMinSource: 25,                // ACI 318-14 25.2.1, shown for comparison only
   barClearAgg: 4 / 3,
-  designAssume: { phi: 0.90, cover: 40, stirrup: 10 },   // bar-fit assumptions in Design mode
+  designAssume: { phi: 0.90, cover: 40, stirrup: 10, bar: 20 },   // bar-fit assumptions in Design mode; Table 420.6.1.3.1 beam cover; bar = assumed main bar when none is given
   shear: {
     vc: 0.17,                           // Eq. 422.5.5.1
     vsMax: 0.66,                        // Eq. 422.5.1.2
@@ -80,7 +80,7 @@ const concrete = {
   },
   twoWay: { a: 0.33, b: 0.17, c: 0.083, alpha: { interior: 40, edge: 30, corner: 20 } },   // Table 422.6.5.2
   footing: { dMin: 150 },               // 413.3.1.2
-  cover: { ground: 75, weatherLarge: 50, weatherSmall: 40, slab: 20, beam: 40 },   // Table 420.6.1.3.1
+  cover: { ground: 75, weatherLarge: 50, weatherSmall: 40, smallBarMax: 16, slab: 20, beam: 40 },   // Table 420.6.1.3.1
   bars: [10, 12, 16, 20, 25, 28, 32, 36],
   fcChoices: [17, 21, 24, 28, 35, 42],
   fyChoices: [{ value: 280, label: 'Grade 280' }, { value: 420, label: 'Grade 420' }, { value: 520, label: 'Grade 520' }],
@@ -267,6 +267,7 @@ const loads = {
 // ---------------------------------------------------------------- steel (Chapter 5), SI
 const steel = {
   E: 200000,
+  density: 7850, g: 9.81,             // kg/m³ and m/s², self-weight of a rolled shape from its area (theory)
   tension: {
     yield: { phi: 0.90, omega: 1.67 },                           // Eq. 504.2-1
     rupture: { phi: 0.75, omega: 2.00 },                         // Eq. 504.2-2

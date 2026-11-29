@@ -49,15 +49,19 @@ function run(input, ctx) {
     return done();
   }
 
-  if (!positive(input, ['B', 'N', 'Bs', 'Ns', 'fc']) || !(input.P >= 0)) return stop('Give the plate, the support and f\'c.');
-  const K = BP.bearing, b = bearingPp({ B: input.B, N: input.N, Bs: input.Bs, Ns: input.Ns, fc: input.fc }, ed), Pp = b.Pp / 1e3, aPp = available(Pp, K, method);
-  if (input.Bs < input.B || input.Ns < input.N) return stop('The support must be at least as large as the plate.');
+  // The support is taken as the plate itself (A2 = A1, no bearing bonus) unless a larger pedestal is typed.
+  const typedSupport = input.supportFrom === 'typed' || (input.supportFrom == null && input.Bs > 0 && input.Ns > 0);
+  if (!positive(input, typedSupport ? ['B', 'N', 'Bs', 'Ns', 'fc'] : ['B', 'N', 'fc']) || !(input.P >= 0)) return stop(typedSupport ? 'Give the plate, the support and f\'c.' : 'Give the plate and f\'c.');
+  const Bs = typedSupport ? input.Bs : input.B, Ns = typedSupport ? input.Ns : input.N;
+  const K = BP.bearing, b = bearingPp({ B: input.B, N: input.N, Bs, Ns, fc: input.fc }, ed), Pp = b.Pp / 1e3, aPp = available(Pp, K, method);
+  if (Bs < input.B || Ns < input.N) return stop('The support must be at least as large as the plate.');
+  if (!typedSupport) out.notes.push('No pedestal size was given, so the plate is taken to cover the full area of the support (A2 = A1). Choose "Larger pedestal" to use √(A2/A1).');
   rec.add('Areas', S`A1 = B N;  A2 = largest area of the support similar to and concentric with the plate`, S`A1 = ${v(input.B, L)} · ${v(input.N, L)} = ${u(b.A1, A)}`, S`A2 = ${u(b.A2, A)}`, 'bp.bearing');
   rec.add('Bearing strength of the concrete', b.full ? S`full area of the support: Pp = ${K.k} f'c A1` : S`Pp = ${K.k} f'c A1 √(A2 / A1) ≤ ${K.cap} f'c A1`, S`√(A2 / A1) = ${b.root}`,
     S`Pp = ${u(Pp, F)};  ${asd ? S`Pp / Ωc = Pp / ${K.omega}` : S`φc Pp = ${K.phi} Pp`} = ${u(aPp, F)}`, 'bp.bearing', 'φc = ' + K.phi + ' and Ωc = ' + K.omega + ' as printed in NSCP 2015.');
   Object.assign(vals, { A1: b.A1, A2: b.A2, Pp, phiPp: K.phi * Pp, PpASD: Pp / K.omega });
   const P = input.P;
-  out.diagram = { kind: 'plate', B: input.B, N: input.N, Bs: input.Bs, Ns: input.Ns, d: input.dsec, bf: input.bf, chips: [S`plate ${v(input.B, L)} × ${u(input.N, L)}`, S`f'c = ${u(input.fc, ST)}`] };
+  out.diagram = { kind: 'plate', B: input.B, N: input.N, Bs, Ns, d: input.dsec, bf: input.bf, chips: [S`plate ${v(input.B, L)} × ${u(input.N, L)}`, S`f'c = ${u(input.fc, ST)}`] };
   if (P > 0) out.checks.push(check('Bearing on concrete', [dem, P, F], [asd ? 'Pp/Ωc' : 'φcPp', aPp, F], P / aPp, 'bp.bearing'));
 
   if (input.mode === 'bearing') {

@@ -10,8 +10,9 @@ const DIMS = ['dsec', 'bf', 'tf', 'tw'];
 const PROPS = { flexure: ['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Zy', 'Sy'], shear: ['dsec', 'tw', 'htw'], deflection: ['Ix'] };
 
 function fields(mode, method, val, ed) {
-  const keys = PROPS[mode].concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
-  const f = [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, DIMS.filter((k) => !PROPS[mode].includes(k))) }];
+  const extra = mode === 'deflection' ? ['Ag'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
+  const keys = PROPS[mode].concat(opt);
+  const f = [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
   if (val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), keys) : null) });
   if (mode === 'deflection') {
@@ -19,7 +20,8 @@ function fields(mode, method, val, ed) {
     f.push(sel('defCase', 'Beam and load', 'Loading', 'simpleUniform', [{ value: 'simpleUniform', label: 'Simply supported, uniform load' }, { value: 'simplePoint', label: 'Simply supported, point load at midspan' },
       { value: 'cantileverUniform', label: 'Cantilever, uniform load' }, { value: 'cantileverPoint', label: 'Cantilever, point load at the end' }], { wide: true }),
       num('span', 'span', 'L', 'length_mm', 'Loading', 6000), point ? num('load', 'service point load', 'P', 'force', 'Loading', 12) : num('load', 'service uniform load', 'w', 'lineload', 'Loading', 12),
-      num('limitRatio', 'limit ratio: Δ ≤ L divided by', '', 'ratio', 'Loading', ed.steel.deflection.limit));
+      num('limitRatio', 'limit ratio: Δ ≤ L divided by', '', 'ratio', 'Loading', ed.steel.deflection.limit),
+      { key: 'addSelf', type: 'check', label: 'Add the self-weight of the beam (from Ag, ' + ed.steel.density + ' kg/m³)', step: 'Loading', default: false });
     return f;
   }
   f.push(...gradeFields(ed, val, 'Material', 'A992', false));

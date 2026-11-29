@@ -77,6 +77,66 @@
    },
    "pass": true,
    "equilibrium": true
+  },
+  {
+   "id": "RC-SL1h",
+   "name": "Test: only d = 120 mm given (h blank), so h = 120 + 20 + 12/2",
+   "method": "USD",
+   "input": {
+    "mode": "strip",
+    "span": 3600,
+    "support": "oneEnd",
+    "h": null,
+    "dFrom": "typed",
+    "cover": 20,
+    "d": 120,
+    "dbm": 12,
+    "dbt": 10,
+    "fc": 21,
+    "fy": 280,
+    "muFrom": "typed",
+    "Mu": 18,
+    "wD": 4.8,
+    "wL": 2.4,
+    "Vu": null
+   },
+   "expect": {
+    "hAssumed": 146,
+    "AsReq": 620.39,
+    "AsMin": 292,
+    "sMaxMain": 438,
+    "AsTemp": 292
+   },
+   "pass": true
+  },
+  {
+   "id": "RC-SL4",
+   "name": "Test: floor loads exclude the slab weight (self-weight added)",
+   "method": "USD",
+   "input": {
+    "mode": "strip",
+    "span": 3000,
+    "support": "simple",
+    "h": 150,
+    "dFrom": "cover",
+    "cover": 20,
+    "d": 120,
+    "dbm": 12,
+    "dbt": 10,
+    "fc": 28,
+    "fy": 420,
+    "muFrom": "loads",
+    "Mu": 18,
+    "wD": 5.2,
+    "wL": 4.8,
+    "Vu": null,
+    "addSelf": true
+   },
+   "expect": {
+    "wSelf": 3.6,
+    "wu": 18.24,
+    "Mu": 20.52
+   }
   }
  ]
 }

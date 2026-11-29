@@ -8,6 +8,8 @@ export default [
   { id: 'i2', test: 'FD-I2', name: 'Test: 350 × 350 column, PD 500, PL 350 kN, Grade 280', mode: 'design', inputs: P({ PD: 500, PL: 350, c1: 350, c2: 350, qa: 150, Df: 1.2, fc: 28, fy: 280, h: 450, db: 16 }),
     expect: { qe: 125.7, Bcalc: 2.6004, B: 2.7, Pu: 1160, qu: 159.12, d: 359, dc1: 0.53609, bo: 2836, Vu2: 1080.0, phiVc2: 1333.4, dc2: 0.80998, Mu: 296.58, AsReq: 3346.2, AsMin: 2430, bars: 17 }, pass: true },
   { id: 'i3', name: 'Example: rectangular footing 3.4 m long, with moment', mode: 'design', inputs: P({ plan: 'rect', L: 3.4, h: 600, Ms: 120, Mu: 170 }) },
+  { id: 'i1d', test: 'FD-I1d', name: 'Test: FD-I1 with d = 455 mm typed and h blank (h = 455 + 75 + 20)', mode: 'design', inputs: P({ dFrom: 'typed', d: 455, h: null }), expect: Object.assign({ hAssumed: 550 }, i1), pass: true },
+  { id: 'i1c', test: 'FD-I1c', name: 'Test: cover typed as 100 mm, h 575 (d stays 455)', mode: 'design', inputs: P({ cover: 100, h: 575 }), expect: { qe: 169.55, d: 455 } },
   { id: 'a1', test: 'FD-I1a', name: 'Test: analyze the 2.9 m square footing', mode: 'analyze', inputs: P({}), expect: i1, pass: true },
   { id: 'a2', name: 'Example: footing too thin for punching (fails on purpose)', mode: 'analyze', inputs: P({ h: 450 }) }
 ];

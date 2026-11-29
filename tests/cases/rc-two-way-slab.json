@@ -165,6 +165,75 @@
    "pass": null
   },
   {
+   "id": "TW-2h",
+   "name": "Test: TW-2 with h blank (h = 160 + 20 + 12 = 192)",
+   "method": "USD",
+   "input": {
+    "mode": "moments",
+    "l1": 6,
+    "l2": 5,
+    "c1": 500,
+    "c2": 500,
+    "h": null,
+    "d": 160,
+    "fc": 28,
+    "fy": 420,
+    "db": 12,
+    "wD": 6,
+    "wL": 3,
+    "addSelf": false,
+    "span": "interior",
+    "edge": "noEdgeBeam",
+    "af1": 0,
+    "bt": 0,
+    "threeSpans": true,
+    "spansSimilar": true
+   },
+   "expect": {
+    "hAssumed": 192,
+    "qu": 12,
+    "Mo": 226.88,
+    "csIntNegAs": 1909.1,
+    "AsMin": 864,
+    "sMax": 384
+   },
+   "pass": null
+  },
+  {
+   "id": "TW-2d",
+   "name": "Test: TW-2 with d blank (d = 200 − 20 − 12 = 168)",
+   "method": "USD",
+   "input": {
+    "mode": "moments",
+    "l1": 6,
+    "l2": 5,
+    "c1": 500,
+    "c2": 500,
+    "h": 200,
+    "d": null,
+    "fc": 28,
+    "fy": 420,
+    "db": 12,
+    "wD": 6,
+    "wL": 3,
+    "addSelf": false,
+    "span": "interior",
+    "edge": "noEdgeBeam",
+    "af1": 0,
+    "bt": 0,
+    "threeSpans": true,
+    "spansSimilar": true
+   },
+   "expect": {
+    "dAssumed": 168,
+    "qu": 12,
+    "Mo": 226.88,
+    "AsMin": 900,
+    "sMax": 400
+   },
+   "pass": null
+  },
+  {
    "id": "TW-3",
    "name": "Test: punching at an interior column, 500 × 500",
    "method": "USD",

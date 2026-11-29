@@ -6,13 +6,14 @@ import { canvas, fit, rect, line, text, cap, dimH, dimV, circle } from '../../ui
 
 function fields(mode, method, val, ed) {
   const f = [num('span', 'span', 'ℓ', 'length_mm', 'Geometry', 3600), sel('support', 'Support condition', 'Geometry', 'oneEnd', ed.concrete.supports),
-    num('h', 'slab thickness', 'h', 'length_mm', 'Geometry', 150),
+    num('h', val.dFrom === 'typed' ? 'slab thickness (leave blank if not given)' : 'slab thickness', 'h', 'length_mm', 'Geometry', 150, val.dFrom === 'typed' ? { optional: true } : null),
     sel('dFrom', 'Effective depth', 'Geometry', 'cover', [{ value: 'cover', label: 'From cover and bar size' }, { value: 'typed', label: 'Typed value' }])];
   f.push(val.dFrom === 'typed' ? num('d', 'effective depth', 'd', 'length_mm', 'Geometry', 120) : num('cover', 'clear cover', '', 'length_mm', 'Geometry', ed.concrete.cover.slab));
   f.push(bar('dbm', 'main bar size', 'Geometry', 12, { sizes: [10, 12, 16, 20] }), bar('dbt', 'temperature bar size', 'Geometry', 10, { sizes: [10, 12, 16] }));
   f.push(fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials', { default: 280 }));
   f.push(sel('muFrom', 'Moment', 'Loads', 'typed', [{ value: 'typed', label: 'Typed Mu per metre' }, { value: 'loads', label: 'From floor loads (simple span)' }], { wide: true }));
-  if (val.muFrom === 'loads') f.push(num('wD', 'dead load', 'wD', 'pressure', 'Loads', 4.8), num('wL', 'live load', 'wL', 'pressure', 'Loads', 2.4));
+  if (val.muFrom === 'loads') f.push(num('wD', 'dead load', 'wD', 'pressure', 'Loads', 4.8), num('wL', 'live load', 'wL', 'pressure', 'Loads', 2.4),
+    { key: 'addSelf', type: 'check', label: 'wD is the superimposed load only: add the slab self-weight (γc = ' + ed.concrete.defaults.gammaC + ' kN/m³)', step: 'Loads', default: false });
   else f.push(num('Mu', 'factored moment per metre', 'Mu', 'moment_per_m', 'Loads', 18));
   f.push(num('Vu', 'factored shear per metre (optional)', 'Vu', 'lineload', 'Loads', null, { optional: true }));
   return f;

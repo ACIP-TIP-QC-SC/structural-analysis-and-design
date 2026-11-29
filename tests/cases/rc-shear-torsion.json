@@ -122,7 +122,7 @@
     "b": 350,
     "h": 600,
     "d": 540,
-    "cover": 45,
+    "cc": 40,
     "fc": 28,
     "fy": 420,
     "fyt": 420,
@@ -151,6 +151,34 @@
     "sMax": 192.5,
     "Al": 867.52,
     "AlMin": 243.7
+   },
+   "pass": true
+  },
+  {
+   "id": "RC-T1d",
+   "name": "Test: RC-T1 with d blank (d = 600 − 40 − 10 − 20/2 = 540)",
+   "method": "USD",
+   "input": {
+    "mode": "torsion",
+    "b": 350,
+    "h": 600,
+    "d": null,
+    "cc": 40,
+    "fc": 28,
+    "fy": 420,
+    "fyt": 420,
+    "lambda": 1,
+    "dbs": 10,
+    "Tu": 40,
+    "Vu": 150,
+    "torsionType": "equilibrium"
+   },
+   "expect": {
+    "dAssumed": 540,
+    "Aoh": 132600,
+    "ph": 1540,
+    "AtS": 0.56332,
+    "Al": 867.52
    },
    "pass": true
   }

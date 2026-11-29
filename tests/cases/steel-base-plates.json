@@ -13,6 +13,7 @@
     "bf": 254,
     "B": 400,
     "N": 400,
+    "supportFrom": "typed",
     "Bs": 600,
     "Ns": 600,
     "fc": 21,
@@ -53,6 +54,7 @@
     "bf": 254,
     "B": 400,
     "N": 400,
+    "supportFrom": "typed",
     "Bs": 600,
     "Ns": 600,
     "fc": 21,
@@ -77,6 +79,43 @@
    "pass": true
   },
   {
+   "id": "BP-3",
+   "name": "Test: no pedestal size given, so A2 = A1 (Pu 1500 kN)",
+   "method": "LRFD",
+   "input": {
+    "mode": "bearing",
+    "shape": "W250x73",
+    "dsec": 254,
+    "bf": 254,
+    "B": 400,
+    "N": 400,
+    "supportFrom": "plate",
+    "Bs": 600,
+    "Ns": 600,
+    "fc": 21,
+    "P": 1500,
+    "Fy": 248,
+    "tProv": null,
+    "A2A1": 2.25,
+    "rod": 24,
+    "Fu": 400,
+    "threads": "N",
+    "nRods": 4,
+    "T": null,
+    "V": null
+   },
+   "expect": {
+    "A1": 160000,
+    "A2": 160000,
+    "Pp": 2856,
+    "phiPp": 1856.4
+   },
+   "dc": {
+    "Bearing on concrete": 0.80802
+   },
+   "pass": true
+  },
+  {
    "id": "BP-2",
    "name": "Test: M24 anchor rod, Fu 400, threads in the shear plane",
    "method": "LRFD",
@@ -87,6 +126,7 @@
     "bf": 254,
     "B": 400,
     "N": 400,
+    "supportFrom": "typed",
     "Bs": 600,
     "Ns": 600,
     "fc": 21,

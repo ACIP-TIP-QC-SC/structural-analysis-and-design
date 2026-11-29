@@ -1,7 +1,7 @@
 // RC beam shear (design and analyze) and torsion of solid rectangular sections. Pure calculation.
 // Units in and out: mm, mm², MPa, kN, kN·m.
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { barArea, materialWarnings, roundDown } from './common.js';
+import { barArea, materialWarnings, roundDown, fillDepth } from './common.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force', APM = 'area_per_mm';
 
@@ -96,11 +96,21 @@ function shear(input, ed) {
 
 function torsion(input, ed) {
   const C = ed.concrete, H = C.shear, T = C.torsion, phi = C.phi.torsion;
-  if (!positive(input, ['b', 'h', 'd', 'cover', 'fc', 'fy', 'fyt', 'lambda', 'dbs', 'Tu']) || !(input.Vu >= 0)) return stop('Every dimension, strength and load needs a positive number.');
-  const { b, h, d, cover, fc, fy, fyt, lambda, dbs, Tu, Vu } = input;
+  // Clear cover cc (textbook form) or, in older inputs, the cover to the stirrup centerline.
+  const clear = input.cc > 0;
+  if (!positive(input, ['b', 'fc', 'fy', 'fyt', 'lambda', 'dbs', 'Tu']) || !(clear || input.cover > 0) || !(input.h > 0 || input.d > 0) || !(input.Vu >= 0)) return stop('Every dimension, strength and load needs a positive number (one of h and d may be left blank).');
+  const { b, fc, fy, fyt, lambda, dbs, Tu, Vu } = input;
+  const out = blank(), rec = recorder(), vals = {};
+  let cover = input.cover;
+  if (clear) {
+    cover = input.cc + dbs / 2;
+    rec.add('Cover to the stirrup centerline', S`c = clear cover + ds / 2`, S`c = ${v(input.cc, L)} + ${v(dbs, L)} / 2`, S`c = ${u(cover, L)}`, 'found.cover');
+  }
+  const fd = fillDepth(input.h, input.d, [[clear ? 'clear cover' : 'c − ds/2', clear ? input.cc : input.cover - dbs / 2], ['stirrup', dbs], ['db / 2', ed.concrete.designAssume.bar / 2]], rec, out);
+  const { h, d } = fd;
+  if (fd.assumed) vals[fd.assumed + 'Assumed'] = fd.assumed === 'h' ? h : d;
   if (d >= h) return stop('Effective depth d must be less than the total depth h.');
   if (2 * cover >= Math.min(b, h)) return stop('The cover to the stirrup centerline is too large for this section.');
-  const out = blank(), rec = recorder(), vals = {};
   out.warnings.push(...materialWarnings(fc, fy, ed));
   const rt = sqrtFc(fc, ed), Acp = b * h, pcp = 2 * (b + h);
   const Tth = T.th * lambda * rt * Acp * Acp / pcp / 1e6, pTth = phi * Tth, Tcr = T.cr * lambda * rt * Acp * Acp / pcp / 1e6, pTcr = phi * Tcr;

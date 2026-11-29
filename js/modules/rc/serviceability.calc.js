@@ -1,7 +1,7 @@
 // Deflection of rectangular RC members and bar spacing for crack control. Pure calculation.
 // Units: mm, mm², MPa, kN/m, kN, kN·m.
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { materialWarnings } from './common.js';
+import { materialWarnings, fillDepth } from './common.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', M = 'moment', I = 'inertia';
 
@@ -45,8 +45,10 @@ function run(input, ctx) {
   }
 
   const S0 = C.service, T = ed.theory.rcDeflection;
-  if (!positive(input, ['b', 'h', 'd', 'As', 'fc', 'lambda', 'span'])) return stop('The section, steel area, strength and span need positive numbers.');
-  const { b, h, d, As, fc, lambda, span } = input;
+  if (!positive(input, ['b', 'h', 'As', 'fc', 'lambda', 'span'])) return stop('The section, steel area, strength and span need positive numbers.');
+  const { b, h, As, fc, lambda, span } = input;
+  const DA = C.designAssume, fd = fillDepth(h, input.d, [['cover', DA.cover], ['stirrup', DA.stirrup], ['db / 2', DA.bar / 2]], rec, out), d = fd.d;
+  if (fd.assumed) vals.dAssumed = d;
   if (d >= h) return stop('Effective depth d must be less than the total depth h.');
   const Asp = input.Asp > 0 ? input.Asp : 0, dp = Asp > 0 ? input.dp : 0;
   if (Asp > 0 && !(dp > 0 && dp < d)) return stop("Give the depth d' of the compression steel.");
@@ -62,8 +64,14 @@ function run(input, ctx) {
   const Lm = span / 1000;
   if (kase) {
     K = kase.K;
-    const wD = kase.point ? input.PD : input.wD, wL = kase.point ? input.PL : input.wL;
+    let wD = kase.point ? input.PD : input.wD;
+    const wL = kase.point ? input.PL : input.wL;
     if (!(wD >= 0) || !(wL >= 0) || !(wD > 0)) return stop('Give the service dead load and live load.');
+    if (input.addSelf && !kase.point) {
+      const self = C.defaults.gammaC * (b / 1000) * (h / 1000);
+      rec.add('Beam self-weight', S`w = γc · b · h`, S`w = ${v(C.defaults.gammaC, 'unitweight')} · ${v(b / 1000, 'length_m')} · ${v(h / 1000, 'length_m')}`, S`w = ${u(self, 'lineload')};  wD = ${u(wD + self, 'lineload')}`, 'basic.statics');
+      wD += self; vals.wSelf = self;
+    }
     MaD = kase.ma(wD, Lm); MaDL = kase.ma(wD + wL, Lm);
     rec.add('Service moments', S`Ma = ${kase.Ma}  (${kase.label.toLowerCase()})`, S`dead: Ma = ${u(MaD, M)};  dead + live: Ma = ${u(MaDL, M)}`, S`K = ${K}`, 'theory.plain', 'K is the theory coefficient of the deflection formula for this case.');
   } else {

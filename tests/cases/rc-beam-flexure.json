@@ -44,6 +44,58 @@
    "equilibrium": true
   },
   {
+   "id": "RC-F1h",
+   "name": "Test: only d given (h blank), the same beam as RC-F1",
+   "method": "USD",
+   "input": {
+    "mode": "singly",
+    "task": "analyze",
+    "b": 300,
+    "h": null,
+    "d": 440,
+    "fc": 28,
+    "fy": 420,
+    "n": 3,
+    "db": 25,
+    "Mu": 180,
+    "Ms": 90,
+    "exactN": false
+   },
+   "expect": {
+    "hAssumed": 502.5,
+    "As": 1472.6,
+    "a": 86.625,
+    "phiMn": 220.82,
+    "AsMin": 440
+   },
+   "pass": true
+  },
+  {
+   "id": "RC-F1d",
+   "name": "Test: d of 600 mm with h blank (no longer an error)",
+   "method": "USD",
+   "input": {
+    "mode": "singly",
+    "task": "analyze",
+    "b": 300,
+    "h": null,
+    "d": 600,
+    "fc": 28,
+    "fy": 420,
+    "n": 3,
+    "db": 25,
+    "Mu": 250,
+    "Ms": 90,
+    "exactN": false
+   },
+   "expect": {
+    "hAssumed": 662.5,
+    "As": 1472.6,
+    "phiMn": 309.88
+   },
+   "pass": true
+  },
+  {
    "id": "RC-F2",
    "name": "Test: over-reinforced beam (fails on purpose)",
    "method": "USD",

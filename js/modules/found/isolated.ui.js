@@ -1,7 +1,7 @@
 // Isolated footings: module definition and live drawing (plan and section).
 import { solve } from './isolated.calc.js';
 import presets from '../../../presets/found-isolated.js';
-import { fcField, fyField, num, bar, sel } from '../rc/fields.js';
+import { fcField, fyField, num, bar, sel, footingDepthFields } from '../rc/fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, dimV, poly, arrow } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -17,7 +17,7 @@ function fields(mode, method, val, ed) {
     f.push(sel('plan', 'Plan shape', 'Footing', 'square', [{ value: 'square', label: 'Square' }, { value: 'rect', label: 'Rectangular (length L given)' }]));
     if (val.plan === 'rect') f.push(num('L', 'footing length', 'L', 'length_m', 'Footing', 3.4));
   }
-  f.push(num('h', 'footing thickness', 'h', 'length_mm', 'Footing', 550), bar('db', 'bar size', 'Footing', 20, { sizes: [12, 16, 20, 25, 28, 32] }), fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
+  f.push(...footingDepthFields(val, ed, 'Footing', 550, 455), bar('db', 'bar size', 'Footing', 20, { sizes: [12, 16, 20, 25, 28, 32] }), fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
   return f;
 }
 

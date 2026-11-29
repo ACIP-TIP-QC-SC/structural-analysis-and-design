@@ -1,7 +1,7 @@
 // One-way slab: design of a one metre strip. Pure calculation.
 // Units: mm, MPa, kN·m per m, kN per m, kPa; As in mm² per m.
 import { S, v, u, si, dc, Nmm, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { barArea, rhoFromRn, materialWarnings, roundDown } from './common.js';
+import { barArea, rhoFromRn, materialWarnings, roundDown, fillDepth } from './common.js';
 import { flexuralStrengthRect } from './beam-flexure.calc.js';
 import { oneWayShearVc } from './shear-torsion.calc.js';
 
@@ -21,12 +21,18 @@ function run(input, ctx) {
   const ed = ctx.edition, C = ed.concrete, phiF = C.designAssume.phi, G = ed.loads.gravity;
   const vals = {}, out = blank(), rec = recorder();
   const stop = (msg, dia) => ({ vals: Object.assign(vals, { error: msg }), result: fail([msg], dia || {}) });
-  if (!positive(input, ['span', 'h', 'fc', 'fy', 'dbm', 'dbt'])) return stop('Every dimension and strength needs a positive number.');
-  const { span, support, h, fc, fy, dbm, dbt } = input;
+  const typedD = input.dFrom === 'typed';
+  if (!positive(input, ['span', 'fc', 'fy', 'dbm', 'dbt']) || (!typedD && !(input.h > 0))) return stop('Every dimension and strength needs a positive number.');
+  const { span, support, fc, fy, dbm, dbt } = input;
+  let h = input.h;
   out.warnings.push(...materialWarnings(fc, fy, ed));
   let d;
-  if (input.dFrom === 'typed') { d = input.d; if (!(d > 0)) return stop('Effective depth d needs a positive number.'); }
-  else {
+  if (typedD) {
+    d = input.d; if (!(d > 0)) return stop('Effective depth d needs a positive number.');
+    // h still sets As,min, the bar spacing limits and the thickness check; when it is blank it is assumed.
+    const fd = fillDepth(h, d, [['cover', C.cover.slab], ['db / 2', dbm / 2]], rec, out);
+    h = fd.h; if (fd.assumed) vals.hAssumed = h;
+  } else {
     if (!(input.cover > 0)) return stop('Clear cover needs a positive number.');
     d = h - input.cover - dbm / 2;
     rec.add('Effective depth', S`d = h − cover − db / 2`, S`d = ${v(h, L)} − ${v(input.cover, L)} − ${v(dbm, L)} / 2`, S`d = ${u(d, L)}`, 'found.cover');
@@ -38,9 +44,15 @@ function run(input, ctx) {
   let Mu = input.Mu;
   if (input.muFrom === 'loads') {
     if (!(input.wD >= 0) || !(input.wL >= 0) || !(input.wD + input.wL > 0)) return stop('Give the dead and live loads on the slab.');
-    const wu = G.D * input.wD + G.L * input.wL, Lm = span / 1000;
+    let wD = input.wD;
+    if (input.addSelf) {
+      const self = C.defaults.gammaC * h / 1000;
+      rec.add('Slab self-weight', S`w = γc · h`, S`w = ${v(C.defaults.gammaC, 'unitweight')} · ${v(h / 1000, 'length_m')}`, S`w = ${u(self, 'pressure')};  wD = ${u(wD + self, 'pressure')}`, 'basic.statics');
+      wD += self; vals.wSelf = self;
+    }
+    const wu = G.D * wD + G.L * input.wL, Lm = span / 1000;
     Mu = wu * Lm * Lm / 8;
-    rec.add('Factored load and moment, simple span', S`wu = ${G.D} wD + ${G.L} wL;  Mu = wu · ℓ² / 8 (per metre of width)`, S`wu = ${G.D} · ${v(input.wD, 'pressure')} + ${G.L} · ${v(input.wL, 'pressure')} = ${u(wu, 'pressure')};  Mu = ${v(wu, 'pressure')} · ${v(Lm, 'length_m')}² / 8`, S`Mu = ${u(Mu, MPM)}`, 'loads.strength', 'This helper is for a simply supported span. For continuous spans, type Mu from your analysis.');
+    rec.add('Factored load and moment, simple span', S`wu = ${G.D} wD + ${G.L} wL;  Mu = wu · ℓ² / 8 (per metre of width)`, S`wu = ${G.D} · ${v(wD, 'pressure')} + ${G.L} · ${v(input.wL, 'pressure')} = ${u(wu, 'pressure')};  Mu = ${v(wu, 'pressure')} · ${v(Lm, 'length_m')}² / 8`, S`Mu = ${u(Mu, MPM)}`, 'loads.strength', 'This helper is for a simply supported span. For continuous spans, type Mu from your analysis.');
     vals.wu = wu;
   }
   if (!(Mu > 0)) return stop('Factored moment Mu needs a positive number.');

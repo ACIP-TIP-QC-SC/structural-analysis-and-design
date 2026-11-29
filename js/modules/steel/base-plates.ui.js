@@ -18,8 +18,9 @@ function fields(mode, method, val, ed) {
     props: [prop('dsec', 'd', 'column depth', 'd', 'length_mm', 254), prop('bf', 'bf', 'column flange width', 'bf', 'length_mm', 254)] });
   f.push(num('B', 'plate width', 'B', 'length_mm', 'Plate', 400), num('N', 'plate length', 'N', 'length_mm', 'Plate', 400));
   if (mode === 'thickness') f.push(num('Fy', 'plate yield strength', 'Fy', 'stress', 'Plate', 248), num('tProv', 'plate thickness provided (optional)', 't', 'length_mm', 'Plate', null, { optional: true }));
-  f.push(num('Bs', 'support width', '', 'length_mm', 'Support', 600), num('Ns', 'support length', '', 'length_mm', 'Support', 600),
-    { key: 'fc', label: 'concrete strength', symbol: "f'c", quantity: 'stress', step: 'Support', default: 21, choices: ed.concrete.fcChoices });
+  f.push(sel('supportFrom', 'Concrete support', 'Support', 'plate', [{ value: 'plate', label: 'Same size as the plate (A2 = A1)' }, { value: 'typed', label: 'Larger pedestal (type its size)' }], { wide: true }));
+  if (val.supportFrom === 'typed') f.push(num('Bs', 'support width', '', 'length_mm', 'Support', 600), num('Ns', 'support length', '', 'length_mm', 'Support', 600));
+  f.push({ key: 'fc', label: 'concrete strength', symbol: "f'c", quantity: 'stress', step: 'Support', default: 21, choices: ed.concrete.fcChoices });
   if (mode === 'bearing') f.push(num('A2A1', 'assumed A2/A1 for the design helper', 'A2/A1', 'ratio', 'Support', 2.25, { min: 1, max: 4 }));
   f.push(num('P', 'required axial strength', dem, 'force', 'Loads', 1500));
   return f;

@@ -96,8 +96,18 @@ function run(input, ctx) {
   }
 
   // ---------------------------------------------------------------- stem and base, factored, per metre
-  if (!positive(input, ['fc', 'fy', 'dStem', 'dbBase', 'dbStem'])) return stop('Give the strengths, the stem effective depth and the bar sizes.');
-  const { fc, fy, dStem } = input;
+  if (!positive(input, ['fc', 'fy', 'dbBase', 'dbStem'])) return stop('Give the strengths and the bar sizes.');
+  const { fc, fy } = input;
+  let dStem = input.dStem;
+  if (!(dStem > 0)) {
+    // Not given: the stem bars sit at the earth face, cover for concrete exposed to earth (Table 420.6.1.3.1).
+    const cv = input.dbStem > C.cover.smallBarMax ? C.cover.weatherLarge : C.cover.weatherSmall;
+    dStem = input.tBot - cv - input.dbStem / 2; vals.dStemAssumed = dStem;
+    rec.add('Stem effective depth not given: assumed', S`d = stem thickness at the base − cover − db / 2`, S`d = ${v(input.tBot, L)} − ${v(cv, L)} − ${v(input.dbStem, L)} / 2`, S`d = ${u(dStem, L)}  (assumed)`, 'found.cover',
+      'Cover for concrete exposed to earth: ' + C.cover.weatherLarge + ' mm for bars larger than ' + C.cover.smallBarMax + ' mm, ' + C.cover.weatherSmall + ' mm otherwise.');
+    out.notes.push('The stem effective depth was not given; it is assumed from the stem thickness and cover (see the steps).');
+  }
+  if (!(dStem > 0 && dStem < input.tBot)) return stop('The stem effective depth must be positive and less than the stem thickness at the base.');
   out.warnings.push(...materialWarnings(fc, fy, ed));
   const phiV = C.phi.shear, ratio = C.AsMinSlabRatio(fy);
   const steel = (Mu, d) => { if (!(Mu > 0)) return 0; const r = requiredSteelRect({ b: 1000, d, fc, fy, Mu: Mu * 1e6 }, ed); return r.ok ? r.As : NaN; };

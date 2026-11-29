@@ -14,7 +14,7 @@ function fields(mode, method, val, ed) {
   if (val.method === 'coulomb') f.push(num('delta', 'wall friction angle', 'δ', 'angle_deg', 'Soil', 20));
   f.push(num('mu', 'base friction coefficient', 'μ', 'ratio', 'Base', 0.55), num('adhesion', 'base adhesion (optional)', '', 'pressure', 'Base', 0, { min: 0 }),
     num('Dp', 'depth of soil in front for passive resistance (optional)', '', 'length_m', 'Base', 0, { min: 0 }), num('qa', 'allowable soil pressure', 'qa', 'pressure', 'Base', 200));
-  if (mode === 'design') f.push(fcField(ed, 'Concrete'), fyField(ed, 'Concrete'), num('dStem', 'stem effective depth at the base', 'd', 'length_mm', 'Concrete', 330),
+  if (mode === 'design') f.push(fcField(ed, 'Concrete'), fyField(ed, 'Concrete'), num('dStem', 'stem effective depth at the base (blank = from thickness and cover)', 'd', 'length_mm', 'Concrete', 330, { optional: true }),
     bar('dbStem', 'stem bar size', 'Concrete', 20), bar('dbBase', 'base bar size', 'Concrete', 16), num('AsProv', 'stem steel provided per metre (optional)', 'As', 'area_per_m', 'Concrete', null, { optional: true }));
   return f;
 }

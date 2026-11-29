@@ -1,7 +1,7 @@
 // Pile caps: reactions of a rigid cap on a rectangular pile pattern, shear and flexure. Pure calculation.
 // Units: m for the pile pattern and cap plan; mm for h, d, column, pile size and bars; kN, kN·m, MPa.
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { barArea, materialWarnings } from '../rc/common.js';
+import { barArea, materialWarnings, fillDepth } from '../rc/common.js';
 import { requiredSteelRect } from '../rc/beam-flexure.calc.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
 import { twoWayVc } from './common.js';
@@ -55,8 +55,11 @@ function run(input, ctx) {
     out.diagram.tables = [{ title: 'Factored pile reactions', head: ['Pile', 'x', 'y', 'Ru'], rows: pts.map((p, i) => ({ cells: ['Pile ' + (i + 1), u(p.x, LM), u(p.y, LM), u(Ru[i], F)] })) }];
     return done();
   }
-  if (!positive(input, ['h', 'd', 'fc', 'fy', 'lambda'])) return stop('Give the cap thickness, effective depth and strengths.');
-  const { h, d, fc, fy, lambda } = input, dm = d / 1000, c1 = input.c1 / 1000, c2 = input.c2 / 1000;
+  if (!positive(input, ['d', 'fc', 'fy', 'lambda'])) return stop('Give the effective depth and strengths (the cap thickness may be left blank).');
+  // h enters only As,min and the d < h check; when it is blank it is assumed from the ground cover and the bar size.
+  const fd = fillDepth(input.h, input.d, [['cover', C.cover.ground], ['db', input.db > 0 ? input.db : C.designAssume.bar]], rec, out);
+  if (fd.assumed) { vals.hAssumed = fd.h; out.notes.push('If the piles project into the cap, enter the actual cap thickness h.'); }
+  const { h, d } = fd, { fc, fy, lambda } = input, dm = d / 1000, c1 = input.c1 / 1000, c2 = input.c2 / 1000;
   out.warnings.push(...materialWarnings(fc, fy, ed));
   if (d >= h) return stop('The effective depth must be less than the cap thickness.');
   out.checks.push(check('Effective depth', ['minimum', K.dMin, L], ['d', d, L], K.dMin / d, 'pc.dMin'));

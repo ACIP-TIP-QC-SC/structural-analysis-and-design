@@ -87,6 +87,43 @@
    "pass": true
   },
   {
+   "id": "RW-1e",
+   "name": "Test: stem d not given, so d = 400 − 50 − 20/2",
+   "method": null,
+   "input": {
+    "mode": "design",
+    "hs": 4.5,
+    "tTop": 400,
+    "tBot": 400,
+    "hb": 0.5,
+    "toe": 0.8,
+    "heel": 1.8,
+    "gamma": 18,
+    "phi": 30,
+    "beta": 0,
+    "q": 0,
+    "method": "rankine",
+    "delta": 20,
+    "mu": 0.55,
+    "adhesion": 0,
+    "Dp": 0,
+    "qa": 200,
+    "gammaC": 24,
+    "fc": 28,
+    "fy": 420,
+    "dStem": null,
+    "dbBase": 16,
+    "dbStem": 20,
+    "AsProv": null
+   },
+   "expect": {
+    "dStemAssumed": 340,
+    "MuStem": 145.8,
+    "VuStem": 97.2,
+    "AsMinStem": 720
+   }
+  },
+  {
    "id": "RW-2",
    "name": "Test: coefficients for φ' 30, β 10°, δ 20°",
    "method": null,

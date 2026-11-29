@@ -9,7 +9,7 @@ const STEPS = ['Setup', 'Section', 'Materials', 'Reinforcement', 'Loads', 'Resul
 function fields(mode, method, val, ed) {
   const wsd = method === 'WSD', design = !wsd && val.task === 'design', f = [];
   if (mode === 'flanged') {
-    f.push(num('bw', 'web width', 'bw', 'length_mm', 'Section', 300, { min: 150 }), num('h', 'total depth', 'h', 'length_mm', 'Section', 560),
+    f.push(num('bw', 'web width', 'bw', 'length_mm', 'Section', 300, { min: 150 }), num('h', 'total depth (leave blank if not given)', 'h', 'length_mm', 'Section', 560, { optional: true }),
       num('d', 'effective depth', 'd', 'length_mm', 'Section', 500), num('hf', 'flange (slab) thickness', 'hf', 'length_mm', 'Section', 100),
       sel('bfFrom', 'Flange width', 'Section', 'typed', [{ value: 'typed', label: 'Typed value' }, { value: 'table', label: 'From ' + (ed.clauses['flexure.flangeWidth'].nscp) }], { wide: true }));
     if (val.bfFrom === 'table') {
@@ -17,7 +17,7 @@ function fields(mode, method, val, ed) {
         num('sw', 'clear distance to the next web', 'sw', 'length_mm', 'Section', 2700), num('ln', 'clear span', 'ℓn', 'length_mm', 'Section', 6000));
     } else f.push(num('bf', 'effective flange width', 'bf', 'length_mm', 'Section', 1200));
   } else {
-    f.push(num('b', 'width', 'b', 'length_mm', 'Section', 300, { min: 150 }), num('h', 'total depth', 'h', 'length_mm', 'Section', 500), num('d', 'effective depth', 'd', 'length_mm', 'Section', 440));
+    f.push(num('b', 'width', 'b', 'length_mm', 'Section', 300, { min: 150 }), num('h', 'total depth (leave blank if not given)', 'h', 'length_mm', 'Section', 500, { optional: true }), num('d', 'effective depth', 'd', 'length_mm', 'Section', 440));
     if (mode === 'doubly') f.push(num('dp', 'compression steel depth', "d'", 'length_mm', 'Section', 60));
   }
   f.push(fcField(ed, 'Materials'), fyField(ed, 'Materials'));

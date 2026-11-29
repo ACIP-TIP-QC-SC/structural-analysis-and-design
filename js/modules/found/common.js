@@ -1,6 +1,7 @@
 // Helpers shared by the footing calc files. Pure.
 import { sqrtFc } from '../rc/shear-torsion.calc.js';
-import { rhoFromRn } from '../rc/common.js';
+import { rhoFromRn, fillDepth } from '../rc/common.js';
+import { S, v, u } from '../../core/steps.js';
 
 // Net allowable soil pressure, kPa. h in mm, Df in m.
 export function netAllowable(p) {
@@ -19,4 +20,26 @@ export function footingSteel(Mu, width, d, h, fc, fy, ed) {
   const C = ed.concrete, phi = C.designAssume.phi, Rn = Mu * 1e6 / (phi * width * d * d), rho = rhoFromRn(Rn, fc, fy, C.sb);
   const ratio = C.AsMinSlabRatio(fy), AsMin = ratio * width * h, As = rho * width * d;
   return { phi, Rn, rho, ratio, As, AsMin, AsUse: Math.max(As, AsMin), ok: isFinite(rho) };
+}
+
+// Thickness h and effective depth d of a footing. Textbook problems give either h (with the cover) or d alone.
+// input.dFrom 'typed' takes d as given (h may be blank: assumed d + cover + bar term); otherwise d = h − cover − bar term.
+// barTerm: [label, mm], e.g. ['db', 20] for two layers (average depth) or ['db / 2', 8] for one layer.
+// Returns { h, d, cover, typed } or { error }. The effective depth step is recorded by depthStep().
+export function footingDepth(input, ed, barTerm, rec, out, vals) {
+  const C = ed.concrete, cover = input.cover > 0 ? input.cover : C.cover.ground, typed = input.dFrom === 'typed';
+  if (cover < C.cover.ground) out.warnings.push('Cover ' + cover + ' mm is less than the ' + C.cover.ground + ' mm required for concrete cast against and permanently in contact with ground (' + ed.clauses['found.cover'].nscp + ').');
+  if (!typed) return input.h > 0 ? { h: input.h, d: input.h - cover - barTerm[1], cover, typed } : { error: 'Give the footing thickness h, or choose "Typed d" for the effective depth.' };
+  if (!(input.d > 0)) return { error: 'Give the effective depth d.' };
+  const fd = fillDepth(input.h, input.d, [['cover', cover], [barTerm[0], barTerm[1]]], rec, out);
+  if (fd.assumed) vals.hAssumed = fd.h;
+  if (!(fd.d < fd.h)) return { error: 'The effective depth d must be less than the footing thickness h.' };
+  return { h: fd.h, d: fd.d, cover, typed };
+}
+// The effective depth step for footingDepth(): the formula when d comes from h, or the given value.
+export function depthStep(dep, barTerm, note, rec) {
+  const C = 'found.minEffDepth';
+  if (dep.typed) rec.add('Effective depth', S`d (given)`, null, S`d = ${u(dep.d, 'length_mm')}`, C);
+  else rec.add('Effective depth', S`d = h − cover − ${barTerm[0]}${note ? '  (' + note + ')' : ''}`, S`d = ${v(dep.h, 'length_mm')} − ${v(dep.cover, 'length_mm')} − ${v(barTerm[1], 'length_mm')}`, S`d = ${u(dep.d, 'length_mm')}`, C,
+    'Cover of ' + dep.cover + ' mm for concrete cast against and permanently in contact with ground.');
 }

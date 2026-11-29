@@ -1,7 +1,7 @@
 // Wall footings: module definition and live drawing.
 import { solve } from './wall.calc.js';
 import presets from '../../../presets/found-wall.js';
-import { fcField, fyField, num, bar, sel } from '../rc/fields.js';
+import { fcField, fyField, num, bar, sel, footingDepthFields } from '../rc/fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, dimV, poly, circle, arrow } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -10,7 +10,7 @@ function fields(mode, method, val, ed) {
     num('t', 'wall thickness', 't', 'length_mm', 'Wall', 300), sel('wallType', 'Wall type', 'Wall', 'concrete', [{ value: 'concrete', label: 'Concrete wall' }, { value: 'masonry', label: 'Masonry wall' }]),
     num('qa', 'allowable soil pressure', 'qa', 'pressure', 'Soil', 190), { key: 'qaNet', type: 'check', label: 'qa is already the net allowable pressure', step: 'Soil', default: false }];
   if (!val.qaNet) f.push(num('Df', 'depth of the footing base below grade', 'Df', 'length_m', 'Soil', 1.2), num('gammaC', 'unit weight of concrete', 'γc', 'unitweight', 'Soil', D.gammaC), num('gammaS', 'unit weight of soil', 'γs', 'unitweight', 'Soil', D.gammaS));
-  f.push(num('h', 'footing thickness', 'h', 'length_mm', 'Footing', 350), bar('db', 'main bar size', 'Footing', 16, { sizes: [10, 12, 16, 20, 25] }), bar('dbl', 'longitudinal bar size', 'Footing', 12, { sizes: [10, 12, 16] }),
+  f.push(...footingDepthFields(val, ed, 'Footing', 350, 267), bar('db', 'main bar size', 'Footing', 16, { sizes: [10, 12, 16, 20, 25] }), bar('dbl', 'longitudinal bar size', 'Footing', 12, { sizes: [10, 12, 16] }),
     fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
   return f;
 }

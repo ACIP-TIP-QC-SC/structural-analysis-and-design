@@ -121,6 +121,44 @@
    "pass": true
   },
   {
+   "id": "PC-1h",
+   "name": "Test: PC-1f with h blank (h = 550 + 75 + 25 = 650)",
+   "method": null,
+   "input": {
+    "mode": "flexure",
+    "n1": 2,
+    "n2": 2,
+    "sx": 1.2,
+    "sy": 1.2,
+    "dp": 400,
+    "pileShape": "round",
+    "B": 2,
+    "Lc": 2,
+    "c1": 500,
+    "c2": 500,
+    "h": null,
+    "d": 550,
+    "fc": 28,
+    "fy": 420,
+    "lambda": 1,
+    "db": 25,
+    "P": 2300,
+    "Mx": 0,
+    "My": 170,
+    "Qa": 700,
+    "Pu": 3200,
+    "Mux": 0,
+    "Muy": 240
+   },
+   "expect": {
+    "hAssumed": 650,
+    "Mu": 630,
+    "As": 3107.8,
+    "AsMin": 2340
+   },
+   "pass": true
+  },
+  {
    "id": "PC-2",
    "name": "Test: the same cap with d 450 (fails on purpose)",
    "method": null,

@@ -13,14 +13,15 @@ function fields(mode, method, val, ed) {
   }
   const S0 = ed.concrete.service, T = ed.theory.rcDeflection;
   const cases = Object.keys(T).map((k) => ({ value: k, label: T[k].label })).concat([{ value: 'other', label: 'Other (type K and Ma)' }]);
-  const f = [num('b', 'width', 'b', 'length_mm', 'Section', 300), num('h', 'total depth', 'h', 'length_mm', 'Section', 500), num('d', 'effective depth', 'd', 'length_mm', 'Section', 440),
+  const f = [num('b', 'width', 'b', 'length_mm', 'Section', 300), num('h', 'total depth', 'h', 'length_mm', 'Section', 500), num('d', 'effective depth (blank = h − 60)', 'd', 'length_mm', 'Section', 440, { optional: true }),
     num('As', 'tension steel area', 'As', 'area', 'Section', 1472.6), num('Asp', 'compression steel area (optional)', "A's", 'area', 'Section', null, { optional: true }),
     num('dp', 'depth of the compression steel', "d'", 'length_mm', 'Section', 60), fcField(ed, 'Section'), num('lambda', 'lightweight factor', 'λ', 'ratio', 'Section', 1, { min: 0.75, max: 1 }),
     num('span', 'span', 'L', 'length_mm', 'Loads', 6000), sel('loadCase', 'Support and load', 'Loads', 'simpleUniform', cases, { wide: true })];
   const kase = T[val.loadCase || 'simpleUniform'];
   if (!kase) f.push(num('Kt', 'deflection coefficient', 'K', 'ratio', 'Loads', 1), num('MaD', 'service moment, dead load', 'Ma', 'moment', 'Loads', 60), num('MaDL', 'service moment, dead + live', 'Ma', 'moment', 'Loads', 100));
   else if (kase.point) f.push(num('PD', 'service dead point load', 'PD', 'force', 'Loads', 40), num('PL', 'service live point load', 'PL', 'force', 'Loads', 25));
-  else f.push(num('wD', 'service dead load', 'wD', 'lineload', 'Loads', 15), num('wL', 'service live load', 'wL', 'lineload', 'Loads', 10));
+  else f.push(num('wD', 'service dead load', 'wD', 'lineload', 'Loads', 15), num('wL', 'service live load', 'wL', 'lineload', 'Loads', 10),
+    { key: 'addSelf', type: 'check', label: 'wD excludes the beam weight: add γc b h (γc = ' + ed.concrete.defaults.gammaC + ' kN/m³)', step: 'Loads', default: false });
   f.push(num('psi', 'sustained fraction of live load', 'ψ', 'ratio', 'Limits', 0.3, { min: 0, max: 1 }), sel('duration', 'Duration of sustained load', 'Limits', '5y', S0.xi),
     sel('member', 'Immediate deflection limit', 'Limits', 'floor', S0.immediate, { wide: true }), sel('elements', 'Limit after attachment of non-structural elements', 'Limits', 'noDamage', S0.attached, { wide: true }));
   return f;

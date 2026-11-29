@@ -1,6 +1,6 @@
 // Presets for steel/beams. W250x45 properties are stored as numbers.
 export const meta = { module: 'steel/beams', calc: 'js/modules/steel/beams.calc.js' };
-const sec = { shape: 'W250x45', Zx: 599.8e3, Sx: 530.9e3, ry: 34.8, J: 258.9e3, rts: 40.6, ho: 253.7, dsec: 267, tw: 7.6, bf: 148, tf: 13.0, bf2tf: 5.70, htw: 29.5, Ix: 70.759e6, Zy: 144.9e3, Sy: 94.23e3, grade: 'A992', Fy: 345 };
+const sec = { shape: 'W250x45', Ag: 5703, Zx: 599.8e3, Sx: 530.9e3, ry: 34.8, J: 258.9e3, rts: 40.6, ho: 253.7, dsec: 267, tw: 7.6, bf: 148, tf: 13.0, bf2tf: 5.70, htw: 29.5, Ix: 70.759e6, Zy: 144.9e3, Sy: 94.23e3, grade: 'A992', Fy: 345 };
 const flex = Object.assign({}, sec, { axis: 'major', Lb: 1200, cbFrom: 'typed', Cb: 1.0, Mmax: 100, MA: 75, MB: 100, MC: 75, Mreq: 120 });
 const shr = Object.assign({}, sec, { V: 250 });
 const dfl = Object.assign({}, sec, { defCase: 'simpleUniform', span: 6000, load: 12, limitRatio: 360 });
@@ -15,5 +15,7 @@ export default [
   { id: 'b5', test: 'ST-B5', name: 'Test: W250x45 shear strength (LRFD)', mode: 'shear', method: 'LRFD', inputs: shr, expect: { shearLimit: 53.93, Cv: 1.0, Vn: 420.04, LRFD: 420.04, ASD: 280.03, avail: 420.04 }, pass: true },
   { id: 'b5a', test: 'ST-B5a', name: 'Test: W250x45 shear strength (ASD)', mode: 'shear', method: 'ASD', inputs: Object.assign({}, shr, { V: 170 }), expect: { Vn: 420.04, avail: 280.03 }, pass: true },
   { id: 'b6', test: 'ST-B6', name: 'Test: deflection, 6 m simple span, 12 kN/m live load', mode: 'deflection', method: 'LRFD', inputs: dfl, expect: { delta: 14.309, limit: 16.667 }, pass: true, status: { Deflection: 'OK' } },
+  { id: 'b6w', test: 'ST-B6w', name: 'Test: ST-B6 plus the W250x45 self-weight (0.439 kN/m)', mode: 'deflection', method: 'LRFD', inputs: Object.assign({}, dfl, { addSelf: true }), expect: { wSelf: 0.43918, deltaSelf: 0.52369, delta: 14.833, limit: 16.667 }, pass: true },
+  { id: 'b6p', test: 'ST-B6p', name: 'Test: cantilever 2 m, 15 kN end load plus self-weight', mode: 'deflection', method: 'LRFD', inputs: Object.assign({}, dfl, { defCase: 'cantileverPoint', span: 2000, load: 15, limitRatio: 180, addSelf: true }), expect: { deltaSelf: 0.062067, delta: 2.8886 } },
   { id: 'b8', name: 'Example: cantilever 2 m with a 15 kN end load', mode: 'deflection', method: 'LRFD', inputs: Object.assign({}, dfl, { defCase: 'cantileverPoint', span: 2000, load: 15, limitRatio: 180 }) }
 ];

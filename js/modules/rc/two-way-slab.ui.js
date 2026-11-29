@@ -27,7 +27,7 @@ function fields(mode, method, val, ed) {
   }
   const f = [num('l1', 'span in the direction analysed, centre to centre', 'ℓ1', 'length_m', 'Panel', 6), num('l2', 'transverse span', 'ℓ2', 'length_m', 'Panel', 5),
     num('c1', 'column size along ℓ1', 'c1', 'length_mm', 'Panel', 500), num('c2', 'column size along ℓ2', 'c2', 'length_mm', 'Panel', 500),
-    num('h', 'slab thickness', 'h', 'length_mm', 'Panel', 200), num('d', 'effective depth', 'd', 'length_mm', 'Panel', 160),
+    num('h', 'slab thickness (blank if not given)', 'h', 'length_mm', 'Panel', 200, { optional: true }), num('d', 'effective depth (blank = h − 20 − db)', 'd', 'length_mm', 'Panel', 160, { optional: true }),
     sel('span', 'Span', 'Panel', 'interior', [{ value: 'interior', label: 'Interior span' }, { value: 'end', label: 'End span' }])];
   if (val.span === 'end') f.push(sel('edge', 'Exterior edge condition', 'Panel', 'noEdgeBeam', T.endSpan.map((r) => ({ value: r.value, label: r.label })), { wide: true }));
   f.push(num('af1', 'beam stiffness ratio in the span direction', 'αf1', 'ratio', 'Panel', 0, { min: 0 }), num('bt', 'edge beam torsional ratio', 'βt', 'ratio', 'Panel', 0, { min: 0 }),

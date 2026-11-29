@@ -1,7 +1,7 @@
 // Presets for rc/shear-torsion.
 export const meta = { module: 'rc/shear-torsion', calc: 'js/modules/rc/shear-torsion.calc.js' };
 const sh = { task: 'design', bw: 300, d: 440, fc: 28, fyt: 280, lambda: 1, dbs: 10, legs: 2, s: 150, Vu: 180 };
-const to = { b: 350, h: 600, d: 540, cover: 45, fc: 28, fy: 420, fyt: 420, lambda: 1, dbs: 10, Tu: 40, Vu: 150, torsionType: 'equilibrium' };
+const to = { b: 350, h: 600, d: 540, cc: 40, fc: 28, fy: 420, fyt: 420, lambda: 1, dbs: 10, Tu: 40, Vu: 150, torsionType: 'equilibrium' };
 const P = (o) => Object.assign({}, sh, o), T = (o) => Object.assign({}, to, o);
 export default [
   { id: 's1', test: 'RC-S1', name: 'Test: stirrups designed, Vu = 180 kN', mode: 'shear', method: 'USD', inputs: P({}),
@@ -15,6 +15,8 @@ export default [
   { id: 's5', name: 'Example: 250 × 400 beam, Vu = 95 kN', mode: 'shear', method: 'USD', inputs: P({ bw: 250, d: 340, fc: 21, Vu: 95 }) },
   { id: 't1', test: 'RC-T1', name: 'Test: equilibrium torsion, Tu = 40 kN·m', mode: 'torsion', method: 'USD', inputs: T({}),
     expect: { Acp: 210000, pcp: 1900, Aoh: 132600, ph: 1540, Ao: 112710, phiTth: 7.6455, phiTcr: 30.398, sectLhs: 2.2084, sectRhs: 3.294, AtS: 0.56332, AvS: 0.1322, total: 1.2588, minTotal: 0.29167, sReq: 124.78, sPractical: 100, sMax: 192.5, Al: 867.52, AlMin: 243.7 }, pass: true },
+  { id: 't1d', test: 'RC-T1d', name: 'Test: RC-T1 with d blank (d = 600 − 40 − 10 − 20/2 = 540)', mode: 'torsion', method: 'USD', inputs: T({ d: null }),
+    expect: { dAssumed: 540, Aoh: 132600, ph: 1540, AtS: 0.56332, Al: 867.52 }, pass: true },
   { id: 't2', name: 'Example: compatibility torsion, Tu = 45 kN·m', mode: 'torsion', method: 'USD', inputs: T({ Tu: 45, torsionType: 'compatibility' }) },
   { id: 't3', name: 'Example: small torsion that may be neglected', mode: 'torsion', method: 'USD', inputs: T({ Tu: 6 }) }
 ];

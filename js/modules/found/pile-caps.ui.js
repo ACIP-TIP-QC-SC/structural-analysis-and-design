@@ -10,7 +10,7 @@ function fields(mode, method, val, ed) {
     num('dp', 'pile diameter or side', 'dpile', 'length_mm', 'Piles', 400), sel('pileShape', 'Pile shape', 'Piles', 'round', [{ value: 'round', label: 'Round' }, { value: 'square', label: 'Square' }]),
     num('B', 'cap width along x', 'B', 'length_m', 'Cap', 2.0), num('Lc', 'cap length along y', 'L', 'length_m', 'Cap', 2.0),
     num('c1', 'column size along x', 'c1', 'length_mm', 'Cap', 500), num('c2', 'column size along y', 'c2', 'length_mm', 'Cap', 500)];
-  if (mode !== 'reactions') f.push(num('h', 'cap thickness', 'h', 'length_mm', 'Cap', 700), num('d', 'effective depth of the bottom bars', 'd', 'length_mm', 'Cap', 550),
+  if (mode !== 'reactions') f.push(num('h', 'cap thickness (leave blank if not given)', 'h', 'length_mm', 'Cap', 700, { optional: true }), num('d', 'effective depth of the bottom bars', 'd', 'length_mm', 'Cap', 550),
     fcField(ed, 'Materials'), fyField(ed, 'Materials'), num('lambda', 'lightweight factor', 'λ', 'ratio', 'Materials', 1, { min: 0.75, max: 1 }));
   if (mode === 'flexure') f.push(bar('db', 'bottom bar size', 'Materials', 25));
   f.push(num('Pu', 'factored column load', 'Pu', 'force', 'Loads', 3200), num('Muy', 'factored moment about the y axis', 'Muy', 'moment', 'Loads', 240), num('Mux', 'factored moment about the x axis', 'Mux', 'moment', 'Loads', 0));

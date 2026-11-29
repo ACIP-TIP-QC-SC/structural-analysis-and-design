@@ -2,7 +2,7 @@
 // Pure calculation. Every factor and clause key comes from the edition object (ctx.edition).
 // Units in and out: mm, mm², MPa, kN·m. Inside formulas moments are N·mm.
 import { S, v, u, si, dc, Nmm, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { barArea, rhoFromRn, materialWarnings } from './common.js';
+import { barArea, rhoFromRn, materialWarnings, fillDepth } from './common.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', M = 'moment';
 const TOO_SMALL = 'The section is too small for this moment as a singly reinforced beam. Increase b or d, or use the Doubly mode.';
@@ -148,11 +148,16 @@ function run(input, ctx) {
   // ---- geometry
   let { h, d, fc, fy } = input;
   let b = flangedMode ? input.bw : input.b, bf = b, hf = 0;
-  const need = [flangedMode ? 'bw' : 'b', 'h', 'd', 'fc', 'fy', wsd ? 'Ms' : 'Mu'];
+  const need = [flangedMode ? 'bw' : 'b', 'd', 'fc', 'fy', wsd ? 'Ms' : 'Mu'];
   if (doubly) need.push('dp');
   if (flangedMode) need.push('hf');
-  if (!positive(input, need)) return stop('Every dimension, strength and moment needs a positive number.');
-  if (d >= h) return stop('Effective depth d must be less than the total depth h.');
+  if (!positive(input, need)) return stop('Every dimension, strength and moment needs a positive number (the total depth h may be left blank).');
+  // h enters only the d < h check and the drawing; when it is blank it is assumed from the cover rule.
+  const DA = C.designAssume, dbGuess = input.db > 0 ? input.db : DA.bar;
+  const fd = fillDepth(input.h, d, [['cover', DA.cover], ['stirrup', DA.stirrup], ['db / 2', dbGuess / 2]], rec, out);
+  h = fd.h;
+  if (fd.assumed) vals.hAssumed = h;
+  if (d >= h) return stop('Effective depth d must be less than the total depth h. Leave h blank if the problem gives only d.');
   out.warnings.push(...materialWarnings(fc, fy, ed));
   const Mdem = wsd ? input.Ms : input.Mu;
   const Mu = Mdem * 1e6;

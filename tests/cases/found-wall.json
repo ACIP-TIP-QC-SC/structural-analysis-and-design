@@ -40,6 +40,43 @@
     "sPractical": 275
    },
    "pass": true
+  },
+  {
+   "id": "FD-W1d",
+   "name": "Test: FD-W1 with d = 267 mm typed and h blank (h = 267 + 75 + 16/2)",
+   "method": null,
+   "input": {
+    "mode": "design",
+    "wD": 180,
+    "wL": 120,
+    "t": 300,
+    "wallType": "concrete",
+    "qa": 190,
+    "qaNet": false,
+    "Df": 1.2,
+    "gammaC": 24,
+    "gammaS": 18,
+    "fc": 21,
+    "fy": 420,
+    "h": null,
+    "db": 16,
+    "dbl": 12,
+    "dFrom": "typed",
+    "d": 267
+   },
+   "expect": {
+    "hAssumed": 350,
+    "qe": 166.3,
+    "B": 1.9,
+    "d": 267,
+    "Vu": 114.45,
+    "phiVc": 156,
+    "Mu": 68.716,
+    "AsReq": 702.6,
+    "AsMin": 630,
+    "sPractical": 275
+   },
+   "pass": true
   }
  ]
 }

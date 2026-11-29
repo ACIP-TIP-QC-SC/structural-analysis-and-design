@@ -3,7 +3,7 @@
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { barArea, materialWarnings, roundUp } from '../rc/common.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
-import { netAllowable, twoWayVc, footingSteel } from './common.js';
+import { netAllowable, twoWayVc, footingSteel, footingDepth, depthStep } from './common.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', F = 'force', M = 'moment', A = 'area', ST = 'stress';
 
@@ -20,18 +20,21 @@ export function compute(input, ctx) { return run(input, ctx).vals; }
 export function solve(input, ctx) { return run(input, ctx).result; }
 
 function run(input, ctx) {
-  const ed = ctx.edition, C = ed.concrete, FD = ed.found, phiV = C.phi.shear, cover = C.cover.ground, analyze = input.mode === 'analyze';
+  const ed = ctx.edition, C = ed.concrete, FD = ed.found, phiV = C.phi.shear, analyze = input.mode === 'analyze';
   const vals = {}, out = blank(), rec = recorder();
   const stop = (msg) => ({ vals: Object.assign(vals, { error: msg }), result: fail([msg], out.diagram) });
-  if (!positive(input, ['c1', 'c2', 'qa', 'fc', 'fy', 'h', 'db']) || !(input.PD >= 0) || !(input.PL >= 0) || !(input.PD + input.PL > 0)) return stop('The loads, column size, soil pressure, strengths and thickness need positive numbers.');
-  const { PD, PL, c1, c2, fc, fy, h, db } = input, P = PD + PL;
+  if (!positive(input, ['c1', 'c2', 'qa', 'fc', 'fy', 'db']) || !(input.PD >= 0) || !(input.PL >= 0) || !(input.PD + input.PL > 0)) return stop('The loads, column size, soil pressure, strengths and thickness need positive numbers.');
+  const { PD, PL, c1, c2, fc, fy, db } = input, P = PD + PL;
+  const dep = footingDepth(input, ed, ['db', db], rec, out, vals);
+  if (dep.error) return stop(dep.error);
+  const h = dep.h, cover = dep.cover;
   if (!input.qaNet && (!positive(input, ['gammaC', 'gammaS']) || !(input.Df > 0))) return stop('Give the depth of the footing base and the unit weights of concrete and soil.');
   if (!input.qaNet && input.Df * 1000 < h) return stop('The depth of the base Df cannot be less than the footing thickness h.');
   out.warnings.push(...materialWarnings(fc, fy, ed));
   out.diagram = { c1, c2, h, chips: [S`column ${v(c1, L)} × ${u(c2, L)}`, S`h = ${u(h, L)}, ${db} mm bars`] };
 
   // 1. net allowable pressure
-  const na = netAllowable(input), qe = na.qe;
+  const na = netAllowable(Object.assign({}, input, { h })), qe = na.qe;
   if (input.qaNet) rec.add('Net allowable soil pressure', S`qe = qa (given as net)`, null, S`qe = ${u(qe, PR)}`, 'found.baseArea');
   else rec.add('Net allowable soil pressure', S`qe = qa − γc · h − γs (Df − h)`, S`qe = ${v(input.qa, PR)} − ${v(input.gammaC, 'unitweight')} · ${v(h / 1000, LM)} − ${v(input.gammaS, 'unitweight')} (${v(input.Df, LM)} − ${v(h / 1000, LM)})`, S`qe = ${u(qe, PR)}`, 'found.baseArea');
   vals.qe = qe;
@@ -86,8 +89,8 @@ function run(input, ctx) {
   Object.assign(vals, { Pu, qu });
 
   // 4. effective depth
-  const d = h - cover - db, dm = d / 1000;
-  rec.add('Effective depth', S`d = h − ${u(cover, L)} cover − db  (average of the two bar layers)`, S`d = ${v(h, L)} − ${v(cover, L)} − ${v(db, L)}`, S`d = ${u(d, L)}  (minimum ${u(C.footing.dMin, L)})`, 'found.minEffDepth', 'Cover of ' + cover + ' mm for concrete cast against and permanently in contact with ground.');
+  const d = dep.d, dm = d / 1000;
+  depthStep(dep, ['db', db], 'average of the two bar layers', rec);
   vals.d = d;
   if (d < C.footing.dMin) return stop('The effective depth is below the ' + C.footing.dMin + ' mm minimum for footings. Increase the thickness h.');
 

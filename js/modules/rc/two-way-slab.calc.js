@@ -1,7 +1,7 @@
 // Two-way slabs by the direct design method: thickness, strip moments and punching shear. Pure calculation.
 // Units: m for spans and panel sizes, mm for thickness, depth and columns, kPa, kN, kN·m, MPa.
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
-import { barArea, materialWarnings, roundUp, roundDown } from './common.js';
+import { barArea, materialWarnings, roundUp, roundDown, fillDepth } from './common.js';
 import { requiredSteelRect } from './beam-flexure.calc.js';
 import { twoWayVc } from '../found/common.js';
 
@@ -92,8 +92,11 @@ function thickness(input, env) {
 
 function moments(input, env) {
   const { ed, vals, out, rec } = env, C = ed.concrete, T = C.twoWaySlab, G = ed.loads.gravity;
-  if (!positive(input, ['l1', 'l2', 'c1', 'c2', 'h', 'd', 'fc', 'fy', 'db']) || !(input.wD > 0) || !(input.wL >= 0)) return env.stop('Every span, size, strength and load needs a positive number.');
-  const { l1, l2, c1, h, d, fc, fy, db } = input;
+  if (!positive(input, ['l1', 'l2', 'c1', 'c2', 'fc', 'fy', 'db']) || !(input.h > 0 || input.d > 0) || !(input.wD > 0) || !(input.wL >= 0)) return env.stop('Every span, size, strength and load needs a positive number (one of h and d may be left blank).');
+  const { l1, l2, c1, fc, fy, db } = input;
+  // Either depth may be blank: d = h − cover − db (average of the two bar layers).
+  const fd = fillDepth(input.h, input.d, [['cover', C.cover.slab], ['db', db]], rec, out), { h, d } = fd;
+  if (fd.assumed) vals[fd.assumed + 'Assumed'] = fd.assumed === 'h' ? h : d;
   if (d >= h) return env.stop('Effective depth d must be less than the slab thickness h.');
   out.warnings.push(...materialWarnings(fc, fy, ed));
   let wD = input.wD;
@@ -163,7 +166,7 @@ function moments(input, env) {
     S`Mu = ${u(CS[first.key] - BM[first.key], M)}, b = ${u(cs * 1000, L)}, d = ${u(d, L)}`, S`As = ${u(ex.As, A)};  As,min = ${u(ex.AsMin, A)};  s,max = ${u(sMax, L)}`, 'tw.minSteel', 'The middle strip takes the rest of the moment (' + ed.clauses['tw.ms'].nscp + '). Every strip is listed in the table below.');
   Object.assign(vals, { M: M_, cs: CS, ms: MS, beam: BM, csWidth: cs, msWidth: ms, csIntNegAs: ex.As, AsMin: ex.AsMin, sMax, limitsMet: !lim.length });
   out.results = [res('qu', qu, PR), res('ℓn', ln, LM), res('Mo', Mo, M), res('Column strip width', cs, LM)].concat(parts.map((p) => res('Column strip, ' + p.label.toLowerCase(), CS[p.key], M)));
-  out.diagram = { kind: 'moments', l1, l2, cs, parts: parts.map((p) => ({ label: p.label, cs: CS[p.key], ms: MS[p.key] })), span: input.span,
+  out.diagram = { kind: 'moments', l1, l2, h, cs, parts: parts.map((p) => ({ label: p.label, cs: CS[p.key], ms: MS[p.key] })), span: input.span,
     chips: [S`ℓ1 × ℓ2 = ${v(l1, LM)} × ${u(l2, LM)}`, S`qu = ${u(qu, PR)}`, S`Mo = ${u(Mo, M)}`],
     tables: [{ title: 'Strip moments and steel', head: ['Location', 'Strip', 'Mu', 'As required', 'As minimum', 'Suggested bars'], rows, note: 'Bar spacing is rounded down to a ' + C.shear.practical + ' mm multiple and limited to the maximum spacing of ' + ed.clauses['tw.maxSpacing'].nscp + ' (see the solution).' }] };
   out.notes.push('Strip moments are not checked against a capacity here; the steel listed provides the strength. Use Beam flexure for any beam share.');

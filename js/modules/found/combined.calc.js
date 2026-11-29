@@ -4,7 +4,7 @@ import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive
 import { materialWarnings, roundUp } from '../rc/common.js';
 import { requiredSteelRect } from '../rc/beam-flexure.calc.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
-import { twoWayVc } from './common.js';
+import { twoWayVc, netAllowable, footingDepth, depthStep } from './common.js';
 import { factoredGravity } from './isolated.calc.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', F = 'force', M = 'moment', LL = 'lineload', A = 'area', ST = 'stress', AM = 'area_m2';
@@ -47,8 +47,26 @@ function run(input, ctx) {
   const done = () => { out.steps = rec.steps; out.verdict = verdictOf(out.checks); return { vals, result: out }; };
   const need = ['cA1', 'cA2', 'cB1', 'cB2', 's', 'a', 'qa'];
   if (!positive(input, need) || !(input.PDA >= 0 && input.PLA >= 0 && input.PDB >= 0 && input.PLB >= 0)) return stop('Every column size, load, spacing and the soil pressure need positive numbers.');
-  const PA = input.PDA + input.PLA, PB = input.PDB + input.PLB, R = PA + PB, sp = input.s, a = input.a, qa = input.qa;
+  const PA = input.PDA + input.PLA, PB = input.PDB + input.PLB, R = PA + PB, sp = input.s, a = input.a;
+  let qa = input.qa, dep = null;
   if (!(PA > 0 && PB > 0)) return stop('Both columns need a load.');
+  // Footing thickness and effective depth (rectangular and trapezoidal), needed first when qa is gross.
+  if (input.mode !== 'strap') {
+    if (!positive(input, ['fc', 'fy', 'db'])) return stop('Give the thickness, strengths and bar size.');
+    dep = footingDepth(input, ed, ['db', input.db], rec, out, vals);
+    if (dep.error) return stop(dep.error);
+  }
+  if (input.qaGross) {
+    const hG = dep ? dep.h : input.h;
+    if (!(hG > 0)) return stop('Give the footing thickness h to change the gross allowable pressure to net.');
+    if (!positive(input, ['gammaC', 'gammaS']) || !(input.Df > 0)) return stop('Give the depth of the footing base and the unit weights of concrete and soil.');
+    if (input.Df * 1000 < hG) return stop('The depth of the base Df cannot be less than the footing thickness h.');
+    const na = netAllowable({ qa: input.qa, h: hG, gammaC: input.gammaC, gammaS: input.gammaS, Df: input.Df });
+    rec.add('Net allowable soil pressure', S`qe = qa − γc · h − γs (Df − h)`, S`qe = ${v(input.qa, PR)} − ${v(input.gammaC, 'unitweight')} · ${v(hG / 1000, LM)} − ${v(input.gammaS, 'unitweight')} (${v(input.Df, LM)} − ${v(hG / 1000, LM)})`, S`qe = ${u(na.qe, PR)}`, 'found.baseArea',
+      'The sizes below use this net pressure in place of qa.');
+    if (!(na.qe > 0)) return stop('The weight of the footing and soil uses up the whole allowable pressure. Check qa, Df and h.');
+    qa = na.qe; vals.qe = qa;
+  }
   const fa = factoredGravity(input.PDA, input.PLA, ed), fb = factoredGravity(input.PDB, input.PLB, ed), PuA = fa.value, PuB = fb.value, Ru = PuA + PuB;
   const xbar = PB * sp / R;
   rec.add('Resultant of the service loads', S`R = PA + PB;  x̄ = PB s / R from column A`, S`R = ${v(PA, F)} + ${v(PB, F)} = ${u(R, F)};  x̄ = ${v(PB, F)} · ${v(sp, LM)} / ${v(R, F)}`, S`x̄ = ${u(xbar, LM)}`, 'basic.statics');
@@ -85,9 +103,9 @@ function run(input, ctx) {
   }
 
   // ---------------------------------------------------------------- rectangular and trapezoidal
-  if (!positive(input, ['h', 'fc', 'fy', 'db'])) return stop('Give the thickness, strengths and bar size.');
-  const { h, fc, fy, db } = input, d = h - C.cover.ground - db, dm = d / 1000;
+  const { fc, fy, db } = input, h = dep.h, d = dep.d, dm = d / 1000;
   out.warnings.push(...materialWarnings(fc, fy, ed));
+  depthStep(dep, ['db', db], 'average of the two bar layers', rec);
   if (d < C.footing.dMin) return stop('The effective depth is below the minimum for footings. Increase h.');
   let Lf, width, widthAt, area;
   const trap = input.mode === 'trapezoidal';
@@ -144,7 +162,7 @@ function run(input, ctx) {
   }));
   const one = cands.reduce((m, c) => (c.V > m.V ? c : m), cands[0]);
   const bw = widthAt(one.x), pVc1 = phiV * oneWayShearVc(bw * 1000, d, fc, 1, ed) / 1e3;
-  rec.add('One-way shear at d from the column faces', S`Vu at the critical sections; φVc = ${phiV} · ${C.shear.vc} √f'c · width · d,  d = h − cover − db`, S`d = ${u(d, L)};  governing section at ${u(one.x, LM)} from end A, width ${u(bw, LM)}`,
+  rec.add('One-way shear at d from the column faces', S`Vu at the critical sections; φVc = ${phiV} · ${C.shear.vc} √f'c · width · d`, S`d = ${u(d, L)};  governing section at ${u(one.x, LM)} from end A, width ${u(bw, LM)}`,
     S`Vu = ${u(one.V, F)},  φVc = ${u(pVc1, F)}`, 'found.shearSection');
   out.checks.push(check('One-way shear', ['Vu', one.V, F], ['φVc', pVc1, F], one.V / pVc1, 'found.shearSection'));
   Object.assign(vals, { d, xOneWay: one.x, Vu1: one.V, phiVc1: pVc1 });
@@ -168,7 +186,7 @@ function run(input, ctx) {
   Object.assign(vals, { boA: pA.bo, VuA: pA.Vu, phiVcA: pA.pVc, boB: pB.bo, VuB: pB.Vu, phiVcB: pB.pVc });
   // Service soil pressure
   const qs = R / area;
-  out.checks.unshift(check('Soil pressure', ['service pressure', qs, PR], ['qa', qa, PR], qs / qa, 'found.baseArea'));
+  out.checks.unshift(check('Soil pressure', ['service pressure', qs, PR], [input.qaGross ? 'qe' : 'qa', qa, PR], qs / qa, 'found.baseArea'));
   // Longitudinal steel
   const ratio = C.AsMinSlabRatio(fy);   // Table 408.6.1.1 (same values as Table 424.4.3.2)
   const steel = (Mu, wd) => { if (!(Mu > 0)) return 0; const r = requiredSteelRect({ b: wd * 1000, d, fc, fy, Mu: Mu * 1e6 }, ed); return r.ok ? r.As : NaN; };
@@ -187,7 +205,7 @@ function run(input, ctx) {
   Object.assign(vals, { AsTop, AsBotB, AsBotA, AsMin, transA: tA.As, transB: tB.As });
   out.results = [res(trap ? 'Width at A' : 'L', trap ? vals.widthA : Lf, LM), res(trap ? 'Width at B' : 'B', trap ? vals.widthB : width, LM), res('qu', qu, PR), res('Maximum negative moment', Math.abs(M0), M),
     res('Top steel', Math.max(AsTop, AsMin), A), res('Bottom steel at B', Math.max(AsBotB, AsMin), A)];
-  out.diagram = { kind: trap ? 'trap' : 'rect', L: Lf, xA, xB, widthA: widthAt(0), widthB: widthAt(Lf), cA: input.cA1, cB: input.cB1, d,
+  out.diagram = { kind: trap ? 'trap' : 'rect', L: Lf, xA, xB, widthA: widthAt(0), widthB: widthAt(Lf), cA: input.cA1, cB: input.cB1, d, h,
     V: pts.filter((p, i) => i % 4 === 0 || Math.abs(p.x - xA) < 1e-6 || Math.abs(p.x - xB) < 1e-6).map((p) => [p.x, p.V]), M: pts.filter((p, i) => i % 4 === 0).map((p) => [p.x, p.M]),
     chips: [trap ? S`L = ${u(Lf, LM)}, trapezoid` : S`L × B = ${v(Lf, LM)} × ${u(width, LM)}`, S`h = ${u(h, L)}`] };
   return done();

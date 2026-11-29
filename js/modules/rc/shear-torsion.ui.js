@@ -9,8 +9,8 @@ function fields(mode, method, val, ed) {
   const lam = num('lambda', 'lightweight factor (1.0 normal weight)', 'λ', 'ratio', 'Materials', 1, { min: 0.75, max: 1 });
   const stir = bar('dbs', 'stirrup bar size', 'Stirrups', 10, { sizes: [10, 12, 16] });
   if (mode === 'torsion') {
-    return [num('b', 'width', 'b', 'length_mm', 'Section', 350), num('h', 'total depth', 'h', 'length_mm', 'Section', 600), num('d', 'effective depth', 'd', 'length_mm', 'Section', 540),
-      num('cover', 'cover to the centerline of the closed stirrup', 'c', 'length_mm', 'Section', 45),
+    return [num('b', 'width', 'b', 'length_mm', 'Section', 350), num('h', 'total depth (blank if not given)', 'h', 'length_mm', 'Section', 600, { optional: true }), num('d', 'effective depth (blank if not given)', 'd', 'length_mm', 'Section', 540, { optional: true }),
+      num('cc', 'clear cover to the stirrups', 'cc', 'length_mm', 'Section', ed.concrete.cover.beam),
       fcField(ed, 'Materials'), fyField(ed, 'Materials', { label: 'longitudinal steel yield strength' }), Object.assign({}, fyt, { default: 420 }), lam, stir,
       num('Tu', 'factored torsion', 'Tu', 'moment', 'Loads', 40), num('Vu', 'factored shear', 'Vu', 'force', 'Loads', 150),
       sel('torsionType', 'Type of torsion', 'Loads', 'equilibrium', [{ value: 'equilibrium', label: 'Equilibrium torsion (cannot be reduced)' }, { value: 'compatibility', label: 'Compatibility torsion (may be reduced to φTcr)' }], { wide: true })];

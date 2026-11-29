@@ -61,10 +61,19 @@ function run(input, ctx) {
 
   if (input.mode === 'deflection') {
     if (!positive(input, ['span', 'Ix', 'limitRatio']) || !(input.load > 0)) return stop('The span, the load, Ix and the limit ratio need positive numbers.');
-    const T = ed.theory.deflection[input.defCase] || ed.theory.deflection.simpleUniform, E = SE.E, Ls = input.span;
-    const delta = T.point ? T.k * input.load * 1e3 * Math.pow(Ls, 3) / (E * input.Ix) : T.k * input.load * Math.pow(Ls, 4) / (E * input.Ix);
+    const TD = ed.theory.deflection, T = TD[input.defCase] || TD.simpleUniform, E = SE.E, Ls = input.span;
+    let delta = T.point ? T.k * input.load * 1e3 * Math.pow(Ls, 3) / (E * input.Ix) : T.k * input.load * Math.pow(Ls, 4) / (E * input.Ix);
+    if (input.addSelf) {
+      // Self-weight of the shape, a uniform load added to the load typed (superposed for a point load).
+      if (!(input.Ag > 0)) return stop('Give the area Ag of the section to add its self-weight.');
+      const ws = SE.density * SE.g * input.Ag * 1e-9, TU = /^cantilever/.test(input.defCase) ? TD.cantileverUniform : TD.simpleUniform, dS = TU.k * ws * Math.pow(Ls, 4) / (E * input.Ix);
+      rec.add('Self-weight of the beam', S`w = ρ g Ag (ρ = ${SE.density} kg/m³);  Δ = ${TU.label}`, S`w = ${SE.density} · ${SE.g} · ${v(input.Ag, 'area')} × 10⁻⁹`, S`w = ${u(ws, 'lineload')};  Δ (self-weight) = ${u(dS, L)}`, 'basic.statics',
+        T.point ? 'Added to the point load deflection below.' : 'Added to the uniform load typed.');
+      Object.assign(vals, { wSelf: ws, deltaSelf: dS });
+      delta += dS;
+    }
     const limit = Ls / input.limitRatio;
-    rec.add('Deflection', ['Δ = ' + T.label], T.point ? S`P = ${u(input.load, F)}, L = ${u(Ls, L)}, E = ${u(E, ST)}, I = ${u(input.Ix, 'inertia')}` : S`w = ${u(input.load, 'lineload')}, L = ${u(Ls, L)}, E = ${u(E, ST)}, I = ${u(input.Ix, 'inertia')}`, S`Δ = ${u(delta, L)}`, 'theory.mechanics');
+    rec.add('Deflection', ['Δ = ' + T.label + (input.addSelf ? ' + Δ (self-weight)' : '')], T.point ? S`P = ${u(input.load, F)}, L = ${u(Ls, L)}, E = ${u(E, ST)}, I = ${u(input.Ix, 'inertia')}` : S`w = ${u(input.load, 'lineload')}, L = ${u(Ls, L)}, E = ${u(E, ST)}, I = ${u(input.Ix, 'inertia')}`, S`Δ = ${u(delta, L)}`, 'theory.mechanics');
     rec.add('Deflection limit', S`Δ,limit = L / ${input.limitRatio}`, S`${v(Ls, L)} / ${input.limitRatio}`, S`Δ,limit = ${u(limit, L)};  Δ / Δ,limit = ${dc(delta / limit)}`, 'steel.deflection');
     out.notes.push(SE.deflection.note);
     out.checks.push(check('Deflection', ['Δ', delta, L], ['L/' + input.limitRatio, limit, L], delta / limit, 'steel.deflection'));

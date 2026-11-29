@@ -229,7 +229,7 @@ function finish(model, fi) {
 function shearTorsion(I, R, mode) {
   const D = R.diagram || {};
   if (mode === 'torsion') {
-    const b = pos(I.b, 350), h = pos(I.h, 600), cover = pos(I.cover, 40), ds = pos(I.dbs, 10), Tu = pos(I.Tu, 20), Vu = pos(I.Vu, 0), fc = pos(I.fc, 28);
+    const b = pos(I.b, 350), h = pos(D.h, pos(I.h, 600)), cover = pos(I.cc, pos(D.cover, 45) - pos(I.dbs, 10) / 2), ds = pos(I.dbs, 10), Tu = pos(I.Tu, 20), Vu = pos(I.Vu, 0), fc = pos(I.fc, 28);
     const L = clamp((12 * h) / 1000, 3, 10), H = h / 1000, Bw = b / 1000;
     const x1 = b - 2 * cover - ds, y1 = h - 2 * cover - ds, Aoh = x1 * y1, ph = 2 * (x1 + y1), A0 = 0.85 * Aoh, t = Aoh / ph;
     const tauT = (Tu * 1e6) / (2 * A0 * t), tauV = (Vu * 1000) / (b * (h - 60));
@@ -444,7 +444,7 @@ function development(I, R, mode) {
 function serviceability(I, R, mode) {
   if (mode !== 'deflection') return null;
   const D = R.diagram || {};
-  const b = pos(I.b, 300), h = pos(I.h, 500), d = pos(I.d, 440), As = pos(I.As, 1500), fc = pos(I.fc, 28), L = m(I.span, 6000);
+  const b = pos(I.b, 300), h = pos(I.h, 500), d = pos(I.d, h - 60), As = pos(I.As, 1500), fc = pos(I.fc, 28), L = m(I.span, 6000);
   const n = Math.max(2, Math.round(As / Ab(25)));
   const w = pos(I.wD, 0) + pos(I.wL, 0);
   const Ma = w ? (w * L * L) / 8 : pos(I.MaDL, 100);
@@ -535,7 +535,7 @@ function twoWaySlab(I, R, mode) {
   }
   // thickness and moments: a panel on four columns
   const l1 = mode === 'moments' ? pos(I.l1, 6) : m(I.ln, 5600) + 0.5, l2 = mode === 'moments' ? pos(I.l2, 5) : l1;
-  const h = pos(I.h, pos(D.h, 200)) / 1000, c1 = m(I.c1, 500), c2 = m(I.c2, 500);
+  const h = pos(D.h, pos(I.h, 200)) / 1000, c1 = m(I.c1, 500), c2 = m(I.c2, 500);
   const parts = [P(BX(0, l1, 0, h, 0, l2, [sg(l1, 0.15, 10, 40), 3, sg(l2, 0.15, 10, 40)]), 'concrete', { role: 'body' })];
   [[0, 0], [l1, 0], [0, l2], [l1, l2]].forEach(([x, z]) => parts.push(P(BX(x - c1 / 2, x + c1 / 2, -2.5, 0, z - c2 / 2, z + c2 / 2), 'concrete', { piece: 'S', role: 'col', stress: false })));
   const bars = [];
@@ -938,7 +938,7 @@ function wallFooting(I, R) {
 function combined(I, R, mode) {
   const D = R.diagram || {};
   const L = pos(D.L, 6), x0 = -L / 2, xA = x0 + pos(D.xA, 0.2), xB = x0 + pos(D.xB, L - 0.3);
-  const Bz = Math.max(pos(D.widthA, 2), pos(D.widthB, 2)), h = m(I.h, 800), d = m(D.d, h * 1000 - 90);
+  const Bz = Math.max(pos(D.widthA, 2), pos(D.widthB, 2)), h = m(D.h, pos(I.h, 800)), d = m(D.d, h * 1000 - 90);
   const cA = m(D.cA, 400), cB = m(D.cB, 500);
   const qa = pos(I.qa, 200);
   const sp = (R.checks || []).find((c) => /soil/i.test(c.name)), qAvg = sp ? sp.dc * qa : qa * 0.8;
@@ -1007,7 +1007,7 @@ function dowels(I, R) {
 function pileCaps(I, R, mode) {
   const D = R.diagram || {};
   const pts = (D.pts || []).map((p) => [p.x, p.y]), Rs = D.R || [];
-  const Lx = pos(D.Lc, pos(I.Lc, 2)), Bz = pos(D.B, pos(I.B, 2)), h = m(I.h, 700), dp = pos(D.dp, m(I.dp, 400)), c1 = m(D.c1, 500), c2 = m(D.c2, 500), d = m(I.d, h * 1000 - 150);
+  const Lx = pos(D.Lc, pos(I.Lc, 2)), Bz = pos(D.B, pos(I.B, 2)), h = m(I.h, pos(I.d, 550) + 100), dp = pos(D.dp, m(I.dp, 400)), c1 = m(D.c1, 500), c2 = m(D.c2, 500), d = m(I.d, h * 1000 - 150);
   const Lp = 4.5;
   const g = governing(R, mode === 'reactions' ? /pile/i : null);
   const kind = !g ? null : /pile load/i.test(g.name) ? 'pile' : /two-way.*column/i.test(g.name) ? 'punch' : /two-way.*pile/i.test(g.name) ? 'pile' : 'flex';
