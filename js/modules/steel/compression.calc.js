@@ -3,13 +3,16 @@
 import { S, v, u, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
 import { designShape } from './shapeSearch.js';
+import { family } from './fields.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force';
 
 // Local buckling class for uniform compression. Returns limits and whether an element is slender.
+// p.family: 'I' (W, S: flange bf/2tf and web h/tw), 'box' (rectangular HSS: walls b/t and h/t) or 'round' (D/t in both).
 export function compressionLocal(p, ed) {
-  const r = Math.sqrt(ed.steel.E / p.Fy), flangeLimit = ed.steel.local.compFlange.lr * r, webLimit = ed.steel.local.compWeb.lr * r;
-  return { flangeLimit, webLimit, slender: p.bf2tf > flangeLimit || p.htw > webLimit };
+  const L = ed.steel.local, r = Math.sqrt(ed.steel.E / p.Fy);
+  const lim = p.family === 'box' ? [L.compHSS.lr * r, L.compHSS.lr * r] : p.family === 'round' ? [L.compRound.lr * ed.steel.E / p.Fy, L.compRound.lr * ed.steel.E / p.Fy] : [L.compFlange.lr * r, L.compWeb.lr * r];
+  return { flangeLimit: lim[0], webLimit: lim[1], slender: p.bf2tf > lim[0] || p.htw > lim[1] };
 }
 // Flexural buckling strength. p: { Ag, rx, ry, Fy, Kx, Lx, Ky, Ly }. Pn in N.
 export function compressiveStrength(p, ed) {
@@ -27,7 +30,7 @@ export function solve(input, ctx) { return main(input, ctx).result; }
 function main(input, ctx) {
   if (input.task !== 'design') return run(input, ctx);
   const K = ctx.edition.steel.compression;
-  return designShape({ input, ctx, run, types: ['W', 'S'], clause: 'steel.comp.Fcr', criteria: 'the required compressive strength, with KL/r ≤ ' + K.klrMax,
+  return designShape({ input, ctx, run, types: input.searchType ? ['W', 'S', 'HSS', 'HSSR', 'PIPE'] : ['W', 'S'], clause: 'steel.comp.Fcr', criteria: 'the required compressive strength, with KL/r ≤ ' + K.klrMax,
     accept: (vals) => (vals.klr > K.klrMax ? 'slender' : '') });
 }
 
@@ -39,10 +42,15 @@ function run(input, ctx) {
   if (!(Fy > 0) || !positive(input, ['Ag', 'rx', 'ry', 'bf2tf', 'htw', 'Kx', 'Lx', 'Ky', 'Ly']) || !(input.P >= 0)) return stop('Every section property, length and load needs a positive number.');
   const { Ag, rx, ry, bf2tf, htw, Kx, Lx, Ky, Ly, P } = input;
   out.diagram = { dsec: input.dsec, bf: input.bf, tf: input.tf, tw: input.tw, chips: [[label + ': '].concat(S`Fy = ${u(Fy, ST)}`), S`KLx = ${u(Kx * Lx, L)}, KLy = ${u(Ky * Ly, L)}`] };
-  const loc = compressionLocal({ Fy, bf2tf, htw }, ed);
-  Object.assign(vals, { flangeLimit: loc.flangeLimit, webLimit: loc.webLimit, slender: loc.slender });
-  rec.add('Local buckling check', S`flange: bf / 2tf ≤ ${SE.local.compFlange.lr} √(E / Fy);  web: h / tw ≤ ${SE.local.compWeb.lr} √(E / Fy)`,
-    S`flange: ${bf2tf} against ${loc.flangeLimit};  web: ${htw} against ${loc.webLimit}`, [loc.slender ? 'The section has slender elements.' : 'No slender elements: the full section is effective.'], 'steel.local');
+  const fam = family(input.shape);
+  const loc = compressionLocal({ Fy, bf2tf, htw, family: fam }, ed);
+  Object.assign(vals, { flangeLimit: loc.flangeLimit, webLimit: loc.webLimit, slender: loc.slender, family: fam });
+  const verdictText = [loc.slender ? 'The section has slender elements.' : 'No slender elements: the full section is effective.'];
+  if (fam === 'box') rec.add('Local buckling check (HSS walls)', S`b / t ≤ ${SE.local.compHSS.lr} √(E / Fy) and h / t ≤ ${SE.local.compHSS.lr} √(E / Fy), with b = B − 3t, h = H − 3t`,
+    S`b / t = ${bf2tf}, h / t = ${htw} against ${loc.flangeLimit}`, verdictText, 'steel.local');
+  else if (fam === 'round') rec.add('Local buckling check (round section)', S`D / t ≤ ${SE.local.compRound.lr} E / Fy`, S`D / t = ${htw} against ${loc.webLimit}`, verdictText, 'steel.local');
+  else rec.add('Local buckling check', S`flange: bf / 2tf ≤ ${SE.local.compFlange.lr} √(E / Fy);  web: h / tw ≤ ${SE.local.compWeb.lr} √(E / Fy)`,
+    S`flange: ${bf2tf} against ${loc.flangeLimit};  web: ${htw} against ${loc.webLimit}`, verdictText, 'steel.local');
   if (loc.slender) return stop(K.slenderMessage);
   const s = compressiveStrength({ Ag, rx, ry, Fy, Kx, Lx, Ky, Ly }, ed), Pn = s.Pn / 1e3, Pa = available(Pn, K, method);
   rec.add('Slenderness ratios', S`KL / r about each axis`, S`x: ${Kx} · ${v(Lx, L)} / ${v(rx, L)} = ${s.klrx};  y: ${Ky} · ${v(Ly, L)} / ${v(ry, L)} = ${s.klry}`, S`KL / r = ${s.klr} (${s.axis} axis governs)`, 'steel.comp.slenderness');

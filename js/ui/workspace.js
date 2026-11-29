@@ -328,7 +328,7 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
   }
   function currentModel() {
     if (!hasViz(def.id) || !st.result || !st.result.ok) return null;
-    try { return buildModel(def.id, st.mode, siInput().input, st.result); } catch (e) { return null; }
+    try { return buildModel(def.id, st.mode, siInput().input, st.result, { shapes: shapesNow() }); } catch (e) { return null; }
   }
 
   function drawCard() {

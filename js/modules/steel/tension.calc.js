@@ -53,7 +53,7 @@ function main(input, ctx) {
     if (input.Ucase === 'case2' && x > 0) o.xbar = x;
     return o;
   };
-  return designShape({ input, ctx, run, types: ['W', 'S', 'C', 'L'], patch, clause: 'steel.tension.yield',
+  return designShape({ input, ctx, run, types: input.searchType ? ['W', 'S', 'C', 'L', 'HSS', 'HSSR', 'PIPE'] : ['W', 'S', 'C', 'L'], patch, clause: 'steel.tension.yield',
     criteria: 'the required tensile strength (yielding and rupture)' + (input.Lmem > 0 ? ', with L/r ≤ ' + SE.tension.slenderness : ''),
     accept: (vals) => (vals.slenderness > SE.tension.slenderness ? 'slender' : '') });
 }

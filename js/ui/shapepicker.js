@@ -13,7 +13,7 @@ export function loadShapes() {
 export const shapesNow = () => cache;
 export const findShape = (name) => (cache || []).find((x) => x.designation === name) || null;
 
-const TYPE_NAMES = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)' };
+const TYPE_NAMES = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)', HSS: 'Rectangular and square HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
 
 // Values a module needs from a shape, in mm-based SI. Returns { values, missing }.
 export function shapeProps(shape, props) {

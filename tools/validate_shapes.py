@@ -27,7 +27,9 @@ def checks_for(r):
             out.append((name, listed, computed, tol))
     if A and Ix: add("rx = sqrt(Ix/A)", g("rx"), math.sqrt(Ix * 1e6 / A), 0.015)
     if A and Iy: add("ry = sqrt(Iy/A)", g("ry"), math.sqrt(Iy * 1e6 / A), 0.015)
-    if A: add("W = 7850 A", g("W"), A * 7850e-6, 0.07)
+    # HSS and pipe: mass is from the nominal wall, A from the design wall (0.93 x nominal), so they differ by about 7.5%.
+    hollow = (r.get("type") or "").strip() in ("HSS", "HSSR", "PIPE")
+    if A: add("W = 7850 A", g("W"), A * 7850e-6 / (0.93 if hollow else 1), 0.03 if hollow else 0.07)
     if A and g("Iz"): add("rz = sqrt(Iz/A)", g("rz"), math.sqrt(g("Iz") * 1e6 / A), 0.03)
     if (r.get("type") or "").strip() not in ("W", "S"):
         return out

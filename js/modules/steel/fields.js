@@ -40,9 +40,11 @@ export const W250x45 = { Ag: 5703, dsec: 267, bf: 148, tf: 13.0, tw: 7.6, bf2tf:
 // Analyze / Design switch of the member modules. In Design the shape is an answer, not an input.
 export const MEMBER_TASKS = [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }];
 export const isDesign = (val) => val.task === 'design';
-const TYPE_LABEL = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)' };
+const TYPE_LABEL = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)', HSS: 'Rectangular HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
+// Section family from a shape designation: 'box' (rectangular HSS), 'round' (round HSS, pipe) or 'I' (W, S, custom).
+export const family = (name) => (/^PIPE/i.test(name || '') || /^HSS[\d.]+x[\d.]+$/i.test(name || '') ? 'round' : /^HSS/i.test(name || '') ? 'box' : 'I');
 export function searchFields(types, step, def) {
-  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] })).concat(types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
+  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] })).concat(types.includes('HSS') && types.includes('W') && types.includes('S') ? [{ value: 'W+S', label: 'W and S shapes' }] : [], types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
   return [sel('searchType', 'Shapes to search', step, def || types[0], opts, { wide: true }),
     num('maxDepth', 'depth limit (optional)', 'd max', 'length_mm', step, null, { optional: true })];
 }

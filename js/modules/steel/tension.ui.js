@@ -20,7 +20,7 @@ function fields(mode, method, val, ed) {
     return f;
   }
   const design = isDesign(val);
-  const f = design ? searchFields(['W', 'S', 'C', 'L'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section', step: 'Section', default: 'W250x67', types: ['W', 'S', 'C', 'L'], props: [
+  const f = design ? searchFields(['W', 'S', 'C', 'L', 'HSS', 'HSSR', 'PIPE'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section', step: 'Section', default: 'W250x67', types: ['W', 'S', 'C', 'L', 'HSS', 'HSSR', 'PIPE'], props: [
     prop('Ag', 'A', 'gross area', 'Ag', 'area', 8581), prop('dsec', 'd', 'depth (for Case 7)', 'd', 'length_mm', 257, { optional: true }),
     prop('bf', 'bf', 'flange width (for Case 7)', 'bf', 'length_mm', 204, { optional: true }), prop('rmin', null, 'least radius of gyration', 'r', 'length_mm', 51.1, { optional: true, from: rmin })] }];
   f.push(...gradeFields(ed, val, 'Material', 'A36', true));
@@ -69,5 +69,5 @@ export default {
   tasks: (mode) => (mode === 'member' ? MEMBER_TASKS : []),
   shapeSearch: true,
   fields, presets, solve, draw,
-  stepHelp: (step, mode, method, val) => (mode === 'member' && step === 'Section' && isDesign(val) ? DESIGN_HELP + ' Bolt holes are taken in the flanges (t = tf), or in one leg for angles.' : step === 'Connection' && mode === 'member' ? 'Hole width for net area is the standard hole plus 2 mm. For a staggered chain, enter the number of gauge spaces crossed and its pitch and gauge.' : '')
+  stepHelp: (step, mode, method, val) => (mode === 'member' && step === 'Section' && isDesign(val) ? DESIGN_HELP + ' Bolt holes are taken in the flanges (t = tf), in one leg for angles, or in the wall for HSS and pipe.' : step === 'Connection' && mode === 'member' ? 'Hole width for net area is the standard hole plus 2 mm. For a staggered chain, enter the number of gauge spaces crossed and its pitch and gauge.' : '')
 };
