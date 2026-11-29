@@ -18,6 +18,7 @@ import { fail } from '../core/steps.js';
 import * as store from '../core/storage.js';
 import { solutionText, buildReport, printReport, copyText } from '../core/report.js';
 import { buildModel, hasViz } from './viz/models.js';
+import { hasDetail, detailSvg } from './detailing.js';
 
 const METHOD_NAMES = {
   USD: 'USD (ultimate strength)', WSD: 'WSD (working stress, reference mode)',
@@ -42,7 +43,7 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     mode: def.modes.some((m) => m.id === route.mode) ? route.mode : def.modes[0].id,
     step: 1, vals: {}, presetId: '', banner: '', transient: false, customKeys: {},
     show: { dim: true, info: true }, toolsOpen: false, result: null, shapeError: '',
-    view: '2d', playing: false, rebar: true
+    view: '2d', playing: false, rebar: true, xray: true, hideFooting: false, hideGround: false, anim: 'auto'
   };
   (def.drawOptions || []).forEach((o) => { st.show[o.key] = o.default !== false; });
   let timer = null, parts = {};
@@ -294,26 +295,38 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
 
   // ---- 3D, stress and animation views (three.js is loaded only when first needed)
   function vizBar(model) {
-    const set = (v) => { st.view = v; if (v === '2d') st.playing = false; refresh(); };
+    const set = (v) => { st.view = v; if (v === '2d' || v === 'detail') st.playing = false; refresh(); };
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Drawing view' },
-      [['2d', 'Drawing'], ['stress', 'Stress'], ['3d', '3D']].map(([v, label]) => h('button', {
+      [['2d', 'Drawing'], ['detail', 'Detailing'], ['stress', 'Stress'], ['3d', '3D']].filter(([v]) => v !== 'detail' || hasDetail(def.id)).map(([v, label]) => h('button', {
         type: 'button', class: st.view === v ? 'on' : '', 'aria-pressed': String(st.view === v),
-        disabled: v === 'stress' && !(model && model.stress) ? true : null,
-        title: v === 'stress' ? 'Stress distribution with a color legend' : v === '3d' ? '3D view; drag to orbit, scroll to zoom' : '2D drawing to scale',
+        disabled: (v === 'stress' && !(model && model.stress)) || (v === '3d' && !model) ? true : null,
+        title: v === 'stress' ? 'Stress distribution with a color legend' : v === '3d' ? '3D view; drag to orbit, scroll to zoom' : v === 'detail' ? 'Construction detail in black and white: sections, bar marks and dimensions' : '2D drawing to scale',
         onClick: () => set(v) }, label)));
     const play = h('button', {
       type: 'button', class: 'btn vz-play' + (st.playing ? ' pri' : ''), 'aria-pressed': String(st.playing),
       disabled: !model || model.noAnim ? true : null,
       title: 'Loop a 10 second animation of the deflection and failure',
-      onClick: () => { st.playing = !st.playing; if (st.playing && st.view === '2d') st.view = '3d'; refresh(); } }, st.playing ? '❚❚ Pause' : '▶ Play');
-    const rebar = model && model.hasRebar && st.view !== '2d'
+      onClick: () => { st.playing = !st.playing; if (st.playing && (st.view === '2d' || st.view === 'detail')) st.view = '3d'; refresh(); } }, st.playing ? '❚❚ Pause' : '▶ Play');
+    const rebar = model && model.hasRebar && st.view !== '2d' && st.view !== 'detail'
       ? h('label', { class: 'opt vz-opt' }, h('input', { type: 'checkbox', checked: st.rebar, onChange: (e) => { st.rebar = e.target.checked; refresh(); } }), ' Show reinforcement')
       : null;
-    return h('div', { class: 'row vz-bar' }, seg, play, rebar);
+    // Foundations: solid or X-ray, the footing and the ground shown or hidden, and which behaviour Play animates.
+    let fnd = null;
+    if (model && model.layers && (st.view === 'stress' || st.view === '3d')) {
+      const xr = h('div', { class: 'seg seg-sm', role: 'group', 'aria-label': 'Rendering' }, [[false, 'Solid'], [true, 'X-ray']].map(([v, label]) => h('button', {
+        type: 'button', class: st.xray === v ? 'on' : '', 'aria-pressed': String(st.xray === v), title: v ? 'See-through concrete and ground, so the bars and the stress inside show' : 'Opaque concrete and ground',
+        onClick: () => { st.xray = v; refresh(); } }, label)));
+      const tog = (key, label, title) => h('label', { class: 'opt vz-opt', title }, h('input', { type: 'checkbox', checked: !st[key], onChange: (e) => { st[key] = !e.target.checked; refresh(); } }), ' ' + label);
+      const kids = [xr, tog('hideFooting', 'Footing', 'Show the footing, column, piles and bars (turn off to see only the ground under it)'), tog('hideGround', 'Ground', 'Show the soil block under and around the footing (turn off to see the footing on its own)')];
+      if (model.animModes) kids.push(h('label', { class: 'opt vz-opt', title: 'Behaviour shown by Play' }, 'Animate ', h('select', { class: 'vz-anim', 'aria-label': 'Behaviour shown by Play', onChange: (e) => { st.anim = e.target.value; st.playing = true; refresh(); } },
+        model.animModes.map((k) => h('option', { value: k, selected: st.anim === k }, { auto: 'Governing failure', bending: 'Bending', punching: 'Punching shear', shear: 'One-way shear' }[k] || k)))));
+      fnd = h('div', { class: 'row vz-bar vz-fnd' }, kids);
+    }
+    return h('div', { class: 'vz-bars' }, h('div', { class: 'row vz-bar' }, seg, play, rebar), fnd);
   }
   function vizView(model) {
     if (!vizHost) vizHost = h('div', { class: 'vz-host' });
-    const opts = () => ({ view: st.view, rebar: st.rebar, playing: st.playing, fq: (val, q, unit = true) => fmtQ(val, q, sys(), unit),
+    const opts = () => ({ view: st.view, rebar: st.rebar, playing: st.playing, xray: st.xray, hide: [st.hideFooting ? 'footing' : '', st.hideGround ? 'ground' : ''].filter(Boolean), fq: (val, q, unit = true) => fmtQ(val, q, sys(), unit),
       bg: getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#ffffff' });
     vizModel = model;
     if (viz) viz.update(model, opts());
@@ -328,19 +341,27 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
   }
   function currentModel() {
     if (!hasViz(def.id) || !st.result || !st.result.ok) return null;
-    try { return buildModel(def.id, st.mode, siInput().input, st.result, { shapes: shapesNow() }); } catch (e) { return null; }
+    try { return buildModel(def.id, st.mode, siInput().input, st.result, { shapes: shapesNow(), anim: st.anim }); } catch (e) { return null; }
   }
 
   function drawCard() {
     const card = h('section', { class: 'card diacard o-draw', 'aria-label': 'Live drawing' });
     const model = currentModel();
-    if (!model) { st.view = '2d'; st.playing = false; }
-    if (st.view === 'stress' && !model.stress) st.view = '3d';
-    card.appendChild(h('div', { class: 'row sb vz-head' }, h('h3', { class: 'h3', style: 'margin:0' }, 'Live drawing'), model ? vizBar(model) : null));
+    if (!model && st.view !== 'detail') { st.view = '2d'; st.playing = false; }
+    if (st.view === 'detail' && !hasDetail(def.id)) st.view = '2d';
+    if (st.view === 'stress' && model && !model.stress) st.view = '3d';
+    card.appendChild(h('div', { class: 'row sb vz-head' }, h('h3', { class: 'h3', style: 'margin:0' }, 'Live drawing'), model || hasDetail(def.id) ? vizBar(model) : null));
     const chips = [edition().short].concat(method() ? [method()] : []);
     ((st.result.diagram && st.result.diagram.chips) || []).forEach((c) => chips.push(renderTokens(c, sys())));
     card.appendChild(h('div', { class: 'info' + (st.show.info ? '' : ' hide') }, chips.map((t) => h('span', { class: 'chip' }, t))));
-    if (st.view !== '2d' && model) {
+    if (st.view === 'detail') {
+      // Detailing: the construction detail and the 2D drawing, both in black and white.
+      if (viz) viz.update(null, { view: '2d' });
+      const fq = (val, q, unit = true) => fmtQ(val, q, sys(), unit);
+      const det = detailSvg(def.id, st.mode, siInput().input, st.result, { fq, sys: sys() });
+      const svg = drawSvg();
+      card.appendChild(h('div', { class: 'dtsheet' }, det || h('p', { class: 'small' }, 'No construction detail for this mode; the drawing is shown below.'), svg ? h('div', { class: 'dtsheet-sep' }, 'DIAGRAM') : null, svg));
+    } else if (st.view !== '2d' && model) {
       card.appendChild(vizView(model));
       card.appendChild(h('p', { class: 'muted small vz-note' }, 'Illustrative view driven by the computed results, not a finite element analysis. Drag to orbit, scroll to zoom.'));
     } else {

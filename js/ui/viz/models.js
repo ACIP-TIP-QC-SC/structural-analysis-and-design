@@ -156,7 +156,7 @@ function rcBars(n, db, b, y, cover, ds, role) {
 }
 // n bars around a rectangle of bar centres W x H (centred): corners first, the rest spread so the spacings on the
 // faces are as even as possible. Returns the points and, for ties, the bar positions along each face.
-function perimBars(n, W, H) {
+export function perimBars(n, W, H) {
   n = Math.max(4, Math.round(n));
   const even = n - (n % 2);
   let best = { nx: 2, nz: even / 2, sc: Infinity };
@@ -179,7 +179,7 @@ function perimBars(n, W, H) {
 }
 // Bars on a face that need a crosstie (NSCP 425.7.2.3): every corner and alternate bar, and any bar more than
 // 150 mm clear from a supported bar. pos in metres, clear spacing measured with the bar diameter db (m).
-function tiedBars(pos, db) {
+export function tiedBars(pos, db) {
   const m = pos.length, sup = pos.map((_, i) => i === 0 || i === m - 1 || i % 2 === 0);
   for (let i = 1; i < m - 1; i++) {
     if (sup[i]) continue;
@@ -1114,6 +1114,13 @@ function footing(o) {
   ];
   if (!o.noSoil) stresses.push({ name: 'Soil pressure', label: o.label || 'Soil pressure under the footing and stress below it (2:1 spread)', q: 'pressure', f(x, y, z, part, lam) { if (part.role === 'soil') return lam * sz(x, y, z); return part.role === 'body' ? lam * q(x, z) : null; } });
   const tilt = o.tilt || 0;
+  const pc = o.punchCol || null, dd = o.d || h - 0.1;
+  const cone = (x, y, z) => {
+    const r = Math.max(Math.abs(x - pc.x) - pc.c1 / 2, Math.abs(z - pc.z) - pc.c2 / 2), rc = clamp(h - y, 0, h) * (dd / h), w = 0.06 * h;
+    return clamp((rc - r) / w + 0.5, 0, 1);
+  };
+  const dish = (x, z) => cols.reduce((m2, c) => Math.min(m2, (Math.max(0, Math.abs(x - c.x) - c.c1 / 2) / (Lx / 2)) ** 2 + (Math.max(0, Math.abs(z - c.z) - c.c2 / 2) / (Bz / 2)) ** 2), Infinity) || 0;
+  const bendAmp = (o.bendAmp != null ? o.bendAmp : 0.35) * S0 * 4;
   const disp = (x, y, z, part, s) => {
     const g = curve(s.r), b = s.brk;
     const qq = q(clamp(x, -Lx / 2, Lx / 2), clamp(z, -Bz / 2, Bz / 2)) / (qAvg || 1);
@@ -1123,9 +1130,12 @@ function footing(o) {
       return [0, dy, 0];
     }
     let dy = -S0 * g * (tilt ? qq : 1), dx = 0;
+    // Elastic bending: the soil pressure bends the slab up around the columns (the edges rise relative to the column).
+    if (part.role !== 'pile') dy += bendAmp * g * dish(x, z);
+    // Punching: the column and a 45 degree cone under it (wider toward the bottom) push down through the slab.
+    if (kind === 'punch' && pc) dy -= (0.08 * h * g * g + 1.3 * h * b) * cone(x, y, z);
     if (b) {
       if (kind === 'bearing') { dy -= 0.6 * h * b; const r2 = rot(x, y, 0, 0, 0.06 * b); dx += r2[0]; dy += r2[1]; }
-      else if (kind === 'punch' && part.piece === 'C') dy -= 0.8 * h * b;
       else if (kind === 'flex' || kind === 'shear') {
         if (part.piece === 'W' || part.piece === 'E') { const sgn = part.piece === 'W' ? -1 : 1, px = o.hinge[part.piece]; const r2 = rot(x, y, px, kind === 'flex' ? h : 0, sgn * 0.12 * b); dx += r2[0]; dy += r2[1] + (kind === 'shear' ? 0.4 * h * b : 0); }
         if (part.piece === 'C') dy -= 0.3 * h * b;
@@ -1134,7 +1144,7 @@ function footing(o) {
     return [dx, dy, 0];
   };
   const colTop = h + (cols.length ? colH : 0);
-  return { parts, stresses, stress: stresses[0], disp, stressView: [0.35, 1.25, 0.75], focus: [[-Lx / 2, 0, -Bz / 2], [Lx / 2, colTop, Bz / 2]], barsText: nL + ' bars along the length and ' + nB + ' across, ' + db + ' mm' };
+  return { parts, stresses, stress: stresses[0], disp, cone: pc ? cone : null, stressView: [0.35, 1.25, 0.75], focus: [[-Lx / 2, 0, -Bz / 2], [Lx / 2, colTop, Bz / 2]], barsText: nL + ' bars along the length and ' + nB + ' across, ' + db + ' mm' };
 }
 function footFail(R, cols, c1, c2, d, prefer) {
   const g = governing(R, prefer);
@@ -1145,60 +1155,86 @@ function footFail(R, cols, c1, c2, d, prefer) {
   if (/flexur|moment/i.test(n)) return { g, kind: 'flex', what: 'the bottom bars yield and the footing cracks at the column face' };
   return { g, kind: 'bearing', what: 'the soil fails in bearing: the footing sinks and tilts and the ground heaves beside it' };
 }
-function footingCracks(kind, xs, h, Bz, Lx) {
-  if (kind === 'flex' || kind === 'shear') return xs.map((x) => ({ pts: [[x, 0.002, -Bz / 2 - 0.002], [x + (kind === 'shear' ? (x > 0 ? 1 : -1) * 0.5 * h : 0), h * 0.9, -Bz / 2 - 0.002]], at: 0.75, piece: x > 0 ? 'E' : 'W' }));
-  if (kind === 'punch') { const a = xs[1], out = []; [[-a, -a], [a, -a], [a, a], [-a, a]].forEach((p, i, arr) => { const q = arr[(i + 1) % 4]; out.push({ pts: [[p[0], h + 0.002, p[1]], [q[0], h + 0.002, q[1]]], at: 0.8, piece: 'O' }); }); return out; }
-  return [];
+// Crack patterns. Bending: vertical cracks at the hinge lines and yield lines on the bottom face running from the
+// column corners toward the footing corners. Punching: a crack around the column on the top face and the sloping
+// (45 degree) cone surface down to d beyond the column faces at the bottom (seen in X-ray).
+function footingCracks(kind, xs, h, Bz, Lx, col, d) {
+  const out = [];
+  if (kind === 'flex' || kind === 'shear') xs.forEach((x) => out.push({ pts: [[x, 0.002, -Bz / 2 - 0.002], [x + (kind === 'shear' ? (x > 0 ? 1 : -1) * 0.5 * h : 0), h * 0.9, -Bz / 2 - 0.002]], at: 0.75, piece: x > 0 ? 'E' : 'W' }));
+  if (kind === 'flex' && col) {
+    const yb = -0.003, a = col.c1 / 2, b = col.c2 / 2;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => out.push({ pts: [[col.x + sx * a, yb, col.z + sz * b], [col.x + sx * (a + (Lx / 2 - a) * 0.5), yb, col.z + sz * (b + (Bz / 2 - b) * 0.5)], [col.x + sx * (Lx / 2 - 0.02), yb, col.z + sz * (Bz / 2 - 0.02)]], at: 0.6, piece: sx > 0 ? 'E' : 'W' }));
+    [-1, 1].forEach((sx) => out.push({ pts: [[col.x + sx * a, yb, -Bz / 2 + 0.02], [col.x + sx * a, yb, Bz / 2 - 0.02]], at: 0.45, piece: sx > 0 ? 'E' : 'W' }));
+  }
+  if (kind === 'punch' && col) {
+    const a = col.c1 / 2, b = col.c2 / 2, e = d || 0.8 * h, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    corners.forEach(([sx, sz], i) => {
+      const [tx, tz] = corners[(i + 1) % 4];
+      out.push({ pts: [[col.x + sx * a, h + 0.003, col.z + sz * b], [col.x + tx * a, h + 0.003, col.z + tz * b]], at: 0.8, piece: 'C' });
+      out.push({ pts: [[col.x + sx * a, h, col.z + sz * b], [col.x + sx * (a + e / 2), h / 2, col.z + sz * (b + e / 2)], [col.x + sx * (a + e), 0, col.z + sz * (b + e)]], brk: 0.05, piece: 'O' });
+      out.push({ pts: [[col.x + sx * (a + e), 0.002, col.z + sz * (b + e)], [col.x + tx * (a + e), 0.002, col.z + tz * (b + e)]], brk: 0.15, piece: 'O' });
+    });
+  }
+  return out;
+}
+// Failure picked for the animation: the governing check, or the behaviour asked for (bending, punching, one-way shear).
+function footAnim(R, want, c1, c2, d) {
+  if (want === 'bending') { const g = governing(R, /flexur|moment/i); return { g, kind: 'flex', what: 'the bottom bars yield, cracks open under the column faces and the footing folds up around the column', forced: true }; }
+  if (want === 'punching') { const g = governing(R, /two-way|punch/i); return { g, kind: 'punch', what: 'the column punches through the footing along a sloping 45° crack cone', forced: true }; }
+  if (want === 'shear') { const g = governing(R, /one-way/i); return { g, kind: 'shear', what: 'diagonal cracks open at d from the column faces and the footing edges shear off', forced: true }; }
+  return footFail(R, null, c1, c2, d);
 }
 
-function isolated(I, R) {
+function isolated(I, R, mode, ctx) {
   const D = R.diagram || {};
   const Lx = pos(D.L, pos(I.L, 2)), Bz = pos(D.B, pos(I.B, Lx)), h = m(D.h, pos(I.h, 500)), d = m(D.d, h * 1000 - 90);
   const c1 = m(D.c1, pos(I.c1, 400)), c2 = m(D.c2, pos(I.c2, 400));
   const qmax = pos(D.quMax, pos(D.qu, 200)), qmin = num(D.quMin, qmax), qAvg = (qmax + qmin) / 2;
   const q = (x) => qmin + ((qmax - qmin) * (x + Lx / 2)) / Lx;
-  const ff = footFail(R, null, c1, c2, d);
-  const fi = failInfo(ff.g, ff.what);
-  let splitX = [], splitZ = [], pieceOf = null, hinge = {};
-  if (fi && ff.kind === 'punch') { splitX = [-c1 / 2 - d / 2, c1 / 2 + d / 2]; splitZ = [-c2 / 2 - d / 2, c2 / 2 + d / 2]; pieceOf = (x, z) => (Math.abs(x) < c1 / 2 + d / 2 && Math.abs(z) < c2 / 2 + d / 2 ? 'C' : 'O'); }
-  else if (fi && (ff.kind === 'flex' || ff.kind === 'shear')) { const a = c1 / 2 + (ff.kind === 'shear' ? d : 0); splitX = [-a, a]; pieceOf = (x) => (x < -a ? 'W' : x > a ? 'E' : 'C'); hinge = { W: -a, E: a }; }
-  const f = footing({ Lx, Bz, h, d, cols: [{ x: 0, z: 0, c1, c2 }], q, qAvg, splitX, splitZ, pieceOf, kind: fi ? ff.kind : null, hinge, nL: D.nL, nB: D.nB, db: pos(I.db, 20), tilt: qmax !== qmin });
-  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, cracks: fi ? footingCracks(ff.kind, splitX.length ? splitX : [c1 / 2], h, Bz, Lx) : [], loads: [{ p: [0, h + 0.9, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? pieceOf(0, 0) : 'F' }],
-    ampText: 'Settlement and movements are exaggerated. Factored soil pressure under the footing.', note: f.barsText + '.' }, fi);
+  const ff = footAnim(R, ctx && ctx.anim, c1, c2, d);
+  const fi = failInfo(ff.g, ff.what), kind = fi || ff.forced ? ff.kind : null;
+  let splitX = [], pieceOf = null, hinge = {};
+  if (kind === 'flex' || kind === 'shear') { const a = c1 / 2 + (kind === 'shear' ? d : 0); splitX = [-a, a]; pieceOf = (x) => (x < -a ? 'W' : x > a ? 'E' : 'C'); hinge = { W: -a, E: a }; }
+  const col = { x: 0, z: 0, c1, c2 };
+  const f = footing({ Lx, Bz, h, d, cols: [col], q, qAvg, splitX, pieceOf, kind: fi ? kind : kind === 'punch' ? 'punch' : null, punchCol: kind === 'punch' ? col : null, bendAmp: kind === 'flex' ? 0.8 : 0.35, hinge, nL: D.nL, nB: D.nB, db: pos(I.db, 20), tilt: qmax !== qmin });
+  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, animModes: ['auto', 'bending', 'punching', 'shear'],
+    cracks: kind ? footingCracks(kind, splitX.length ? splitX : [c1 / 2], h, Bz, Lx, col, d).map((c) => (fi ? c : Object.assign({}, c, { brk: undefined, at: c.at != null ? c.at : 0.9 }))) : [],
+    loads: [{ p: [0, h + 0.9, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? pieceOf(0, 0) : 'F' }],
+    ampText: (ff.forced && !fi ? (kind === 'flex' ? 'Bending' : kind === 'punch' ? 'Punching shear' : 'One-way shear') + ' behaviour under the design load (that check does not fail). ' : '') + 'Movements are exaggerated. Factored soil pressure under the footing.', note: f.barsText + '.' }, fi);
 }
-function wallFooting(I, R) {
+function wallFooting(I, R, mode, ctx) {
   const D = R.diagram || {};
   const Lx = pos(D.B, 1.5), Bz = 1.0, h = m(D.h, pos(I.h, 350)), t = m(D.t, pos(I.t, 300)), d = m(D.d, h * 1000 - 80), qu = pos(D.qu, 150);
-  const ff = footFail(R, null, t, Bz, d);
+  const ff = footAnim(R, ctx && ctx.anim, t, Bz, d);
   const fi = failInfo(ff.g, ff.what);
   let splitX = [], pieceOf = null, hinge = {};
-  if (fi && (ff.kind === 'flex' || ff.kind === 'shear' || ff.kind === 'punch')) { const a = t / 2 + (ff.kind === 'flex' ? (D.masonry ? t / 4 : 0) : d); splitX = [-a, a]; pieceOf = (x) => (x < -a ? 'W' : x > a ? 'E' : 'C'); hinge = { W: -a, E: a }; }
-  const kind = fi ? (ff.kind === 'punch' ? 'shear' : ff.kind) : null;
+  if ((fi || ff.forced) && (ff.kind === 'flex' || ff.kind === 'shear' || ff.kind === 'punch')) { const a = t / 2 + (ff.kind === 'flex' ? (D.masonry ? t / 4 : 0) : d); splitX = [-a, a]; pieceOf = (x) => (x < -a ? 'W' : x > a ? 'E' : 'C'); hinge = { W: -a, E: a }; }
+  const kind = fi || ff.forced ? (ff.kind === 'punch' ? 'shear' : ff.kind) : null;
   const s = pos(D.s, 250);
-  const f = footing({ Lx, Bz, h, d, cols: [{ x: 0, z: 0, c1: t, c2: Bz }], colH: 1.2, q: () => qu, qAvg: qu, splitX, pieceOf, kind, hinge, nL: pos(D.nLong, 4), nB: Math.max(2, Math.floor((Bz - 0.15) / (s / 1000)) + 1), db: pos(I.db, 16) });
-  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, cracks: fi ? footingCracks(kind, splitX, h, Bz, Lx) : [], loads: [{ p: [0, h + 1.2, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? 'C' : 'F' }], view: [0.6, 0.5, 1.4],
+  const f = footing({ Lx, Bz, h, d, cols: [{ x: 0, z: 0, c1: t, c2: Bz }], colH: 1.2, q: () => qu, qAvg: qu, splitX, pieceOf, kind: fi ? kind : null, bendAmp: kind === 'flex' ? 0.8 : 0.35, hinge, nL: pos(D.nLong, 4), nB: Math.max(2, Math.floor((Bz - 0.15) / (s / 1000)) + 1), db: pos(I.db, 16) });
+  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, animModes: ['auto', 'bending', 'shear'], cracks: kind ? footingCracks(kind, splitX, h, Bz, Lx).map((c) => (fi ? c : Object.assign({}, c, { brk: undefined, at: 0.9 }))) : [], loads: [{ p: [0, h + 1.2, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? 'C' : 'F' }], view: [0.6, 0.5, 1.4],
     ampText: 'A one metre length of wall footing is drawn. Movements exaggerated.', note: 'Transverse bars at ' + Math.round(s) + ' mm (' + pos(I.db, 16) + ' mm) in a one metre length; longitudinal bars ' + pos(D.nLong, 4) + '.' }, fi);
 }
-function combined(I, R, mode) {
+function combined(I, R, mode, ctx) {
   const D = R.diagram || {};
   const L = pos(D.L, 6), x0 = -L / 2, xA = x0 + pos(D.xA, 0.2), xB = x0 + pos(D.xB, L - 0.3);
   const Bz = Math.max(pos(D.widthA, 2), pos(D.widthB, 2)), h = m(D.h, pos(I.h, 800)), d = m(D.d, h * 1000 - 90);
   const cA = m(D.cA, 400), cB = m(D.cB, 500);
   const qa = pos(I.qa, 200);
   const sp = (R.checks || []).find((c) => /soil/i.test(c.name)), qAvg = pos(D.qu, sp ? sp.dc * qa : qa * 0.8);
-  const ff = footFail(R, null, cA, cA, d);
-  const fi = failInfo(ff.g, ff.what);
+  const ff = footAnim(R, ctx && ctx.anim, cA, cA, d);
+  const fi = failInfo(ff.g, ff.what), kind = fi || ff.forced ? ff.kind : null;
   let splitX = [], splitZ = [], pieceOf = null, hinge = {};
   const atB = ff.g && /at B/.test(ff.g.name), xc = atB ? xB : xA, cc = atB ? cB : cA;
-  if (fi && ff.kind === 'punch') { splitX = [xc - cc / 2 - d / 2, xc + cc / 2 + d / 2]; splitZ = [-cc / 2 - d / 2, cc / 2 + d / 2]; pieceOf = (x, z) => (Math.abs(x - xc) < cc / 2 + d / 2 && Math.abs(z) < cc / 2 + d / 2 ? 'C' : 'O'); }
-  else if (fi && (ff.kind === 'flex' || ff.kind === 'shear')) { const a = xB - cB / 2 - (ff.kind === 'shear' ? d : 0); splitX = [a]; pieceOf = (x) => (x < a ? 'C' : 'E'); hinge = { E: a, W: a }; }
+  if (kind === 'flex' || kind === 'shear') { const a = xB - cB / 2 - (kind === 'shear' ? d : 0); splitX = [a]; pieceOf = (x) => (x < a ? 'C' : 'E'); hinge = { E: a, W: a }; }
   const strap = mode === 'strap';
   // Column loads from statics of the uniform pressure (resultant at the centre of the footing).
   const Q = qAvg * L * Bz, PA = xB > xA ? Math.max(0, (Q * xB) / (xB - xA)) : Q / 2, PB = Math.max(0, Q - PA);
   const cols = [{ x: xA, z: 0, c1: cA, c2: cA, P: PA }, { x: xB, z: 0, c1: cB, c2: cB, P: PB }];
-  const f = footing({ Lx: L, Bz, h, d, cols, q: () => qAvg, qAvg, splitX, splitZ, pieceOf, kind: fi ? ff.kind : null, hinge, db: pos(I.db, 25) });
+  const pcol = kind === 'punch' ? { x: xc, z: 0, c1: cc, c2: cc } : null;
+  const f = footing({ Lx: L, Bz, h, d, cols, q: () => qAvg, qAvg, splitX, splitZ, pieceOf, kind: fi || kind === 'punch' ? kind : null, punchCol: pcol, bendAmp: kind === 'flex' ? 0.8 : 0.35, hinge, db: pos(I.db, 25) });
   if (strap) f.parts.push(P(BX(xA, xB, h, h + 0.6, -0.2, 0.2, [12, 2, 1]), 'concrete', { piece: pieceOf ? pieceOf(0, 0) : 'F', role: 'col', stress: false }));
-  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, cracks: fi ? footingCracks(ff.kind, splitX, h, Bz, L) : [], loads: cols.map((c) => ({ p: [c.x, h + 0.9, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? pieceOf(c.x, 0) : 'F' })),
+  return finish({ parts: f.parts, hasRebar: true, stresses: f.stresses, stressView: f.stressView, focusBounds: f.focus, disp: f.disp, animModes: ['auto', 'bending', 'punching', 'shear'], cracks: kind ? footingCracks(kind, splitX, h, Bz, L, pcol || { x: xB, z: 0, c1: cB, c2: cB }, d).map((c) => (fi ? c : Object.assign({}, c, { brk: undefined, at: c.at != null ? c.at : 0.9 }))) : [], loads: cols.map((c) => ({ p: [c.x, h + 0.9, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? pieceOf(c.x, 0) : 'F' })),
     ampText: (strap ? 'Strap footing drawn as one footing with a strap beam. ' : '') + 'Uniform soil pressure for the resultant at the centroid. Movements exaggerated.' }, fi);
 }
 function mat(I, R) {
@@ -1256,20 +1292,22 @@ function dowels(I, R) {
     },
     ampText: 'Movements are exaggerated. Column bearing on the footing, with dowels.', note: D.dowel ? nD + ' − ' + dbD + ' mm dowels, embedded ' + Math.round(ldc * 1000) + ' mm and lapped ' + Math.round(lap * 1000) + ' mm.' : '' }, fi);
 }
-function pileCaps(I, R, mode) {
+function pileCaps(I, R, mode, ctx) {
   const D = R.diagram || {};
   const pts = (D.pts || []).map((p) => [p.x, p.y]), Rs = D.R || [];
   const Lx = pos(D.Lc, pos(I.Lc, 2)), Bz = pos(D.B, pos(I.B, 2)), h = m(I.h, pos(I.d, 550) + 100), dp = pos(D.dp, m(I.dp, 400)), c1 = m(D.c1, 500), c2 = m(D.c2, 500), d = m(I.d, h * 1000 - 150);
   const Lp = 4.5;
-  const g = governing(R, mode === 'reactions' ? /pile/i : null);
-  const kind = !g ? null : /pile load/i.test(g.name) ? 'pile' : /two-way.*column/i.test(g.name) ? 'punch' : /two-way.*pile/i.test(g.name) ? 'pile' : 'flex';
-  const fi = failInfo(g, kind === 'pile' ? 'the most loaded pile plunges and the cap tilts' : kind === 'punch' ? 'the column punches through the cap' : 'the cap cracks and folds at the column face');
+  const want = ctx && ctx.anim;
+  let g = governing(R, mode === 'reactions' ? /pile/i : null);
+  let kind = !g ? null : /pile load/i.test(g.name) ? 'pile' : /two-way.*column/i.test(g.name) ? 'punch' : /two-way.*pile/i.test(g.name) ? 'pile' : 'flex';
+  if (want === 'bending') { g = governing(R, /flexur|moment|bars/i); kind = 'flex'; }
+  if (want === 'punching') { g = governing(R, /two-way.*column/i); kind = 'punch'; }
+  const fi = failInfo(g, kind === 'pile' ? 'the most loaded pile plunges and the cap tilts' : kind === 'punch' ? 'the column punches through the cap along a sloping crack cone' : 'the cap cracks and folds at the column face');
   let splitX = [], splitZ = [], pieceOf = null;
-  if (kind === 'punch') { splitX = [-c1 / 2 - d / 2, c1 / 2 + d / 2]; splitZ = [-c2 / 2 - d / 2, c2 / 2 + d / 2]; pieceOf = (x, z) => (Math.abs(x) < c1 / 2 + d / 2 && Math.abs(z) < c2 / 2 + d / 2 ? 'C' : 'O'); }
   if (kind === 'flex') { splitX = [0]; pieceOf = (x) => (x < 0 ? 'W' : 'E'); }
   const piles = pts.map(([x, z], i) => ({ x, z, R: Rs[i] || 0 }));
   const Ptot = piles.reduce((a, p) => a + p.R, 0);
-  const f = footing({ Lx, Bz, h, d, cols: [{ x: 0, z: 0, c1, c2, P: Ptot }], q: () => 1, qAvg: 1, noSoil: true, piles, splitX, splitZ, pieceOf, kind: null, db: pos(I.db, 25), nL: 8, nB: 8 });
+  const f = footing({ Lx, Bz, h, d, cols: [{ x: 0, z: 0, c1, c2, P: Ptot }], q: () => 1, qAvg: 1, noSoil: true, piles, splitX, splitZ, pieceOf, kind: null, punchCol: kind === 'punch' ? { x: 0, z: 0, c1, c2 } : null, bendAmp: 0, db: pos(I.db, 25), nL: 8, nB: 8 });
   const parts = f.parts;
   const Rmax = Math.max(...Rs.map((r) => Math.abs(r)), 1);
   const worst = Rs.indexOf(Rs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), Rs[0] || 0));
@@ -1283,14 +1321,15 @@ function pileCaps(I, R, mode) {
   };
   const pileF = { name: 'Pile axial stress', label: 'Pile axial stress from the factored reactions', q: 'stress', f(x, y, z, part, lam) { return part.role === 'pile' ? Math.abs(lam * (Rs[part.idx] || 0) * 1000) / (Ap * 1e6) : null; } };
   const fs = f.stresses.map((s) => Object.assign({}, s, { f: (x, y, z, part, lam) => (part.role === 'pile' ? pileF.f(x, y, z, part, lam) : s.f(x, y, z, part, lam)) }));
-  return finish({ parts, hasRebar: true, cracks: kind === 'flex' ? [{ pts: [[0, 0.002, -Bz / 2 - 0.002], [0.02, h * 0.5, -Bz / 2 - 0.002], [0, h * 0.85, -Bz / 2 - 0.002]], at: 0.7, piece: 'W' }] : [],
+  const pcCracks = kind === 'punch' ? footingCracks('punch', [], h, Bz, Lx, { x: 0, z: 0, c1, c2 }, d) : [];
+  return finish({ parts, hasRebar: true, animModes: ['auto', 'bending', 'punching'], cracks: kind === 'flex' ? [{ pts: [[0, 0.002, -Bz / 2 - 0.002], [0.02, h * 0.5, -Bz / 2 - 0.002], [0, h * 0.85, -Bz / 2 - 0.002]], at: 0.7, piece: 'W' }] : pcCracks.map((c) => (fi ? c : Object.assign({}, c, { brk: undefined, at: c.at != null ? c.at : 0.9 }))),
     loads: [{ p: [0, h + 0.9, 0], dir: [0, -1, 0], len: 0.5, piece: pieceOf ? pieceOf(0, 0) : 'F' }],
     stresses: [pileF].concat(fs), stressView: f.stressView, focusBounds: f.focus,
     disp(x, y, z, part, s) {
       if (part.role === 'soil') return [0, 0, 0];
       if (part.role === 'pile') { const i = part.idx; return [0, -(0.03 * curve(s.r) * (Rs[i] || 0) / Rmax + (kind === 'pile' && i === worst ? 0.5 * s.brk : 0)), 0]; }
       let dy = -settleAt(x, z, s), dx = 0;
-      if (s.brk && kind === 'punch' && part.piece === 'C') dy -= 0.6 * h * s.brk;
+      if (kind === 'punch' && f.cone) dy -= (0.03 * h * curve(s.r) + 0.6 * h * s.brk) * f.cone(x, y, z);
       if (s.brk && kind === 'flex') { const r2 = rot(x, y, 0, h, (part.piece === 'W' ? 1 : -1) * 0.1 * s.brk); dx += r2[0]; dy += r2[1] - 0.2 * h * s.brk; }
       return [dx, dy, 0];
     },
@@ -1769,7 +1808,9 @@ export function buildModel(id, mode, input, result, ctx = {}) {
   const inp = result.diagram && result.diagram.designInput ? Object.assign({}, input || {}, result.diagram.designInput) : Object.assign({}, input || {});
   const row = inp.shape && Array.isArray(ctx.shapes) ? ctx.shapes.find((x) => x.designation === inp.shape) : null;
   if (row) inp.__row = row;
-  const model = fn(inp, result, mode);
+  const model = fn(inp, result, mode, ctx);
+  // Foundations get the Solid / X-ray, Footing and Ground controls.
+  if (model && /^found\//.test(id)) model.layers = true;
   if (!model || !model.parts || !model.parts.length) return null;
   return model;
 }

@@ -22,6 +22,9 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
     try { r = calc.solve(input, { edition, method: p.method || null, shapes }); model = buildModel(P.meta.module, p.mode, input, r, { shapes }); }
     catch (e) { bad++; problems.push(P.meta.module + ' ' + p.id + ': threw ' + e.stack.split('\n').slice(0, 2).join(' ')); continue; }
     if (!model) continue;
+    // Foundations: also every behaviour Play can animate (bending, punching, one-way shear).
+    const variants = [model].concat((model.animModes || []).filter((k) => k !== 'auto').map((k) => buildModel(P.meta.module, p.mode, input, r, { shapes, anim: k })).filter(Boolean));
+    for (const model of variants) {
     models++;
     if (model.fails) fails++;
     const check = (v, what) => { n++; if (!isFinite(v)) { bad++; if (problems.length < 40) problems.push(P.meta.module + ' ' + p.id + ': ' + what + ' = ' + v); } };
@@ -36,6 +39,7 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
       }
     }
     for (const c of model.cracks || []) for (const q of c.pts) q.forEach((v) => check(v, 'crack point'));
+    }
   }
 }
 problems.forEach((x) => console.log('  ' + x));

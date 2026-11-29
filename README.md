@@ -12,7 +12,14 @@ when a Stress or 3D view is opened.
 
 ## Drawing views
 
-Each module's live drawing has a Drawing / Stress / 3D switch and a Play button:
+Each module's live drawing has a Drawing / Detailing / Stress / 3D switch and a Play button:
+
+- **Detailing** (RC beams, shear and torsion, columns, one-way slabs, isolated, wall and combined footings, pile caps,
+  dowels, retaining walls) is a black and white construction detail in the style of a drawing sheet: the cross-section
+  with bar marks, stirrups or ties with their hooks and crossties, cover and dimensions, and an elevation or plan
+  (stirrup and tie spacing, hooks into the supports, the footing bar grid with the centre band of a rectangular
+  footing, ground line and blinding). Bar counts, sizes and spacings are the calculated ones. The module's 2D drawing
+  is shown under it, also in black and white. Built in `js/ui/detailing.js`.
 
 - **Stress** colors the member in sixteen contour bands from blue (low) through green, yellow and red to magenta
   (high), with the mesh lines shown (the Mesh button hides them) and a legend (compact by default; it can be
@@ -23,6 +30,11 @@ Each module's live drawing has a Drawing / Stress / 3D switch and a Play button:
   results (the cracked section under M(x), M y / I and V Q / I t, footing moments from statics of the factored
   pressure concentrated toward the column lines, soil pressure with a 2:1 spread).
 - **Iso / Top / Front / Side** set the camera; Top gives the plan view of footings and slabs.
+- **Foundations** add *Solid / X-ray* (see-through concrete and ground; faces where two blocks touch are not drawn,
+  so there are no internal walls or seams), *Footing* and *Ground* switches (hide the footing to see the soil under
+  it, or the ground to see the footing on its own), and *Animate*: the governing failure, bending (the slab dishes
+  up around the column, cracks open under the column faces and along the yield lines on the bottom), punching shear
+  (the column and a 45° cone push through the slab) or one-way shear.
 - **3D** shows concrete translucent so the bars show; *Show reinforcement* turns them off. Bars are drawn to
   the calculated numbers and sizes (no extra hanger bars), stirrups and ties as closed hoops with 135° hooks,
   crossties where NSCP 425.7.2.3 needs them, and spirals as a continuous helix at the calculated pitch. Steel members

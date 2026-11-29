@@ -55,11 +55,38 @@ const MAT = {
 };
 
 // ---- geometry
+// Faces of a box: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z (the group order of BoxGeometry). SKIP holds, per box, the faces
+// that touch another box of the same material (inside a split footing, a column on a footing): they are not drawn,
+// so translucent (X-ray) views show no internal walls or seams.
+let SKIP = new WeakMap();
 function boxGeom(g) {
   const [x0, y0, z0] = g.min, [x1, y1, z1] = g.max, s = g.seg || [1, 1, 1];
   const geo = new THREE.BoxGeometry(Math.max(x1 - x0, 1e-4), Math.max(y1 - y0, 1e-4), Math.max(z1 - z0, 1e-4), s[0], s[1], s[2]);
   geo.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  const skip = SKIP.get(g);
+  if (skip && skip.size) {
+    const src = geo.index.array, keep = [];
+    geo.groups.forEach((gr, f) => { if (!skip.has(f)) for (let i = gr.start; i < gr.start + gr.count; i++) keep.push(src[i]); });
+    geo.setIndex(keep); geo.clearGroups();
+  }
   return geo;
+}
+// Find touching faces between boxes of the same material.
+function findSkips(parts) {
+  SKIP = new WeakMap();
+  const boxes = [], fam = (m) => (m === 'soil2' ? 'soil' : m === 'plate' ? 'steel' : m);
+  parts.forEach((pt) => { if (pt.inner || pt.mat === 'rebar' || pt.mat === 'bolt') return; pt.geoms.forEach((g) => { if (g.type === 'box') boxes.push({ g, f: fam(pt.mat) }); }); });
+  if (boxes.length < 2 || boxes.length > 600) return;
+  const e = 1e-6, face = (g, f) => { const a = f >> 1, hi = !(f & 1), o = [0, 1, 2].filter((i) => i !== a); return { a, c: hi ? g.max[a] : g.min[a], o, lo: o.map((i) => g.min[i]), hi: o.map((i) => g.max[i]) }; };
+  boxes.forEach((A) => { for (let f = 0; f < 6; f++) {
+    const FA = face(A.g, f);
+    const covered = boxes.some((B) => {
+      if (B === A || B.f !== A.f) return false;
+      const FB = face(B.g, f ^ 1);
+      return Math.abs(FA.c - FB.c) < e && FB.lo[0] <= FA.lo[0] + e && FB.hi[0] >= FA.hi[0] - e && FB.lo[1] <= FA.lo[1] + e && FB.hi[1] >= FA.hi[1] - e;
+    });
+    if (covered) { if (!SKIP.has(A.g)) SKIP.set(A.g, new Set()); SKIP.get(A.g).add(f); }
+  } });
 }
 function cylGeom(g) {
   const a = new THREE.Vector3(...g.a), b = new THREE.Vector3(...g.b);
@@ -177,13 +204,20 @@ function partGeom(part) {
 
 // ---- outline lines: the edges of boxes and extruded sections (3D view) or their mesh grid (stress view).
 function boxLines(g, mesh, out) {
-  const [x0, y0, z0] = g.min, [x1, y1, z1] = g.max, s = mesh ? g.seg || [1, 1, 1] : [1, 1, 1];
-  const X = (i) => x0 + ((x1 - x0) * i) / s[0], Y = (j) => y0 + ((y1 - y0) * j) / s[1], Z = (k) => z0 + ((z1 - z0) * k) / s[2];
-  const seg = (a, b) => out.push(...a, ...b);
-  // Lines along x at every (y, z) grid position on the box surface, and likewise along y and z.
-  for (let j = 0; j <= s[1]; j++) for (let k = 0; k <= s[2]; k++) if (j === 0 || j === s[1] || k === 0 || k === s[2]) seg([x0, Y(j), Z(k)], [x1, Y(j), Z(k)]);
-  for (let i = 0; i <= s[0]; i++) for (let k = 0; k <= s[2]; k++) if (i === 0 || i === s[0] || k === 0 || k === s[2]) seg([X(i), y0, Z(k)], [X(i), y1, Z(k)]);
-  for (let i = 0; i <= s[0]; i++) for (let j = 0; j <= s[1]; j++) if (i === 0 || i === s[0] || j === 0 || j === s[1]) seg([X(i), Y(j), z0], [X(i), Y(j), z1]);
+  const skip = SKIP.get(g) || new Set(), s = mesh ? g.seg || [1, 1, 1] : [1, 1, 1];
+  for (let f = 0; f < 6; f++) {
+    if (skip.has(f)) continue;
+    const a = f >> 1, c = f & 1 ? g.min[a] : g.max[a], [u, v] = [0, 1, 2].filter((i) => i !== a);
+    const P = (pu, pv) => { const p = [0, 0, 0]; p[a] = c; p[u] = pu; p[v] = pv; return p; };
+    const U = (i) => g.min[u] + ((g.max[u] - g.min[u]) * i) / s[u], V = (j) => g.min[v] + ((g.max[v] - g.min[v]) * j) / s[v];
+    // Interior grid lines of this face (mesh view), then its border edges unless the face across the edge is hidden.
+    for (let i = 1; i < s[u]; i++) out.push(...P(U(i), g.min[v]), ...P(U(i), g.max[v]));
+    for (let j = 1; j < s[v]; j++) out.push(...P(g.min[u], V(j)), ...P(g.max[u], V(j)));
+    if (!skip.has(2 * u + 1)) out.push(...P(g.min[u], g.min[v]), ...P(g.min[u], g.max[v]));
+    if (!skip.has(2 * u)) out.push(...P(g.max[u], g.min[v]), ...P(g.max[u], g.max[v]));
+    if (!skip.has(2 * v + 1)) out.push(...P(g.min[u], g.min[v]), ...P(g.max[u], g.min[v]));
+    if (!skip.has(2 * v)) out.push(...P(g.min[u], g.max[v]), ...P(g.max[u], g.max[v]));
+  }
 }
 function extLines(g, mesh, out) {
   const at = (p, q, t) => [0, 1, 2].map((i) => g.o[i] + t * g.ax[i] + p * g.u[i] + q * g.v[i]);
@@ -351,14 +385,15 @@ export function createViewer(host) {
   function material(part) {
     const stress = opts.view === 'stress' && stressNow();
     const rc = model.hasRebar;
-    const see = rc && opts.rebar;
+    // X-ray (translucent concrete) when chosen; otherwise, as before, translucent whenever the bars are shown.
+    const see = model.layers && opts.xray != null ? opts.xray : rc && opts.rebar;
     const base = MAT[part.mat] || MAT.concrete;
     let m;
     if (stress && part.stress !== false) m = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.42, side: THREE.DoubleSide });
     else if (stress) m = new THREE.MeshLambertMaterial({ color: 0xd2d3d5, side: THREE.DoubleSide });
     else { m = new THREE.MeshStandardMaterial(Object.assign({ side: THREE.DoubleSide }, base)); if (part.color != null) m.color.setHex(part.color); }
     if (part.mat === 'concrete' && see && !part.solid) { m.transparent = true; m.opacity = stress ? 0.42 : 0.3; m.depthWrite = false; }
-    if (part.mat === 'soil' || part.mat === 'soil2') { m.transparent = true; m.opacity = stress && part.stress !== false ? 0.6 : 0.2; m.depthWrite = false; }
+    if ((part.mat === 'soil' || part.mat === 'soil2') && !(model.layers && opts.xray === false)) { m.transparent = true; m.opacity = stress && part.stress !== false ? 0.6 : 0.2; m.depthWrite = false; }
     if (part.opacity != null) { m.transparent = true; m.opacity = part.opacity; m.depthWrite = false; }
     return m;
   }
@@ -413,8 +448,10 @@ export function createViewer(host) {
     group = new THREE.Group();
     scene.add(group);
     const showRebar = !model.hasRebar || opts.rebar;
-    model.parts.forEach((part) => {
-      if (part.inner && !showRebar) return;
+    const hide = new Set(opts.hide || []), layerOf = (p) => p.layer || (p.mat === 'soil' || p.mat === 'soil2' ? 'ground' : 'footing');
+    const shown = model.parts.filter((p) => !(p.inner && !showRebar) && !(model.layers && hide.has(layerOf(p))));
+    findSkips(shown);
+    shown.forEach((part) => {
       const geo = partGeom(part);
       const mesh = new THREE.Mesh(geo, material(part));
       if (part.mat === 'soil' || part.mat === 'soil2') mesh.renderOrder = -1;
@@ -439,6 +476,7 @@ export function createViewer(host) {
       const obj = new THREE.ArrowHelper(new THREE.Vector3(...l.dir).normalize(), new THREE.Vector3(), len, 0xd9822b, len * 0.3, len * 0.18);
       group.add(obj);
       arrows.push({ l, obj, len });
+      if (model.layers && hide.has('footing')) obj.visible = false;
     });
     buildLines();
     computeRanges();
@@ -548,7 +586,7 @@ export function createViewer(host) {
       const d = playing ? model.disp(tip[0], tip[1], tip[2], { piece: l.piece, mat: 'load' }, s) : [0, 0, 0];
       const dir = new THREE.Vector3(...l.dir).normalize();
       obj.position.set(tip[0] + d[0], tip[1] + d[1], tip[2] + d[2]).addScaledVector(dir, -(l.len || 0.3));
-      obj.visible = !playing || state.lam > 0 || l.always;
+      obj.visible = (!playing || state.lam > 0 || l.always) && !(model.layers && (opts.hide || []).includes('footing'));
     });
     // HUD
     const out = [];
@@ -620,7 +658,7 @@ export function createViewer(host) {
   return {
     canvas,
     update(m, o) {
-      const rebuild = m !== model || o.view !== opts.view || o.rebar !== opts.rebar;
+      const rebuild = m !== model || o.view !== opts.view || o.rebar !== opts.rebar || o.xray !== opts.xray || String(o.hide || '') !== String(opts.hide || '');
       const wasPlaying = playing;
       if (m !== model) {
         // Keep the chosen stress field when the same module is recalculated.
