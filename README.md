@@ -12,13 +12,35 @@ when a Stress or 3D view is opened.
 
 ## Drawing views
 
-Each module's live drawing has a Drawing / Stress / 3D switch and a Play button:
+Each module's live drawing has a Drawing / Detailing / Stress / 3D switch and a Play button:
 
-- **Stress** colors the member blue (low) to red (high) in ten bands, with a legend (compact by default;
-  it can be expanded to the full table and resized, minimized, or dragged aside). Reinforcement
-  has its own scale. Stresses are simple elastic distributions driven by the computed results
-  (for example the cracked section under M(x), shear flow, soil pressure with a 2:1 spread).
-- **3D** shows concrete translucent so the bars show; *Show reinforcement* turns them off. Steel is solid.
+- **Detailing** (RC beams, shear and torsion, columns, one-way slabs, isolated, wall and combined footings, pile caps,
+  dowels, retaining walls) is a black and white construction detail in the style of a drawing sheet: the cross-section
+  with bar marks, stirrups or ties with their hooks and crossties, cover and dimensions, and an elevation or plan
+  (stirrup and tie spacing, hooks into the supports, the footing bar grid with the centre band of a rectangular
+  footing, ground line and blinding). Bar counts, sizes and spacings are the calculated ones. The module's 2D drawing
+  is shown under it, also in black and white. Built in `js/ui/detailing.js`.
+
+- **Stress** colors the member in sixteen contour bands from blue (low) through green, yellow and red to magenta
+  (high), with the mesh lines shown (the Mesh button hides them) and a legend (compact by default; it can be
+  expanded to the full table and resized, minimized, or dragged aside). Reinforcement has its own scale. Signed
+  fields (bending) use a scale centred on zero: compression blue, tension red. Where a module has more than one
+  stress map (for example flexural stress, shear stress and soil pressure of a footing, or bending, Von Mises and
+  shear stress of a steel beam) the legend has a selector. Stresses are elastic distributions driven by the computed
+  results (the cracked section under M(x), M y / I and V Q / I t, footing moments from statics of the factored
+  pressure concentrated toward the column lines, soil pressure with a 2:1 spread).
+- **Iso / Top / Front / Side** set the camera; Top gives the plan view of footings and slabs.
+- **Foundations** add *Solid / X-ray* (see-through concrete and ground; faces where two blocks touch are not drawn,
+  so there are no internal walls or seams), *Footing* and *Ground* switches (hide the footing to see the soil under
+  it, or the ground to see the footing on its own), and *Animate*: the governing failure, bending (the slab dishes
+  up around the column, cracks open under the column faces and along the yield lines on the bottom), punching shear
+  (the column and a 45° cone push through the slab) or one-way shear.
+- **3D** shows concrete translucent so the bars show; *Show reinforcement* turns them off. Bars are drawn to
+  the calculated numbers and sizes (no extra hanger bars), stirrups and ties as closed hoops with 135° hooks,
+  crossties where NSCP 425.7.2.3 needs them, and spirals as a continuous helix at the calculated pitch. Steel members
+  are drawn to the real cross-section of the chosen shape (W root fillets, S and C flanges with the 2 on 12 inner
+  slope, angle legs, HSS corner radii, pipe), with hex bolts, washers and nuts, fillet welds, splice and gusset
+  plates, and J-bolt anchor rods on a grouted base plate. Geometry helpers are in `js/ui/viz/geom.js`.
 - **Play** loops a 10 second animation: the load rises to the design load and on to failure at
   design load ÷ governing D/C, with cracks appearing where the cracking load is passed, then the
   failure motion for the governing check (flexural hinge, diagonal shear, punching, buckling,
@@ -208,6 +230,14 @@ python3 tools/validate_shapes.py data/steel-shapes.csv
 ```
 
 The shape list is used exactly as supplied. Nothing in the code depends on which shapes exist.
+
+The W, S, C and L rows are used exactly as supplied. The rectangular HSS (`HSS`), round HSS (`HSSR`) and pipe (`PIPE`)
+rows are computed from their dimensions by `tools/hollow-shapes.mjs` with the AISC Manual (Part 1) conventions: design
+wall thickness 0.93 × nominal, outside corner radius 2t and inside radius t for rectangular HSS, flat widths b = B − 3t
+and h = H − 3t, J by Bredt's formula on the wall midline, and mass from the nominal wall. `node tools/hollow-shapes.mjs
+--check` compares the generator with printed AISC values (within 0.6%). For these rows `bf_2tf` and `h_tw` hold b/t and
+h/t (D/t for round sections). They are used by Tension members and Compression members (local buckling limits of
+Table 502.4.1 cases for HSS walls and round sections).
 
 ## Disclaimer
 

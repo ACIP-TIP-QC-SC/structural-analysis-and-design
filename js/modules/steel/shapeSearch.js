@@ -8,7 +8,7 @@ const COLS = {
   Ag: 'A', dsec: 'd', bf: 'bf', tf: 'tf', tw: 'tw', bf2tf: 'bf_2tf', htw: 'h_tw', Ix: 'Ix', Zx: 'Zx', Sx: 'Sx', rx: 'rx',
   Iy: 'Iy', Zy: 'Zy', Sy: 'Sy', ry: 'ry', J: 'J', rts: 'rts', ho: 'ho'
 };
-export const TYPE_NAMES = { W: 'W', S: 'S', C: 'C', L: 'L' };
+export const TYPE_NAMES = { W: 'W', S: 'S', C: 'C', L: 'L', HSS: 'HSS', HSSR: 'round HSS', PIPE: 'pipe' };
 
 // Section properties of one table row in mm-based SI, keyed as the calc files expect.
 export function shapePatch(shape) {
@@ -54,7 +54,9 @@ export function designShape(opts) {
   const { input, ctx, run } = opts;
   const shapes = ctx.shapes;
   if (!Array.isArray(shapes) || !shapes.length) return { vals: { error: 'no shapes' }, result: fail(['The shape table is still loading. The design appears as soon as it has loaded.']) };
-  const types = input.searchType && input.searchType !== 'all' && opts.types.includes(input.searchType) ? [input.searchType] : opts.types;
+  // searchType: one type, several joined with '+' (for example 'W+S'), or 'all'.
+  const picked = input.searchType && input.searchType !== 'all' ? String(input.searchType).split('+').filter((t) => opts.types.includes(t)) : [];
+  const types = picked.length ? picked : opts.types;
   const maxD = input.maxDepth > 0 ? input.maxDepth : null;
   const pool = shapes.filter((s) => types.includes(s.type) && typeof s.W === 'number' && (!maxD || shapeValue(s, 'd') <= maxD + 1e-9));
   if (!pool.length) return { vals: { error: 'no shapes' }, result: fail(['No ' + types.join(', ') + ' shape in the table is within the depth limit. Raise or clear the depth limit.']) };

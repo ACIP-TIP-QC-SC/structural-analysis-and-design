@@ -63,6 +63,6 @@ function run(input, ctx) {
   out.checks.push(check('Embedment', ['ℓdc', ldc, L], ['available', avail, L], ldc / avail, 'dw.embed'));
   Object.assign(vals, { AsExcess, AsMin, AsReq, nDowels: n, AsProv, ldcFtg: ldc, ldcCol: lap.ldcBig, lapSmall: lap.lapSmall, lap: lap.lap, avail });
   out.results = [res('φBn column', colB, F), res('φBn footing', ftgB, F), res('Dowels', n + ' - ' + dbDowel + ' mm', 'text'), res('ℓdc in the footing', ldc, L), res('Available', avail, L), res('Lap with column bars', lap.lap, L)];
-  Object.assign(out.diagram, { dowel: true, ldc, lap: lap.lap, avail, cover });
+  Object.assign(out.diagram, { dowel: true, n, db: dbDowel, ldc, lap: lap.lap, avail, cover });
   return done();
 }

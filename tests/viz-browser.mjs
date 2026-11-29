@@ -112,8 +112,32 @@ for (const id of MODULES.filter((m) => !ONLY || m.includes(ONLY))) {
         if (SHOTS && pid === presets[0]) await page.locator('.vz-host').screenshot({ path: join(shotDir, (id + '-' + mode + '-play').replace(/\//g, '-') + '.png') });
       }
       // Rebar toggle
-      const tog = page.locator('.vz-opt input');
+      const tog = page.locator('.vz-bar:not(.vz-fnd) .vz-opt input');
       if (await tog.count()) { await tog.click(); await page.waitForTimeout(40); await tog.click(); }
+      // Foundations: Solid / X-ray, Footing and Ground toggles, and each behaviour Play animates
+      if (await page.locator('.vz-fnd').count()) {
+        for (const label of ['Solid', 'X-ray']) { await page.locator('.vz-fnd .seg button', { hasText: new RegExp('^' + label + '$') }).click(); await page.waitForTimeout(40); }
+        const boxes = page.locator('.vz-fnd .vz-opt input[type=checkbox]');
+        for (let i = 0; i < await boxes.count(); i++) { await boxes.nth(i).click(); await page.waitForTimeout(40); await boxes.nth(i).click(); }
+        const anims = await page.evaluate(() => [...document.querySelectorAll('.vz-anim option')].map((o) => o.value));
+        for (const a of anims) {
+          await page.locator('.vz-anim').selectOption(a); await page.waitForTimeout(80);
+          const t = await page.evaluate(() => { const z = window.__sadc.view().debug.viz(); z.seek(8.5); return document.querySelector('.vz-hud').innerText; });
+          ok(t && !/NaN|undefined|Infinity/.test(t), tag + 'animation ' + a + ': bad text ' + t);
+        }
+        await page.locator('.vz-play').click();
+        await page.evaluate(() => { const st = window.__sadc.view().debug.state; st.anim = 'auto'; st.xray = true; });
+      }
+      // Detailing: black and white construction detail with the drawing under it
+      const det = page.locator('.vz-bar .seg button', { hasText: /^Detailing$/ });
+      if (await det.count()) {
+        await det.click();
+        await page.waitForTimeout(60);
+        ok(await page.locator('.dtsheet svg').count() > 0, tag + 'no detailing sheet');
+        const txt = await page.locator('.dtsheet').innerText();
+        ok(!/NaN|undefined|Infinity/.test(txt), tag + 'bad detailing text');
+        if (SHOTS && pid === presets[0]) await page.locator('.dtsheet').screenshot({ path: join(shotDir, (id + '-' + mode + '-detail').replace(/\//g, '-') + '.png') });
+      }
       await page.locator('.vz-bar .seg button', { hasText: /^Drawing$/ }).click();
       ok(await page.locator('svg.dg').count() > 0, tag + 'no 2D drawing after switching back');
       ok(errors.length === 0, tag + 'console errors: ' + errors.slice(0, 3).join(' | '));

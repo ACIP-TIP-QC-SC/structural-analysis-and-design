@@ -9,6 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const edition = (await import(pathToFileURL(join(root, 'js/codes/nscp2015.js')))).default;
 const shapes = JSON.parse(readFileSync(join(root, 'data/steel-shapes.json'), 'utf8'));
 const { buildModel, hasViz } = await import(pathToFileURL(join(root, 'js/ui/viz/models.js')));
+const { geomPoints } = await import(pathToFileURL(join(root, 'js/ui/viz/geom.js')));
 let n = 0, bad = 0, models = 0, fails = 0;
 const problems = [];
 for (const f of readdirSync(join(root, 'presets')).sort()) {
@@ -18,22 +19,27 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
   for (const p of P.default) {
     const input = Object.assign({}, p.inputs, { mode: p.mode });
     let r, model;
-    try { r = calc.solve(input, { edition, method: p.method || null, shapes }); model = buildModel(P.meta.module, p.mode, input, r); }
+    try { r = calc.solve(input, { edition, method: p.method || null, shapes }); model = buildModel(P.meta.module, p.mode, input, r, { shapes }); }
     catch (e) { bad++; problems.push(P.meta.module + ' ' + p.id + ': threw ' + e.stack.split('\n').slice(0, 2).join(' ')); continue; }
     if (!model) continue;
+    // Foundations: also every behaviour Play can animate (bending, punching, one-way shear).
+    const variants = [model].concat((model.animModes || []).filter((k) => k !== 'auto').map((k) => buildModel(P.meta.module, p.mode, input, r, { shapes, anim: k })).filter(Boolean));
+    for (const model of variants) {
     models++;
     if (model.fails) fails++;
     const check = (v, what) => { n++; if (!isFinite(v)) { bad++; if (problems.length < 40) problems.push(P.meta.module + ' ' + p.id + ': ' + what + ' = ' + v); } };
     check(model.lamEnd, 'lamEnd');
     model.bounds.flat().forEach((v) => check(v, 'bounds'));
     for (const part of model.parts) for (const g of part.geoms) {
-      const pts = g.type === 'box' ? [g.min, g.max, [g.min[0], g.max[1], g.max[2]]] : [g.a, g.b];
+      const pts = geomPoints(g);
       for (const q of pts) {
-        if (model.stress && part.stress !== false) { check(model.stress.f(q[0], q[1], q[2], part, 1), 'stress'); check(model.stress.f(q[0], q[1], q[2], part, model.lamEnd), 'stress at failure'); }
+        // A field may return null for parts it does not apply to (drawn grey); every other value must be finite.
+        if (part.stress !== false) for (const st of model.stresses || []) { const a = st.f(q[0], q[1], q[2], part, 1), b = st.f(q[0], q[1], q[2], part, model.lamEnd); if (a !== null) check(a, 'stress (' + (st.name || st.label) + ')'); if (b !== null) check(b, 'stress at failure'); }
         for (const [r, brk] of [[0.5, 0], [1, 0], [1, 0.5], [1, 1]]) model.disp(q[0], q[1], q[2], part, { lam: r * model.lamEnd, lamEnd: model.lamEnd, r, brk }).forEach((v) => check(v, 'disp'));
       }
     }
     for (const c of model.cracks || []) for (const q of c.pts) q.forEach((v) => check(v, 'crack point'));
+    }
   }
 }
 problems.forEach((x) => console.log('  ' + x));

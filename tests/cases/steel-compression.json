@@ -208,7 +208,7 @@
     "Ly": 4500,
     "P": 1600,
     "task": "design",
-    "searchType": "all"
+    "searchType": "W+S"
    },
    "expect": {
     "shape": "W200x72",

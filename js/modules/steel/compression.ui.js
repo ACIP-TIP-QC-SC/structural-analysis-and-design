@@ -8,7 +8,7 @@ import { canvas, fit, line, text, cap, path, iShape, hatch, arrow } from '../../
 const KEYS = ['Ag', 'rx', 'ry', 'bf2tf', 'htw', 'dsec', 'bf', 'tf', 'tw'];
 
 function fields(mode, method, val, ed) {
-  const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x73', types: ['W', 'S'], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
+  const f = isDesign(val) ? searchFields(['W', 'S', 'HSS', 'HSSR', 'PIPE'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W, S, HSS and pipe)', step: 'Section', default: 'W250x73', types: ['W', 'S', 'HSS', 'HSSR', 'PIPE'], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
   if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), KEYS) : null) });
   f.push(...gradeFields(ed, val, 'Material', 'A992', false));

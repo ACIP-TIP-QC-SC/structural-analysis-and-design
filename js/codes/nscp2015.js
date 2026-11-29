@@ -316,12 +316,17 @@ const steel = {
     compFlange: { lr: 0.56 },               // Case 3
     compAngle: { lr: 0.45 },                // Case 5
     flexWeb: { lp: 3.76, lr: 5.70 },        // Case 9
-    compWeb: { lr: 1.49 }                   // Case 10
+    compWeb: { lr: 1.49 },                  // Case 10
+    compHSS: { lr: 1.40 },                  // Case 12: walls of rectangular HSS, b/t and h/t
+    compRound: { lr: 0.11 }                 // Case 15: round HSS and pipe, D/t <= 0.11 E/Fy
   },
   grades: [
     { value: 'A36', label: 'ASTM A36', Fy: 248, Fu: 400 },
     { value: 'A572-50', label: 'ASTM A572 Grade 50', Fy: 345, Fu: 450 },
-    { value: 'A992', label: 'ASTM A992', Fy: 345, Fu: 450 }
+    { value: 'A992', label: 'ASTM A992', Fy: 345, Fu: 450 },
+    { value: 'A500-C', label: 'ASTM A500 Grade C, rectangular HSS', Fy: 345, Fu: 427 },
+    { value: 'A500-C-round', label: 'ASTM A500 Grade C, round HSS', Fy: 317, Fu: 427 },
+    { value: 'A53-B', label: 'ASTM A53 Grade B, pipe', Fy: 241, Fu: 414 }
   ],
   deflection: { limit: 360, note: 'Limits are set by the designer; L/360 is a common limit for live load.' },
   // ---- beam-columns (Section 9.5)
