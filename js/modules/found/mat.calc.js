@@ -3,8 +3,10 @@
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { beamDiagrams } from './combined.calc.js';
 import { factoredGravity } from './isolated.calc.js';
+import { twoWayVc } from './common.js';
+import { designSize } from '../../core/design.js';
 
-const LM = 'length_m', PR = 'pressure', F = 'force', M = 'moment', LL = 'lineload';
+const LM = 'length_m', PR = 'pressure', F = 'force', M = 'moment', LL = 'lineload', L = 'length_mm';
 
 // Pressure function and resultant of a set of column loads on a rigid mat.
 export function rigidMat(B, Lm, cols) {
@@ -13,8 +15,50 @@ export function rigidMat(B, Lm, cols) {
   return { Q, ex: My / Q, ey: Mx / Q, Mx, My, Ix, Iy, q: (x, y) => Q / (B * Lm) + My * x / Iy + Mx * y / Ix };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design: the least mat thickness h for two-way (punching) shear at every column under factored loads.
+function main(input, ctx) {
+  if (input.task !== 'design') return run(input, ctx);
+  const ed = ctx.edition, FD = ed.found.design, C = ed.concrete;
+  if (!positive(input, ['c', 'fc', 'db'])) return { vals: { error: 'inputs' }, result: fail(["Give the column size, f'c and the bar size."]) };
+  const values = []; for (let h = FD.matH0; h <= FD.hMax; h += FD.hStep) values.push(h);
+  return designSize({ input, ctx, run: punching, key: 'h', values, name: 'mat thickness h', clause: 'found.twoWayVc', criteria: 'two-way shear at every column (factored loads)',
+    show: (x) => x + ' mm', hint: 'Use column capitals or a pedestal, or a stronger concrete.' });
+}
+// Analysis plus punching at every column for a given h (Design mode run).
+function punching(input, ctx) {
+  const ed = ctx.edition, C = ed.concrete, r = run(input, ctx);
+  if (!r.result.ok) return r;
+  const out = r.result, vals = r.vals, { B, Lm } = input, cover = input.cover > 0 ? input.cover : C.cover.ground;
+  const h = input.h, d = h - cover - input.db, c = input.c, fc = input.fc, phiV = C.phi.shear;
+  if (d < C.footing.dMin) return { vals: { error: 'd' }, result: fail(['The effective depth is below the minimum for footings.']) };
+  const cols = (input.columns || []).filter((q) => q && isFinite(q.x) && isFinite(q.y)).map((q) => ({ x: q.x, y: q.y, Pu: factoredGravity(q.D || 0, q.L || 0, ed).value }));
+  const mu = rigidMat(B, Lm, cols.map((q) => ({ x: q.x, y: q.y, P: q.Pu })));
+  const half = (c + d) / 2000, rows = [];
+  let worst = null;
+  cols.forEach((q, i) => {
+    const x0 = Math.max(q.x - half, -B / 2), x1 = Math.min(q.x + half, B / 2), y0 = Math.max(q.y - half, -Lm / 2), y1 = Math.min(q.y + half, Lm / 2);
+    const cut = { l: q.x - half < -B / 2, r: q.x + half > B / 2, b: q.y - half < -Lm / 2, t: q.y + half > Lm / 2 };
+    const free = 4 - [cut.l, cut.r, cut.b, cut.t].filter(Boolean).length;
+    const bo = ((cut.l ? 0 : y1 - y0) + (cut.r ? 0 : y1 - y0) + (cut.b ? 0 : x1 - x0) + (cut.t ? 0 : x1 - x0)) * 1000;
+    const alpha = free >= 4 ? C.twoWay.alpha.interior : free === 3 ? C.twoWay.alpha.edge : C.twoWay.alpha.corner;
+    const Vu = q.Pu - mu.q(q.x, q.y) * (x1 - x0) * (y1 - y0), tw = twoWayVc(fc, 1, alpha, d, bo, 1, ed), pVc = phiV * tw.vc * bo * d / 1e3;
+    const row = { i: i + 1, Pu: q.Pu, where: free >= 4 ? 'interior' : free === 3 ? 'edge' : 'corner', bo, alpha, Vu, pVc, dc: Vu / pVc };
+    rows.push(row); if (!worst || row.dc > worst.dc) worst = row;
+  });
+  const rec = (title, formula, substitution, result, clause, note) => out.steps.push({ title, formula, substitution, result, note: note || '', clause });
+  rec('Two-way shear at the columns', S`d = h − ${u(cover, L)} − db;  critical section at d/2 from the column faces, cut by the mat edges;  Vu = Pu − qu × area inside;  vc from ${ed.clauses['found.twoWayVc'].nscp} with αs = 40, 30, 20 (interior, edge, corner)`,
+    S`h = ${u(h, L)}, d = ${u(d, L)}, column ${u(c, L)} square;  factored loads 1.2D + 1.6L or 1.4D`, S`worst: column ${worst.i} (${worst.where}), Vu = ${u(worst.Vu, F)}, φVc = ${u(worst.pVc, F)}, D/C = ${dc(worst.dc)}`, 'found.twoWaySection');
+  out.checks.push(check('Two-way shear, column ' + worst.i + ' (' + worst.where + ')', ['Vu', worst.Vu, F], ['φVc', worst.pVc, F], worst.dc, 'found.twoWayVc'));
+  out.verdict = verdictOf(out.checks);
+  out.diagram.tables = (out.diagram.tables || []).concat([{ title: 'Two-way shear at each column (h = ' + h + ' mm)', head: ['Column', 'Pu', 'Location', 'bo', 'Vu', 'φVc', 'D/C'],
+    rows: rows.map((w) => ({ hl: w === worst, cells: [String(w.i), u(w.Pu, F), w.where, u(w.bo, L), u(w.Vu, F), u(w.pVc, F), dc(w.dc)] })) }]);
+  out.results.push(res('d', d, L), res('Worst two-way D/C', worst.dc));
+  Object.assign(vals, { d, punchWorst: worst.dc, punchCol: worst.i, VuWorst: worst.Vu, phiVcWorst: worst.pVc });
+  return r;
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, vals = {}, out = blank(), rec = recorder();

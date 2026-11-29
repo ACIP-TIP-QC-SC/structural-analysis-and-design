@@ -77,6 +77,68 @@
     "sPractical": 275
    },
    "pass": true
+  },
+  {
+   "id": "FD-WD1",
+   "name": "Test: design with Find h, FD-W1 loads (least h = 300 mm)",
+   "method": null,
+   "input": {
+    "mode": "design",
+    "wD": 180,
+    "wL": 120,
+    "t": 300,
+    "wallType": "concrete",
+    "qa": 190,
+    "qaNet": false,
+    "Df": 1.2,
+    "gammaC": 24,
+    "gammaS": 18,
+    "fc": 21,
+    "fy": 420,
+    "h": null,
+    "db": 16,
+    "dbl": 12,
+    "dFrom": "find"
+   },
+   "expect": {
+    "design": 300,
+    "B": 1.9,
+    "d": 217
+   },
+   "pass": true
+  },
+  {
+   "id": "FD-WA1",
+   "name": "Test: analyze a 1.8 m wide footing for FD-W1 (soil pressure just over qe, fails on purpose)",
+   "method": null,
+   "input": {
+    "mode": "design",
+    "wD": 180,
+    "wL": 120,
+    "t": 300,
+    "wallType": "concrete",
+    "qa": 190,
+    "qaNet": false,
+    "Df": 1.2,
+    "gammaC": 24,
+    "gammaS": 18,
+    "fc": 21,
+    "fy": 420,
+    "h": 350,
+    "db": 16,
+    "dbl": 12,
+    "task": "analyze",
+    "B": 1.8
+   },
+   "expect": {
+    "B": 1.8,
+    "qu": 226.67,
+    "d": 267
+   },
+   "status": {
+    "Soil pressure": "NG"
+   },
+   "pass": false
   }
  ]
 }

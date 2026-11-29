@@ -200,6 +200,47 @@
     "Two-way shear at the column": "NG"
    },
    "pass": false
+  },
+  {
+   "id": "PC-D1",
+   "name": "Test: design, least d for shear on the 4-pile cap (d 450 fails, 550 passes)",
+   "method": null,
+   "input": {
+    "mode": "shear",
+    "n1": 2,
+    "n2": 2,
+    "sx": 1.2,
+    "sy": 1.2,
+    "dp": 400,
+    "pileShape": "round",
+    "B": 2,
+    "Lc": 2,
+    "c1": 500,
+    "c2": 500,
+    "h": null,
+    "d": null,
+    "fc": 28,
+    "fy": 420,
+    "lambda": 1,
+    "db": 25,
+    "P": 2300,
+    "Mx": 0,
+    "My": 170,
+    "Qa": 700,
+    "Pu": 3200,
+    "Mux": 0,
+    "Muy": 240,
+    "task": "design"
+   },
+   "expect": {
+    "design": 500,
+    "hAssumed": 600,
+    "Vu2": 2400,
+    "phiVc2": 2619.3,
+    "Vu1": 225,
+    "phiVc1": 674.67
+   },
+   "pass": true
   }
  ]
 }

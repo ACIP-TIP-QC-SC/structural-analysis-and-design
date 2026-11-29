@@ -229,6 +229,40 @@
     "side": 2.5944
    },
    "pass": null
+  },
+  {
+   "id": "CF-D1",
+   "name": "Test: CF-1 with Find h (least h = 800 mm, one-way shear 0.95)",
+   "method": null,
+   "input": {
+    "mode": "rectangular",
+    "cA1": 400,
+    "cA2": 400,
+    "PDA": 600,
+    "PLA": 400,
+    "cB1": 500,
+    "cB2": 500,
+    "PDB": 900,
+    "PLB": 600,
+    "s": 5,
+    "a": 0.2,
+    "qa": 200,
+    "fc": 28,
+    "fy": 420,
+    "h": null,
+    "db": 25,
+    "B": 2,
+    "Lt": 5.7,
+    "L1": 2,
+    "dFrom": "find"
+   },
+   "expect": {
+    "design": 800,
+    "d": 700,
+    "Vu1": 897.81,
+    "phiVc1": 944.53
+   },
+   "pass": true
   }
  ]
 }

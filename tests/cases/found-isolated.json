@@ -236,6 +236,41 @@
     "bars": 10
    },
    "pass": true
+  },
+  {
+   "id": "FD-ID1",
+   "name": "Test: design with Find h, FD-I1 loads (least h = 550 mm, 25 mm steps)",
+   "method": null,
+   "input": {
+    "mode": "design",
+    "PD": 800,
+    "PL": 600,
+    "c1": 400,
+    "c2": 400,
+    "qa": 200,
+    "qaNet": false,
+    "Df": 1.5,
+    "gammaC": 24,
+    "gammaS": 18,
+    "fc": 21,
+    "fy": 420,
+    "h": null,
+    "db": 20,
+    "plan": "square",
+    "B": 2.9,
+    "L": 2.9,
+    "Ms": null,
+    "Mu": null,
+    "Pu": null,
+    "dFrom": "find"
+   },
+   "expect": {
+    "design": 550,
+    "B": 2.9,
+    "d": 455,
+    "dc2": 0.99331
+   },
+   "pass": true
   }
  ]
 }

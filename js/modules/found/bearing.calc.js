@@ -1,6 +1,7 @@
 // Bearing capacity of shallow foundations: Terzaghi and the general equation. Pure calculation.
 // Soil units: kPa, kN/m³, m, degrees, kN.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
+import { designSize } from '../../core/design.js';
 
 const LM = 'length_m', PR = 'pressure', UW = 'unitweight', DEG = 'angle_deg', F = 'force';
 const rad = (deg) => deg * Math.PI / 180;
@@ -26,8 +27,20 @@ export function generalFactors(p, N, ed) {
   return { Fcs, Fqs, Fgs, Fcd, Fqd, Fgd, Fci, Fqi, Fgi, depthTerm: k, deep: r > 1 };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Solve for B: the least width (diameter), in 0.05 m steps, whose allowable pressure carries the load Q.
+// A rectangular footing keeps its length L, so B is searched up to L.
+function main(input, ctx) {
+  if (input.solveFor !== 'B') return run(input, ctx);
+  if (!(input.Q > 0)) return { vals: { error: 'Q' }, result: fail(['Give the applied load Q to solve for the width.']) };
+  const FD = ctx.edition.found.design, rect = input.mode === 'general' && input.shape === 'rectangular', top = rect && input.Lf > 0 ? Math.min(input.Lf, FD.bMax) : FD.bMax, values = [];
+  for (let k = 1; k * FD.bStep <= top + 1e-9; k++) values.push(Math.round(k * FD.bStep * 1e6) / 1e6);
+  return designSize({ input, ctx, run, key: 'B', values, name: input.shape === 'circular' ? 'diameter B' : 'width B', clause: input.mode === 'general' ? 'theory.general' : 'theory.terzaghi',
+    criteria: 'the applied load Q against qall = qu / FS', show: (x) => x.toFixed(2) + ' m', lastRows: 6,
+    hint: rect ? 'Lengthen the footing, or use a deeper base.' : 'Use a deeper base or improve the soil.' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, TH = ed.theory, general = input.mode === 'general', clause = general ? 'theory.general' : 'theory.terzaghi';

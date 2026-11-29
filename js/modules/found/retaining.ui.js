@@ -5,12 +5,14 @@ import { fcField, fyField, num, bar, sel } from '../rc/fields.js';
 import { canvas, fit, rect, line, text, cap, dimH, dimV, poly, arrow } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
-  const f = [num('hs', 'stem height', 'hs', 'length_m', 'Wall', 4.5), num('tTop', 'stem thickness at the top', '', 'length_mm', 'Wall', 400), num('tBot', 'stem thickness at the bottom', '', 'length_mm', 'Wall', 400),
-    num('hb', 'base thickness', '', 'length_m', 'Wall', 0.5), num('toe', 'toe length', '', 'length_m', 'Wall', 0.8, { min: 0 }), num('heel', 'heel length', '', 'length_m', 'Wall', 1.8),
+  const prop = mode !== 'design' && val.task === 'design';
+  const f = (prop ? [num('Hw', 'total height of the wall (top of stem to bottom of base)', 'H', 'length_m', 'Wall', 5)]
+    : [num('hs', 'stem height', 'hs', 'length_m', 'Wall', 4.5), num('tTop', 'stem thickness at the top', '', 'length_mm', 'Wall', 400), num('tBot', 'stem thickness at the bottom', '', 'length_mm', 'Wall', 400),
+      num('hb', 'base thickness', '', 'length_m', 'Wall', 0.5), num('toe', 'toe length', '', 'length_m', 'Wall', 0.8, { min: 0 }), num('heel', 'heel length', '', 'length_m', 'Wall', 1.8)]).concat([
     num('gammaC', 'unit weight of concrete', 'γc', 'unitweight', 'Wall', ed.found.defaults.gammaC),
     num('gamma', 'backfill unit weight', 'γ', 'unitweight', 'Soil', 18), num('phi', 'backfill friction angle', "φ'", 'angle_deg', 'Soil', 30), num('beta', 'backfill slope', 'β', 'angle_deg', 'Soil', 0, { min: 0 }),
     num('q', 'surcharge', 'q', 'pressure', 'Soil', 0, { min: 0 }),
-    sel('method', 'Active pressure', 'Soil', 'rankine', [{ value: 'rankine', label: 'Rankine' }, { value: 'coulomb', label: 'Coulomb (vertical back, wall friction δ)' }], { wide: true })];
+    sel('method', 'Active pressure', 'Soil', 'rankine', [{ value: 'rankine', label: 'Rankine' }, { value: 'coulomb', label: 'Coulomb (vertical back, wall friction δ)' }], { wide: true })]);
   if (val.method === 'coulomb') f.push(num('delta', 'wall friction angle', 'δ', 'angle_deg', 'Soil', 20));
   f.push(num('mu', 'base friction coefficient', 'μ', 'ratio', 'Base', 0.55), num('adhesion', 'base adhesion (optional)', '', 'pressure', 'Base', 0, { min: 0 }),
     num('Dp', 'depth of soil in front for passive resistance (optional)', '', 'length_m', 'Base', 0, { min: 0 }), num('qa', 'allowable soil pressure', 'qa', 'pressure', 'Base', 200));
@@ -40,8 +42,10 @@ function draw(result, o) {
 export default {
   id: 'found/retaining', group: 'found', title: 'Retaining walls',
   methods: [],
+  tasks: (mode) => (mode === 'stability' ? [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }] : []),
   modes: [{ id: 'stability', label: 'Stability', icon: 'wall' }, { id: 'design', label: 'Stem and base', icon: 'wall' }],
   steps: (mode) => (mode === 'design' ? ['Setup', 'Wall', 'Soil', 'Base', 'Concrete', 'Results'] : ['Setup', 'Wall', 'Soil', 'Base', 'Results']),
   fields, presets, solve, draw,
-  setupNote: 'Cantilever wall with a level or sloping backfill. Stability uses service loads; the stem and base use factored loads.'
+  setupNote: 'Cantilever wall with a level or sloping backfill. Stability uses service loads; the stem and base use factored loads.',
+  stepHelp: (step, mode, method, val) => (step === 'Wall' && mode === 'stability' && val && val.task === 'design' ? 'Design sets the base thickness, stem and toe from the total height by the usual trial proportions, then lengthens the heel in 50 mm steps until overturning, sliding, bearing and the middle third all pass.' : '')
 };

@@ -369,6 +369,7 @@ const steel = {
     yield: { phi: 0.90, omega: 1.67 },                                   // plate flexure
     cantilever: { m: 0.95, n: 0.80, xK: 4, lamDiv: 4 },                 // cantilever method (theory)
     plates: [10, 12, 16, 20, 22, 25, 28, 32, 36, 40, 45, 50],
+    design: { round: 10, edge: 25 },                                    // Design mode: plate size step and least projection past the column for the weld, mm (practice)
     anchor: { nt: 0.75, nvN: 0.450, nvX: 0.563, phi: 0.75, omega: 2.00,  // 510.9, 510.3.6, Table 510.3.2
       grades: [{ value: 400, label: 'Fu 400 MPa' }, { value: 520, label: 'Fu 520 MPa' }, { value: 860, label: 'Fu 860 MPa' }],
       sizes: [16, 20, 24, 27, 30, 36, 42, 48] },
@@ -407,6 +408,9 @@ const steel = {
 const found = {
   defaults: { gammaC: 24, gammaS: 18, FS: 3 },
   roundUp: 0.1,                         // plan dimensions rounded up to 0.1 m
+  // Design ("solve for") search steps and starting proportions (practice and textbook rules, not code values).
+  design: { hStep: 25, hMax: 3000, bStep: 0.05, bMax: 20, lStep: 0.5, matH0: 300,
+    retaining: { stemTop: 300, stemBot: 0.1, base: 0.1, toe: 0.1, B0: 0.4, step: 0.1, round: 0.05 } },   // Das, Principles of Foundation Engineering, Sec. 17.2
   // Table 304-1 presumptive allowable foundation pressures (kPa).
   presumptive: [
     { soil: 'Intact tuffaceous sandstone', q: 1000 },

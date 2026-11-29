@@ -7,7 +7,9 @@ const num = (key, label, symbol, quantity, step, def, extra) => Object.assign({ 
 const sel = (key, label, step, def, options, extra) => Object.assign({ key, label, type: 'select', step, default: def, options }, extra);
 
 function fields(mode, method, val, ed) {
-  const fs = num('FS', 'factor of safety (2.5 to 4 suggested)', 'FS', 'ratio', 'Loads', 3, { min: 2.5, max: 4 }), q = num('Q', 'applied load (optional)', 'Q', 'force', 'Loads', null, { optional: true });
+  const findL = mode === 'skin' && val.solveFor === 'L';
+  const fs = num('FS', 'factor of safety (2.5 to 4 suggested)', 'FS', 'ratio', 'Loads', 3, { min: 2.5, max: 4 }),
+    q = findL ? num('Q', 'applied load', 'Q', 'force', 'Loads', 500) : num('Q', 'applied load (optional)', 'Q', 'force', 'Loads', null, { optional: true });
   if (mode === 'group') {
     const f = [num('n1', 'piles in one direction', 'n1', 'count', 'Group', 3, { min: 1 }), num('n2', 'piles in the other direction', 'n2', 'count', 'Group', 4, { min: 1 }),
       num('sp', 'spacing centre to centre', 'd', 'length_m', 'Group', 1.2), num('D', 'pile diameter or side', 'D', 'length_m', 'Group', 0.4), num('Qu', 'ultimate capacity of one pile', 'Qu', 'force', 'Group', 1692.3),
@@ -16,11 +18,14 @@ function fields(mode, method, val, ed) {
     return f.concat([fs, q]);
   }
   const f = [sel('shape', 'Pile shape', 'Pile', 'round', [{ value: 'round', label: 'Round (D = diameter)' }, { value: 'square', label: 'Square (D = side)' }]),
-    num('D', 'pile diameter or side', 'D', 'length_m', 'Pile', 0.4), num('L', 'embedded length', 'L', 'length_m', 'Pile', 15),
+    num('D', 'pile diameter or side', 'D', 'length_m', 'Pile', 0.4)].concat(
+    mode === 'skin' ? [sel('solveFor', 'Solve for', 'Pile', 'capacity', [{ value: 'capacity', label: 'Capacity of a given length' }, { value: 'L', label: 'Length needed to carry a load Q' }], { wide: true })] : [],
+    findL ? [] : [num('L', 'embedded length', 'L', 'length_m', 'Pile', 15)], [
+
     { key: 'layers', type: 'list', label: 'Soil layers from the surface (φ\' for sand, cu for clay; leave the other 0)', step: 'Soil', minRows: 1, maxRows: 12,
       columns: [{ key: 't', label: 'Thickness', quantity: 'length_m' }, { key: 'gamma', label: 'γ', quantity: 'unitweight' }, { key: 'phi', label: "φ'", quantity: 'angle_deg' }, { key: 'cu', label: 'cu', quantity: 'pressure' }],
       default: [{ t: 20, gamma: 17, phi: 35, cu: 0 }] },
-    num('wt', 'water table depth (optional)', '', 'length_m', 'Soil', null, { optional: true, hint: 'Below the water table the effective unit weight γ − γw is used.' })];
+    num('wt', 'water table depth (optional)', '', 'length_m', 'Soil', null, { optional: true, hint: 'Below the water table the effective unit weight γ − γw is used.' })]);
   if (mode === 'skin') f.push(num('K', 'earth pressure coefficient for skin friction', 'K', 'ratio', 'Soil', 1.3, { hint: ed.theory.pile.Kguide }), num('delta', 'pile-soil friction angle', "δ'", 'angle_deg', 'Soil', 28));
   return f.concat([fs, q]);
 }
@@ -56,5 +61,6 @@ export default {
   modes: [{ id: 'point', label: 'Point', icon: 'soil' }, { id: 'skin', label: 'Skin', icon: 'soil' }, { id: 'group', label: 'Group', icon: 'footplan' }],
   steps: (mode) => (mode === 'group' ? ['Setup', 'Group', 'Loads', 'Results'] : ['Setup', 'Pile', 'Soil', 'Loads', 'Results']),
   fields, presets, solve, draw,
-  setupNote: 'Static formulas from the foundation engineering textbook. The Skin mode also adds the point resistance to give Qu and Qall.'
+  setupNote: 'Static formulas from the foundation engineering textbook. The Skin mode also adds the point resistance to give Qu and Qall.',
+  stepHelp: (step, mode, method, val) => (step === 'Pile' && mode === 'skin' && val && val.solveFor === 'L' ? 'The length is increased in 0.5 m steps until Qall = (Qp + Qs) / FS carries Q. The soil layers must reach deep enough.' : '')
 };

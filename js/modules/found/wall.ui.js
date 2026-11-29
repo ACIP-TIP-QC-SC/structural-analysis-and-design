@@ -10,7 +10,8 @@ function fields(mode, method, val, ed) {
     num('t', 'wall thickness', 't', 'length_mm', 'Wall', 300), sel('wallType', 'Wall type', 'Wall', 'concrete', [{ value: 'concrete', label: 'Concrete wall' }, { value: 'masonry', label: 'Masonry wall' }]),
     num('qa', 'allowable soil pressure', 'qa', 'pressure', 'Soil', 190), { key: 'qaNet', type: 'check', label: 'qa is already the net allowable pressure', step: 'Soil', default: false }];
   if (!val.qaNet) f.push(num('Df', 'depth of the footing base below grade', 'Df', 'length_m', 'Soil', 1.2), num('gammaC', 'unit weight of concrete', 'γc', 'unitweight', 'Soil', D.gammaC), num('gammaS', 'unit weight of soil', 'γs', 'unitweight', 'Soil', D.gammaS));
-  f.push(...footingDepthFields(val, ed, 'Footing', 350, 267), bar('db', 'main bar size', 'Footing', 16, { sizes: [10, 12, 16, 20, 25] }), bar('dbl', 'longitudinal bar size', 'Footing', 12, { sizes: [10, 12, 16] }),
+  if (val.task === 'analyze') f.push(num('B', 'footing width', 'B', 'length_m', 'Footing', 1.8));
+  f.push(...footingDepthFields(val, ed, 'Footing', 350, 267, val.task !== 'analyze'), bar('db', 'main bar size', 'Footing', 16, { sizes: [10, 12, 16, 20, 25] }), bar('dbl', 'longitudinal bar size', 'Footing', 12, { sizes: [10, 12, 16] }),
     fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
   return f;
 }
@@ -36,8 +37,9 @@ function draw(result, o) {
 export default {
   id: 'found/wall', group: 'found', title: 'Wall footings',
   methods: [],
-  modes: [{ id: 'design', label: 'Design', icon: 'footing' }],
+  modes: [{ id: 'design', label: 'Wall footing', icon: 'footing' }],
+  tasks: () => [{ id: 'design', label: 'Design' }, { id: 'analyze', label: 'Analyze' }],
   steps: ['Setup', 'Wall', 'Soil', 'Footing', 'Materials', 'Results'],
   fields, presets, solve, draw,
-  stepHelp: (step) => (step === 'Wall' ? 'Loads are per metre of wall. For a masonry wall the moment is taken halfway between the middle and the edge of the wall.' : '')
+  stepHelp: (step, mode, method, val) => (step === 'Footing' ? (val.task === 'analyze' ? 'Analyze checks the width B and thickness you give.' : 'Design sizes B from the net allowable pressure. Choose "Find h from shear" to get the least thickness as well.') : step === 'Wall' ? 'Loads are per metre of wall. For a masonry wall the moment is taken halfway between the middle and the edge of the wall.' : '')
 };

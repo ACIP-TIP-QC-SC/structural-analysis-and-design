@@ -2,6 +2,7 @@
 // Units: mm, mm², MPa, kN.
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { available } from './common.js';
+import { designSize } from './shapeSearch.js';
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force';
 
@@ -13,8 +14,43 @@ export function bearingPp(p, ed) {
   return { A1, A2, full, Pp, root: Math.sqrt(A2 / A1) };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design: Anchors, the fewest rods; Plate thickness, the plate size N × B from bearing and then its thickness.
+function main(input, ctx) {
+  if (input.task !== 'design' || input.mode === 'bearing') return run(input, ctx);
+  const BP = ctx.edition.steel.basePlate;
+  if (input.mode === 'anchors') return designSize({ input, ctx, run, key: 'nRods', values: Array.from({ length: 24 }, (_, i) => i + 1), name: 'number of rods', clause: 'bp.anchor',
+    criteria: 'the uplift and shear', show: (x) => x + ' rods M' + input.rod, hint: 'Use a larger rod or a stronger grade.' });
+  return designPlate(input, ctx, BP);
+}
+function designPlate(input, ctx, BP) {
+  const ed = ctx.edition, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD', K = BP.bearing, D = BP.design;
+  if (!positive(input, ['dsec', 'bf', 'Fy', 'fc', 'P'])) return { vals: { error: 'inputs' }, result: fail(["Give the column d and bf, the plate Fy, f'c and the load."]) };
+  const typed = input.supportFrom === 'typed';
+  if (typed && !positive(input, ['Bs', 'Ns'])) return { vals: { error: 'support' }, result: fail(['Give the pedestal size.']) };
+  const { dsec: d, bf, P, fc } = input, f = asd ? 1 / K.omega : K.phi, up = (x) => Math.ceil(x / D.round - 1e-9) * D.round;
+  const A1full = P * 1e3 / (f * K.k * fc), A1min = typed ? P * 1e3 / (f * K.cap * fc) : A1full;
+  const delta = (BP.cantilever.m * d - BP.cantilever.n * bf) / 2;
+  let N = up(Math.max(Math.sqrt(A1min) + delta, d + 2 * D.edge)), B = up(Math.max(A1min / N, bf + 2 * D.edge)), k = 0, r = null;
+  for (; k < 400; k++) {
+    if (typed && (B > input.Bs || N > input.Ns)) break;
+    r = run(Object.assign({}, input, { task: 'analyze', B, N, tProv: null }), ctx);
+    if (r.result.ok && r.result.checks.every((c) => c.status !== 'NG')) break;
+    if (B <= N) B += D.round; else N += D.round;
+    r = null;
+  }
+  if (!r) return { vals: { error: 'pedestal' }, result: fail(['No plate that fits on the pedestal carries this load in bearing. Use a larger pedestal or a higher f\'c.']) };
+  const t = r.vals.tUse || up(r.vals.t);
+  const fin = run(Object.assign({}, input, { task: 'analyze', B, N, tProv: t }), ctx), out = fin.result;
+  out.steps.unshift({ title: 'Plate size', formula: S`A1,req = P / (${asd ? '1/Ωc' : 'φc'} · ${typed ? K.cap : K.k} f'c);  Δ = (${BP.cantilever.m} d − ${BP.cantilever.n} bf) / 2;  N ≈ √A1 + Δ ≥ d + ${u(2 * D.edge, L)};  B = A1 / N ≥ bf + ${u(2 * D.edge, L)};  rounded up to ${u(D.round, L)} and enlarged until bearing passes`,
+    substitution: S`A1,req = ${u(A1min, A)};  Δ = ${u(delta, L)}`, result: S`Use N × B = ${u(N, L)} × ${u(B, L)}, t = ${u(t, L)}`, note: typed ? 'With a pedestal the bearing strength may rise to ' + K.cap + " f'c A1 (√(A2/A1) ≤ 2)." : 'The support is the plate itself (A2 = A1).', clause: 'bp.bearing' });
+  out.results.unshift(res('Plate N × B × t', N + ' × ' + B + ' × ' + t + ' mm', 'text'));
+  out.diagram.designInput = { B, N, tProv: t };
+  Object.assign(fin.vals, { Bdes: B, Ndes: N, tDes: t, A1req: A1min });
+  return fin;
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, BP = ed.steel.basePlate, method = ctx.method === 'ASD' ? 'ASD' : 'LRFD', asd = method === 'ASD';

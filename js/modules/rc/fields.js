@@ -6,10 +6,11 @@ export const bar = (key, label, step, def, extra) => Object.assign({ key, label,
 export const sel = (key, label, step, def, options, extra) => Object.assign({ key, label, type: 'select', step, default: def, options }, extra);
 
 // Footing thickness and effective depth: from h and the cover, or a typed d (h then optional).
-export function footingDepthFields(val, ed, step, hDef, dDef) {
+export function footingDepthFields(val, ed, step, hDef, dDef, find) {
   const typed = val.dFrom === 'typed';
-  const f = [sel('dFrom', 'Effective depth', step, 'h', [{ value: 'h', label: 'From thickness h and cover' }, { value: 'typed', label: 'Typed d (as given in the problem)' }])];
-  if (typed) f.push(num('d', 'effective depth', 'd', 'length_mm', step, dDef), num('h', 'footing thickness (leave blank if not given)', 'h', 'length_mm', step, null, { optional: true }));
+  const f = [sel('dFrom', 'Effective depth', step, 'h', [{ value: 'h', label: 'From thickness h and cover' }, { value: 'typed', label: 'Typed d (as given in the problem)' }].concat(find ? [{ value: 'find', label: 'Find h from shear (design)' }] : []), { wide: !!find })];
+  if (find && val.dFrom === 'find') { /* h is an answer */ }
+  else if (typed) f.push(num('d', 'effective depth', 'd', 'length_mm', step, dDef), num('h', 'footing thickness (leave blank if not given)', 'h', 'length_mm', step, null, { optional: true }));
   else f.push(num('h', 'footing thickness', 'h', 'length_mm', step, hDef));
   f.push(num('cover', 'clear cover to the bottom bars', '', 'length_mm', step, ed.concrete.cover.ground));
   return f;

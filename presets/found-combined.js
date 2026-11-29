@@ -13,5 +13,6 @@ export default [
   { id: 'r2', name: 'Example: rectangular footing with B rounded from the loads, h 700', mode: 'rectangular', inputs: P({ B: null, h: 700 }) },
   { id: 't1', test: 'CF-2', name: 'Test: trapezoidal footing, L 5.7 m', mode: 'trapezoidal', inputs: P({}), expect: { area: 12.5, xbarEnd: 3.2, aPlusB: 4.386, widthA: 1.385, widthB: 3.0009 }, pass: true },
   { id: 't2', test: 'CF-2b', name: 'Test: L 10 m puts the resultant outside the middle third (stops on purpose)', mode: 'trapezoidal', inputs: P({ Lt: 10.0 }), ok: false, errorIncludes: 'middle third' },
-  { id: 's1', test: 'CF-3', name: 'Test: strap footing, columns 6 m apart', mode: 'strap', inputs: P({ s: 6.0 }), expect: { e: 0.8, R1: 1153.8, R2: 1346.2, A1: 5.7692, B1: 2.8846, A2: 6.7308, side: 2.5944 }, pass: null }
+  { id: 's1', test: 'CF-3', name: 'Test: strap footing, columns 6 m apart', mode: 'strap', inputs: P({ s: 6.0 }), expect: { e: 0.8, R1: 1153.8, R2: 1346.2, A1: 5.7692, B1: 2.8846, A2: 6.7308, side: 2.5944 }, pass: null },
+  { id: 'rd1', test: 'CF-D1', name: 'Test: CF-1 with Find h (least h = 800 mm, one-way shear 0.95)', mode: 'rectangular', inputs: P({ dFrom: 'find', h: null }), expect: { design: 800, d: 700, Vu1: 897.81, phiVc1: 944.53 }, pass: true }
 ];

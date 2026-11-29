@@ -246,6 +246,84 @@
     "clayCase": "NC"
    },
    "pass": null
+  },
+  {
+   "id": "ST-Q1",
+   "name": "Test: solve for the pressure, elastic settlement 25 mm (ST-1 scaled)",
+   "method": null,
+   "input": {
+    "mode": "elastic",
+    "B": 1,
+    "L": 2,
+    "q0": 150,
+    "H": 6,
+    "mu": 0.3,
+    "point": "center",
+    "If": 0.71,
+    "layers": [
+     {
+      "t": 2,
+      "Es": 10000
+     },
+     {
+      "t": 1,
+      "Es": 8000
+     },
+     {
+      "t": 2,
+      "Es": 12000
+     }
+    ],
+    "solveFor": "q0",
+    "allow": 25
+   },
+   "expect": {
+    "q0": 297.7,
+    "Se": 25
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-Q2",
+   "name": "Test: solve for the pressure, consolidation settlement 25 mm",
+   "method": null,
+   "input": {
+    "mode": "consolidation",
+    "B": 1,
+    "L": 2,
+    "Df": 1,
+    "q0": 150,
+    "stress": "boussinesq",
+    "gw": 2.5,
+    "layers": [
+     {
+      "t": 2.5,
+      "gamma": 16.5,
+      "gammaSat": 17.5
+     },
+     {
+      "t": 0.5,
+      "gamma": 16.5,
+      "gammaSat": 17.5
+     }
+    ],
+    "clay": {
+     "Hc": 2.5,
+     "gammaSat": 16,
+     "e0": 0.8,
+     "Cc": 0.32,
+     "Cs": 0.09,
+     "sigc": null
+    },
+    "solveFor": "q0",
+    "allow": 25
+   },
+   "expect": {
+    "q0": 77.669,
+    "dsAv": 7.3058,
+    "Sc": 25
+   },
+   "pass": true
   }
  ]
 }

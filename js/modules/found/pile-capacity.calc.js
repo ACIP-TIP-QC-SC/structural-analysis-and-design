@@ -1,6 +1,7 @@
 // Pile capacity by static formulas ("Theory"): point resistance, skin resistance and pile groups. Pure calculation.
 // Units: m, kN, kPa, kN/m³, degrees.
 import { S, v, u, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
+import { designSize } from '../../core/design.js';
 
 const LM = 'length_m', PR = 'pressure', F = 'force', UW = 'unitweight', DEG = 'angle_deg', AM = 'area_m2';
 const rad = (x) => x * Math.PI / 180;
@@ -30,8 +31,19 @@ export function profile(layers, wt, gw) {
   return { tops, bottom: z, at, sigma };
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Solve for L (skin mode): the least embedded length, in 0.5 m steps, whose Qall = (Qp + Qs) / FS carries Q.
+function main(input, ctx) {
+  if (input.mode !== 'skin' || input.solveFor !== 'L') return run(input, ctx);
+  if (!(input.Q > 0)) return { vals: { error: 'Q' }, result: fail(['Give the applied load Q to solve for the pile length.']) };
+  const st = ctx.edition.found.design.lStep, bottom = (input.layers || []).filter((l) => l && l.t > 0).reduce((t, l) => t + l.t, 0), values = [];
+  for (let k = 1; k * st <= bottom + 1e-9; k++) values.push(Math.round(k * st * 1e6) / 1e6);
+  if (!values.length) return { vals: { error: 'layers' }, result: fail(['Add the soil layers.']) };
+  return designSize({ input, ctx, run, key: 'L', values, name: 'embedded length L', clause: 'pile.allowable', criteria: 'the applied load Q against Qall = (Qp + Qs) / FS',
+    show: (x) => x.toFixed(1) + ' m', lastRows: 6, hint: 'Give deeper soil layers, or use a larger pile or more piles.' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, T = ed.theory.pile, vals = {}, out = blank(), rec = recorder();

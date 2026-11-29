@@ -5,6 +5,7 @@ import { materialWarnings } from '../rc/common.js';
 import { requiredSteelRect } from '../rc/beam-flexure.calc.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
 import { ldHook } from '../rc/devLength.js';
+import { designSize } from '../../core/design.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', LL = 'lineload', MPM = 'moment_per_m', APM = 'area_per_m', UW = 'unitweight', DEG = 'angle_deg', ST = 'stress';
 const rad = (x) => x * Math.PI / 180;
@@ -21,8 +22,33 @@ export function coulombKa(phi, delta, beta) {
 }
 export const rankineKp = (phi) => Math.pow(Math.tan(rad(45 + phi / 2)), 2);
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design (stability mode): proportion the wall from its total height H by the usual trial proportions, then
+// lengthen the heel until overturning, sliding, bearing and the middle third all pass.
+function main(input, ctx) {
+  if (input.mode === 'design' || input.task !== 'design') return run(input, ctx);
+  const ed = ctx.edition, R = ed.found.design.retaining, H = input.Hw;
+  if (!(H > 0)) return { vals: { error: 'H' }, result: fail(['Give the total height of the wall H.']) };
+  const rnd = (x, st) => Math.ceil(x / st - 1e-9) * st, fix = (x) => Math.round(x * 1e6) / 1e6;
+  const hb = fix(rnd(R.base * H, R.round)), tBot = Math.max(rnd(R.stemBot * H * 1000, 50), R.stemTop), tTop = R.stemTop, toe = fix(rnd(R.toe * H, R.round)), hs = fix(H - hb);
+  if (!(hs > 0)) return { vals: { error: 'H' }, result: fail(['The wall is too low to proportion.']) };
+  const B0 = fix(rnd(R.B0 * H, R.round)), heel0 = Math.max(fix(B0 - toe - tBot / 1000), R.round), values = [];
+  for (let k = 0; heel0 + k * R.round <= 1.5 * H + 1e-9; k++) values.push(fix(heel0 + k * R.round));
+  const dims = { hs, hb, tTop, tBot, toe };
+  const out = designSize({ input: Object.assign({}, input, dims), ctx, run, key: 'heel', values, name: 'heel length', clause: 'rw.stability',
+    criteria: 'overturning, sliding, bearing and the middle third', show: (x) => x.toFixed(2) + ' m', hint: 'Add a shear key or passive soil in front, or use a higher allowable pressure.' });
+  if (!out.result.ok) return out;
+  const r = out.result, heel = out.vals.design;
+  r.steps.unshift({ title: 'Trial proportions', formula: S`base thickness ≈ ${R.base} H;  stem ${u(R.stemTop, L)} at the top, ≈ ${R.stemBot} H at the bottom;  toe ≈ ${R.toe} H;  B from ${R.B0} H, rounded up to ${u(R.round, LM)}`,
+    substitution: S`H = ${u(H, LM)}`, result: S`hs = ${u(hs, LM)}, base ${u(hb, LM)}, stem ${u(tTop, L)} to ${u(tBot, L)}, toe ${u(toe, LM)}, heel from ${u(heel0, LM)}`,
+    note: 'Usual first proportions for cantilever walls. Check the stem and base in the Stem and base mode with these dimensions.', clause: 'rw.stability' });
+  r.diagram.designInput = Object.assign({}, dims, { heel });
+  r.results.splice(1, 0, res('Base width B', fix(toe + tBot / 1000 + heel), LM), res('Base thickness', hb, LM), res('Stem bottom', tBot, L), res('Toe', toe, LM));
+  Object.assign(out.vals, dims, { heel });
+  return out;
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, K = ed.found.retaining, C = ed.concrete, gc = input.gammaC > 0 ? input.gammaC : ed.found.defaults.gammaC;

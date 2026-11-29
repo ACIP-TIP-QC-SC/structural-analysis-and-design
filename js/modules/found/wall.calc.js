@@ -3,14 +3,19 @@
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { barArea, materialWarnings, roundUp, roundDown } from '../rc/common.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
-import { netAllowable, footingSteel, footingDepth, depthStep } from './common.js';
+import { netAllowable, footingSteel, footingDepth, depthStep, findThickness } from './common.js';
 import { factoredGravity } from './isolated.calc.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', LL = 'lineload', MPM = 'moment_per_m', APM = 'area_per_m', ST = 'stress';
 const STRIP = 1000;
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+// Design (default): B from qe, with "Find h" the least thickness that passes. Analyze: B and h given.
+function main(input, ctx) {
+  if (input.task !== 'analyze' && input.dFrom === 'find') return findThickness(input, ctx, run, input.db / 2, 'the soil pressure, one-way shear and flexure');
+  return run(input, ctx);
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, C = ed.concrete, FD = ed.found, phiV = C.phi.shear, G = ed.loads.gravity;
@@ -30,8 +35,11 @@ function run(input, ctx) {
   else rec.add('Net allowable soil pressure', S`qe = qa − γc · h − γs (Df − h)`, S`qe = ${v(input.qa, PR)} − ${v(input.gammaC, 'unitweight')} · ${v(h / 1000, LM)} − ${v(input.gammaS, 'unitweight')} (${v(input.Df, LM)} − ${v(h / 1000, LM)})`, S`qe = ${u(qe, PR)}`, 'found.baseArea');
   vals.qe = qe;
   if (!(qe > 0)) return stop('The weight of the footing and soil uses up the whole allowable pressure. Check qa, Df and h.');
-  const Bc = w / qe, B = roundUp(Bc, FD.roundUp);
-  rec.add('Footing width', S`B = (wD + wL) / qe, rounded up to ${u(FD.roundUp, LM)}`, S`B = (${v(wD, LL)} + ${v(wL, LL)}) / ${v(qe, PR)} = ${u(Bc, LM)}`, S`Use B = ${u(B, LM)}`, 'found.baseArea');
+  const analyze = input.task === 'analyze';
+  if (analyze && !(input.B > 0)) return stop('Give the footing width B.');
+  const Bc = w / qe, B = analyze ? input.B : roundUp(Bc, FD.roundUp);
+  if (analyze) rec.add('Footing width (given)', S`required B = (wD + wL) / qe`, S`(${v(wD, LL)} + ${v(wL, LL)}) / ${v(qe, PR)} = ${u(Bc, LM)}`, S`B = ${u(B, LM)}`, 'found.baseArea');
+  else rec.add('Footing width', S`B = (wD + wL) / qe, rounded up to ${u(FD.roundUp, LM)}`, S`B = (${v(wD, LL)} + ${v(wL, LL)}) / ${v(qe, PR)} = ${u(Bc, LM)}`, S`Use B = ${u(B, LM)}`, 'found.baseArea');
   if (B * 1000 <= t) return stop('The footing must be wider than the wall.');
   const fg = factoredGravity(wD, wL, ed), wu = fg.value, qu = wu / B;
   rec.add('Factored load and pressure', S`wu = greater of ${G.D1} wD and ${G.D} wD + ${G.L} wL;  qu = wu / B`, S`wu = greater of ${v(fg.a, LL)} and ${v(fg.b, LL)} = ${u(wu, LL)}`, S`qu = ${v(wu, LL)} / ${v(B, LM)} = ${u(qu, PR)}`, 'loads.strength');

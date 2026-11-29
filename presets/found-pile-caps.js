@@ -11,5 +11,7 @@ export default [
   { id: 'f1h', test: 'PC-1h', name: 'Test: PC-1f with h blank (h = 550 + 75 + 25 = 650)', mode: 'flexure', inputs: P({ h: null }), expect: { hAssumed: 650, Mu: 630.0, As: 3107.8, AsMin: 2340 }, pass: true },
   { id: 's2', test: 'PC-2', name: 'Test: the same cap with d 450 (fails on purpose)', mode: 'shear', inputs: P({ d: 450 }),
     expect: { oneFrac: 0.25, Vu1: 450, phiVc1: 607.2, twoFrac: 0.8125, Vu2: 2600, phiVc2: 2239.5 }, status: { 'Two-way shear at the column': 'NG' }, pass: false },
+  { id: 'sd1', test: 'PC-D1', name: 'Test: design, least d for shear on the 4-pile cap (d 450 fails, 550 passes)', mode: 'shear', inputs: P({ task: 'design', h: null, d: null }),
+    expect: { design: 500, hAssumed: 600, Vu2: 2400, phiVc2: 2619.3, Vu1: 225, phiVc1: 674.67 }, pass: true },
   { id: 'r2', name: 'Example: 3 × 3 piles at 1.0 m under 4500 kN', mode: 'reactions', inputs: P({ n1: 3, n2: 3, sx: 1.0, sy: 1.0, dp: 350, B: 2.8, Lc: 2.8, P: 3200, My: 0, Qa: 400, Pu: 4500, Muy: 0 }) }
 ];

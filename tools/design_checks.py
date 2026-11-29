@@ -126,3 +126,79 @@ def phiMn(n):
     phi = 0.9 if et >= 0.005 else 0.65 + 0.25 * (et - 0.002) / 0.003
     return phi * Aps * fps * (650 - a / 2) / 1e6
 print('PS-D2    strands', next(n for n in range(1, 80) if phiMn(n) >= 900), 'phiMn %.2f' % phiMn(11))
+
+# ---- base plates, Design (510.8, phi_c 0.65 as printed; cantilever method)
+def plate(P, d, bf, fc, Fy, ped=None):
+    A1 = P * 1e3 / (0.65 * (1.7 if ped else 0.85) * fc); D = (0.95 * d - 0.8 * bf) / 2
+    up = lambda x: math.ceil(x / 10 - 1e-9) * 10
+    N = up(max(math.sqrt(A1) + D, d + 50)); B = up(max(A1 / N, bf + 50))
+    while True:
+        Pp = 0.85 * fc * B * N * (min(math.sqrt(ped * ped / (B * N)), 2) if ped else 1)
+        if 0.65 * Pp >= P * 1e3: break
+        if B <= N: B += 10
+        else: N += 10
+    X = min(4 * d * bf / (d + bf) ** 2 * P * 1e3 / (0.65 * Pp), 1); lam = min(2 * math.sqrt(X) / (1 + math.sqrt(1 - X)), 1)
+    l = max((N - 0.95 * d) / 2, (B - 0.8 * bf) / 2, lam * math.sqrt(d * bf) / 4)
+    return N, B, l * math.sqrt(2 * P * 1e3 / (0.9 * Fy * B * N))
+print('BP-D1    N, B, t = %d, %d, %.3f' % plate(1500, 254, 254, 21, 248))
+print('BP-D2    N, B, t = %d, %d, %.3f' % plate(1500, 254, 254, 21, 248, 600))
+
+# ---- footings, Design with "Find h" (413.3.1.1, 413.2.7.2, Table 422.6.5.2; Table 420.6.1.3.1 cover 75 mm)
+def iso(h, PD=800, PL=600, c=400, qa=200, Df=1.5, fc=21, db=20):
+    d = h - 75 - db; qe = qa - 24 * h / 1e3 - 18 * (Df - h / 1e3)
+    B = math.ceil(math.sqrt((PD + PL) / qe) / 0.1 - 1e-9) * 0.1; Pu = max(1.4 * PD, 1.2 * PD + 1.6 * PL); qu = Pu / B ** 2
+    V1 = qu * B * ((B - c / 1e3) / 2 - d / 1e3); pV1 = 0.75 * 0.17 * math.sqrt(fc) * B * 1e3 * d / 1e3
+    bo = 4 * (c + d); V2 = qu * (B ** 2 - ((c + d) / 1e3) ** 2)
+    vc = min(0.33, 0.17 * 3, 0.083 * (2 + 40 * d / bo)) * math.sqrt(fc); pV2 = 0.75 * vc * bo * d / 1e3
+    return d >= 150 and V1 <= pV1 and V2 <= pV2 * 1.0001
+print('FD-ID1   isolated, least h =', next(h for h in range(250, 3000, 25) if iso(h)), 'mm')
+def wall(h, wD=180, wL=120, t=300, qa=190, Df=1.2, fc=21, db=16):
+    d = h - 75 - db / 2; qe = qa - 24 * h / 1e3 - 18 * (Df - h / 1e3)
+    B = math.ceil((wD + wL) / qe / 0.1 - 1e-9) * 0.1; qu = max(1.4 * wD, 1.2 * wD + 1.6 * wL) / B
+    return d >= 150 and qu * ((B - t / 1e3) / 2 - d / 1e3) <= 0.75 * 0.17 * math.sqrt(fc) * d
+print('FD-WD1   wall, least h =', next(h for h in range(225, 3000, 25) if wall(h)), 'mm')
+
+# ---- mat, Design: least h for two-way shear at every column (rigid mat, factored 1.4D, interior column 8)
+def mat_ok(h, c=500, fc=28, cover=75, db=25):
+    d = h - cover - db; xs, ys = [-4.5, 0, 4.5], [7.5, 2.5, -2.5, -7.5]; Q = [[400, 500, 450], [1500, 1500, 1200], [1500, 1500, 1200], [400, 500, 350]]
+    cols = [(x, y, 1.4 * Q[i][j]) for i, y in enumerate(ys) for j, x in enumerate(xs)]; B, L = 10, 16
+    S = sum(p for *_, p in cols); Mx = sum(p * y for _, y, p in cols); My = sum(p * x for x, _, p in cols)
+    q = lambda x, y: S / (B * L) + My * x / (L * B ** 3 / 12) + Mx * y / (B * L ** 3 / 12)
+    for x, y, P in cols:   # every column of this preset has a full perimeter at these depths except the corner/edge rows, checked the same way
+        a = (c + d) / 1e3; x0, x1, y0, y1 = max(x - a / 2, -B / 2), min(x + a / 2, B / 2), max(y - a / 2, -L / 2), min(y + a / 2, L / 2)
+        cut = [x - a / 2 < -B / 2, x + a / 2 > B / 2, y - a / 2 < -L / 2, y + a / 2 > L / 2]; free = 4 - sum(cut)
+        bo = ((0 if cut[0] else y1 - y0) + (0 if cut[1] else y1 - y0) + (0 if cut[2] else x1 - x0) + (0 if cut[3] else x1 - x0)) * 1e3
+        al = 40 if free == 4 else 30 if free == 3 else 20
+        vc = min(0.33, 0.17 * 3, 0.083 * (2 + al * d / bo)) * math.sqrt(fc)
+        if P - q(x, y) * (x1 - x0) * (y1 - y0) > 0.75 * vc * bo * d / 1e3: return False
+    return True
+print('MAT-D1   least h =', next(h for h in range(300, 3000, 25) if mat_ok(h)), 'mm')
+
+# ---- pile cap, Design: least d (4 piles at 1.2 m, 0.4 m round, 2 x 2 m cap, 500 mm column, Pu 3200, f'c 28)
+def cap_ok(d, fc=28, Pu=3200, Muy=240):
+    R = [Pu / 4 + s * Muy * 0.6 / (4 * 0.36) for s in (1, 1, -1, -1)]
+    frac = lambda edge: min(max((0.6 + 0.2 - edge) / 0.4, 0), 1)     # share of a 0.4 m pile beyond a section at 'edge'
+    V1 = 2 * max(R) * frac(0.25 + d / 1e3); pV1 = 0.75 * 0.17 * math.sqrt(fc) * 2000 * d / 1e3
+    V2 = sum(R) * frac(0.25 + d / 2e3); bo = 4 * (500 + d); pV2 = 0.75 * min(0.33, 0.51, 0.083 * (2 + 40 * d / bo)) * math.sqrt(fc) * bo * d / 1e3
+    return d >= 300 and V1 <= pV1 and V2 <= pV2
+print('PC-D1    least d =', next(d for d in range(300, 3000, 25) if cap_ok(d)), 'mm')
+
+# ---- retaining wall, Design: H 5 m, proportions 0.1H base/toe/stem bottom, stem top 300; heel for FS 2 / 1.5, qa 200, middle third
+def wall_ok(heel, H=5.0, g=18, phi=30, mu=0.55, gc=24, qa=200):
+    hb, toe, tt, tb = 0.5, 0.5, 0.3, 0.5; hs = H - hb; B = toe + tb + heel; Ka = math.tan(math.radians(45 - phi / 2)) ** 2
+    Pa = 0.5 * g * H * H * Ka; Mo = Pa * H / 3
+    W = [(tt * hs * gc, toe + tb - tt / 2), ((tb - tt) * hs / 2 * gc, toe + 2 * (tb - tt) / 3), (B * hb * gc, B / 2), (heel * hs * g, toe + tb + heel / 2)]
+    V = sum(w for w, _ in W); Mr = sum(w * x for w, x in W); xb = (Mr - Mo) / V; e = B / 2 - xb
+    qmax = V / B * (1 + 6 * e / B)
+    return Mr / Mo >= 2 and mu * V / Pa >= 1.5 and e <= B / 6 and qmax <= qa
+print('RW-P1    heel =', next(k * 0.05 for k in range(1, 200) if wall_ok(k * 0.05)), 'm')
+
+# ---- bearing, solve for B (Terzaghi square on sand, phi 30: Nq 22.46, Ng 19.13; Df 1, FS 3, Q 400)
+print('FD-BS1   B =', next(k * 0.05 for k in range(1, 400) if 400 / (k * 0.05) ** 2 <= (18 * 22.46 + 0.4 * 18 * k * 0.05 * 19.13) / 3), 'm')
+
+# ---- pile, solve for L (0.4 m round in sand: Qp 629.13, fmax 70.505 below 15D; FS 3, Q 500)
+qs = lambda L: math.pi * 0.4 * (0.5 * 70.505 * min(L, 6) + 70.505 * max(L - 6, 0))
+print('PL-L1    L =', next(k * 0.5 for k in range(1, 41) if (629.13 + qs(k * 0.5)) / 3 >= 500), 'm')
+
+# ---- settlement, solve for q0 (elastic is linear in q0; ST-1 gives 12.597 mm at 150 kPa)
+print('ST-Q1    q0 = %.2f kPa' % (150 * 25 / 12.596587508565703))

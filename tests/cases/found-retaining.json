@@ -159,6 +159,51 @@
     "Kp": 3
    },
    "pass": true
+  },
+  {
+   "id": "RW-P1",
+   "name": "Test: design, proportion a 5 m wall (sliding governs the heel)",
+   "method": null,
+   "input": {
+    "mode": "stability",
+    "hs": 4.5,
+    "tTop": 400,
+    "tBot": 400,
+    "hb": 0.5,
+    "toe": 0.8,
+    "heel": 1.8,
+    "gamma": 18,
+    "phi": 30,
+    "beta": 0,
+    "q": 0,
+    "method": "rankine",
+    "delta": 20,
+    "mu": 0.55,
+    "adhesion": 0,
+    "Dp": 0,
+    "qa": 200,
+    "gammaC": 24,
+    "fc": 28,
+    "fy": 420,
+    "dStem": 330,
+    "dbBase": 16,
+    "dbStem": 20,
+    "AsProv": null,
+    "task": "design",
+    "Hw": 5
+   },
+   "expect": {
+    "hb": 0.5,
+    "tBot": 500,
+    "toe": 0.5,
+    "design": 1.65,
+    "B": 2.65,
+    "V": 208.65,
+    "Mr": 320.43,
+    "FSot": 2.5634,
+    "FSsl": 1.5301
+   },
+   "pass": true
   }
  ]
 }

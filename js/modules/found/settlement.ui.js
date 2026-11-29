@@ -22,10 +22,14 @@ function solve(input, ctx) {
   return solveCalc(Object.assign({}, input, { clay }), ctx);
 }
 
-function fields(mode) {
-  const allow = num('allow', "allowable settlement (owner's or designer's limit, optional)", 'Sa', 'length_mm', 'Footing', null, { optional: true });
+function fields(mode, method, val) {
+  const findQ = val && val.solveFor === 'q0';
+  const allow = findQ ? num('allow', "allowable settlement (owner's or designer's limit)", 'Sa', 'length_mm', 'Footing', 25)
+    : num('allow', "allowable settlement (owner's or designer's limit, optional)", 'Sa', 'length_mm', 'Footing', null, { optional: true });
+  const solveFor = sel('solveFor', 'Solve for', 'Footing', 'S', [{ value: 'S', label: 'Settlement under a given pressure' }, { value: 'q0', label: 'Pressure that gives the allowable settlement' }], { wide: true });
+  const q0 = findQ ? [] : [num('q0', 'net pressure on the soil', 'q0', 'pressure', 'Footing', 150)];
   if (mode === 'elastic') {
-    return [num('B', 'footing width', 'B', 'length_m', 'Footing', 1), num('L', 'footing length', 'L', 'length_m', 'Footing', 2), num('q0', 'net pressure on the soil', 'q0', 'pressure', 'Footing', 150),
+    return [solveFor, num('B', 'footing width', 'B', 'length_m', 'Footing', 1), num('L', 'footing length', 'L', 'length_m', 'Footing', 2), ...q0,
       sel('point', 'Settlement at', 'Footing', 'center', [{ value: 'center', label: 'Centre (flexible)' }, { value: 'corner', label: 'Corner (flexible)' }]),
       num('If', "depth factor (Fox's chart, Das Ch. 9; 1.0 ignores embedment)", 'If', 'ratio', 'Footing', 1, { min: 0.5, max: 1 }),
       { key: 'rigid', type: 'check', label: 'Also show the rigid footing estimate (0.93 × centre)', step: 'Footing', default: false }, allow,
@@ -33,8 +37,8 @@ function fields(mode) {
       { key: 'layers', type: 'list', label: 'Soil layers from the base down', step: 'Soil', minRows: 1, maxRows: 20, default: [{ t: 2, Es: 10000 }, { t: 1, Es: 8000 }, { t: 2, Es: 12000 }],
         columns: [{ key: 't', label: 't', quantity: 'length_m' }, { key: 'Es', label: 'Es', quantity: 'pressure' }] }];
   }
-  return [num('B', 'footing width', 'B', 'length_m', 'Footing', 1), num('L', 'footing length', 'L', 'length_m', 'Footing', 2), num('Df', 'depth of the base below the ground', 'Df', 'length_m', 'Footing', 1),
-    num('q0', 'net pressure on the soil', 'q0', 'pressure', 'Footing', 150),
+  return [solveFor, num('B', 'footing width', 'B', 'length_m', 'Footing', 1), num('L', 'footing length', 'L', 'length_m', 'Footing', 2), num('Df', 'depth of the base below the ground', 'Df', 'length_m', 'Footing', 1),
+    ...q0,
     sel('stress', 'Stress increase by', 'Footing', 'boussinesq', [{ value: 'boussinesq', label: 'Boussinesq (below the centre)' }, { value: '2to1', label: '2:1 method' }]), allow,
     num('gw', 'depth of the water table below the ground', 'zw', 'length_m', 'Soil', 2.5, { min: 0 }),
     { key: 'layers', type: 'list', label: 'Soil above the clay, from the ground surface down', step: 'Soil', minRows: 1, maxRows: 20, default: [{ t: 2.5, gamma: 16.5, gammaSat: 17.5 }, { t: 0.5, gamma: 16.5, gammaSat: 17.5 }],
@@ -102,6 +106,7 @@ export default {
   steps: (mode) => (mode === 'elastic' ? ['Setup', 'Footing', 'Soil', 'Results'] : ['Setup', 'Footing', 'Soil', 'Clay', 'Results']),
   fields, presets, solve, draw,
   setupNote: 'Settlement by soil mechanics theory (Das, Principles of Foundation Engineering): elastic settlement of a flexible footing on layered soil (Steinbrenner), and primary consolidation of a clay layer with the stress increase by Boussinesq or the 2:1 method. The code gives no settlement limit; an allowable value may be typed.',
-  stepHelp: (step, mode) => (step === 'Soil' && mode === 'elastic' ? 'Es is averaged over min(5B, H) below the base. The last layer is extended or cut at that depth.'
+  stepHelp: (step, mode, method, val) => (step === 'Footing' && val && val.solveFor === 'q0' ? 'The net pressure is found whose settlement equals the allowable settlement Sa. Multiply it by the footing area for the load the footing may carry.'
+    : step === 'Soil' && mode === 'elastic' ? 'Es is averaged over min(5B, H) below the base. The last layer is extended or cut at that depth.'
     : step === 'Soil' ? 'List the soil above the clay from the ground surface. γ applies above the water table and γsat below it.' : step === 'Footing' ? 'q0 is the net pressure on the soil at the base of the footing.' : '')
 };

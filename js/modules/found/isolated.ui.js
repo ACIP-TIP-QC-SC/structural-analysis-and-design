@@ -17,7 +17,7 @@ function fields(mode, method, val, ed) {
     f.push(sel('plan', 'Plan shape', 'Footing', 'square', [{ value: 'square', label: 'Square' }, { value: 'rect', label: 'Rectangular (length L given)' }]));
     if (val.plan === 'rect') f.push(num('L', 'footing length', 'L', 'length_m', 'Footing', 3.4));
   }
-  f.push(...footingDepthFields(val, ed, 'Footing', 550, 455), bar('db', 'bar size', 'Footing', 20, { sizes: [12, 16, 20, 25, 28, 32] }), fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
+  f.push(...footingDepthFields(val, ed, 'Footing', 550, 455, mode === 'design'), bar('db', 'bar size', 'Footing', 20, { sizes: [12, 16, 20, 25, 28, 32] }), fcField(ed, 'Materials', { default: 21 }), fyField(ed, 'Materials'));
   return f;
 }
 
@@ -59,7 +59,7 @@ export default {
   drawOptions: [{ key: 'sections', label: 'Critical sections' }, { key: 'bars', label: 'Bar layout' }],
   stepHelp(step, mode) {
     if (step === 'Column') return 'Service loads size the footing; factored loads design it. The loads can also arrive from Load transfer or Load combinations. The moment acts about the axis parallel to B, so the pressure varies along L.';
-    if (step === 'Footing' && mode === 'design') return 'The plan size is found from the service loads. Choose a thickness and check the shear results; increase it if a shear check fails.';
+    if (step === 'Footing' && mode === 'design') return 'The plan size is found from the service loads. Give a thickness, or choose "Find h from shear" to get the least thickness that passes every check (25 mm steps).';
     return '';
   },
   setupNote: 'Concentrically loaded square or rectangular footing under a rectangular column. In the plan, the dashed line is the two-way shear section at d/2 and the orange lines are the one-way shear sections at d.'

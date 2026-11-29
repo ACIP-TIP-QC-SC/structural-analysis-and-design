@@ -1,6 +1,7 @@
 // Helpers shared by the footing calc files. Pure.
 import { sqrtFc } from '../rc/shear-torsion.calc.js';
 import { rhoFromRn, fillDepth } from '../rc/common.js';
+import { designSize } from '../../core/design.js';
 import { S, v, u } from '../../core/steps.js';
 
 // Net allowable soil pressure, kPa. h in mm, Df in m.
@@ -42,4 +43,14 @@ export function depthStep(dep, barTerm, note, rec) {
   if (dep.typed) rec.add('Effective depth', S`d (given)`, null, S`d = ${u(dep.d, 'length_mm')}`, C);
   else rec.add('Effective depth', S`d = h − cover − ${barTerm[0]}${note ? '  (' + note + ')' : ''}`, S`d = ${v(dep.h, 'length_mm')} − ${v(dep.cover, 'length_mm')} − ${v(barTerm[1], 'length_mm')}`, S`d = ${u(dep.d, 'length_mm')}`, C,
     'Cover of ' + dep.cover + ' mm for concrete cast against and permanently in contact with ground.');
+}
+
+// Design: the least footing thickness h (in steps of ed.found.design.hStep) for which every check passes,
+// starting from the minimum effective depth of 413.3.1.2 plus cover and bars. run(input, ctx) is the module's analysis.
+export function findThickness(input, ctx, run, barMm, criteria) {
+  const ed = ctx.edition, C = ed.concrete, st = ed.found.design.hStep, cover = input.cover > 0 ? input.cover : C.cover.ground;
+  const h0 = Math.ceil((C.footing.dMin + cover + barMm) / st - 1e-9) * st, values = [];
+  for (let h = h0; h <= ed.found.design.hMax; h += st) values.push(h);
+  return designSize({ input: Object.assign({}, input, { dFrom: 'h' }), ctx, run, key: 'h', values, name: 'footing thickness h', clause: 'found.minEffDepth',
+    criteria: criteria || 'one-way and two-way shear and flexure', show: (x) => x + ' mm', hint: 'Use a larger plan size or a stronger concrete.' });
 }

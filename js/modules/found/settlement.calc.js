@@ -23,8 +23,28 @@ export function cornerFactor(B, Lr, z) {
   return (t1 + t2) / (4 * Math.PI);
 }
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Solve for q0: the net pressure whose settlement equals the allowable settlement. Settlement rises steadily
+// with q0, so the pressure is bracketed by doubling and then found by bisection (kept on the safe side).
+function main(input, ctx) {
+  if (input.solveFor !== 'q0') return run(input, ctx);
+  if (!(input.allow > 0)) return { vals: { error: 'allow' }, result: fail(['Give the allowable settlement to solve for the pressure.']) };
+  const cons = input.mode === 'consolidation';
+  const settle = (q) => { const r = run(Object.assign({}, input, { q0: q }), ctx); return r.result.ok ? (cons ? r.vals.Sc : input.rigid ? r.vals.SeRigid : r.vals.Se) : NaN; };
+  let lo = 0, hi = 100, n = 0;
+  if (!isFinite(settle(hi))) return run(Object.assign({}, input, { q0: hi }), ctx);
+  while (settle(hi) < input.allow && hi < 1e6) { lo = hi; hi *= 2; }
+  if (!(settle(hi) >= input.allow)) return { vals: { error: 'none' }, result: fail(['The settlement stays below the allowable value for any pressure.']) };
+  for (; n < 60 && hi - lo > 1e-9 * hi; n++) { const m = (lo + hi) / 2; if (settle(m) <= input.allow) lo = m; else hi = m; }
+  const q0 = lo, fin = run(Object.assign({}, input, { q0 }), ctx), S0 = cons ? fin.vals.Sc : input.rigid ? fin.vals.SeRigid : fin.vals.Se;
+  fin.result.steps.unshift({ title: 'Solve for the pressure q0', formula: S`Find q0 with ${cons ? 'Sc' : 'Se'}(q0) = Sa, by bisection (settlement rises with q0)`,
+    substitution: S`Sa = ${u(input.allow, L)}`, result: S`q0 = ${u(q0, P)}  (${cons ? 'Sc' : 'Se'} = ${u(S0, L)})`, note: 'The steps below are the settlement at this pressure.', clause: cons ? 'theory.settleConsol' : 'theory.settleElastic' });
+  fin.result.results.unshift(res('Pressure for Sa', q0, P));
+  Object.assign(fin.vals, { q0 });
+  return fin;
+}
 
 function run(input, ctx) { return input.mode === 'consolidation' ? consolidation(input, ctx.edition) : elastic(input, ctx.edition); }
 

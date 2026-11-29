@@ -225,6 +225,69 @@
     "qall": 205.87
    },
    "pass": null
+  },
+  {
+   "id": "FD-BS1",
+   "name": "Test: solve for B, square footing on sand carrying 400 kN (Terzaghi)",
+   "method": null,
+   "input": {
+    "mode": "terzaghi",
+    "shape": "square",
+    "B": 1.5,
+    "Lf": 3,
+    "Df": 1,
+    "c": 0,
+    "phi": 30,
+    "gamma": 18,
+    "gammaSat": 20,
+    "water": "none",
+    "Dw": 1.5,
+    "FS": 3,
+    "Q": 400,
+    "e": null,
+    "beta": 0,
+    "solveFor": "B"
+   },
+   "expect": {
+    "design": 1.45,
+    "qu": 603.997,
+    "qall": 201.33,
+    "applied": 190.25
+   },
+   "pass": true
+  },
+  {
+   "id": "FD-BS2",
+   "name": "Test: solve for B, 3 m long rectangle, 1200 kN (general equation)",
+   "method": null,
+   "input": {
+    "mode": "general",
+    "shape": "rectangular",
+    "B": 1.5,
+    "Lf": 3,
+    "Df": 1,
+    "c": 0,
+    "phi": 30,
+    "gamma": 18,
+    "gammaSat": 20,
+    "water": "none",
+    "Dw": 1.5,
+    "FS": 3,
+    "Q": 1200,
+    "e": null,
+    "beta": 0,
+    "solveFor": "B"
+   },
+   "expect": {
+    "design": 1.6,
+    "Fqs": 1.3079,
+    "Fgs": 0.78667,
+    "Fqd": 1.1804,
+    "qu": 765.15,
+    "qall": 255.05,
+    "applied": 250
+   },
+   "pass": true
   }
  ]
 }

@@ -151,6 +151,111 @@
     "ASDv": 40.715
    },
    "pass": true
+  },
+  {
+   "id": "BP-D1",
+   "name": "Test: design, plate for W250x73, Pu 1500 kN, plate covers the support (A2 = A1)",
+   "method": "LRFD",
+   "input": {
+    "mode": "thickness",
+    "shape": "W250x73",
+    "dsec": 254,
+    "bf": 254,
+    "B": 400,
+    "N": 400,
+    "supportFrom": "plate",
+    "Bs": 600,
+    "Ns": 600,
+    "fc": 21,
+    "P": 1500,
+    "Fy": 248,
+    "tProv": null,
+    "A2A1": 2.25,
+    "rod": 24,
+    "Fu": 400,
+    "threads": "N",
+    "nRods": 4,
+    "T": null,
+    "V": null,
+    "task": "design"
+   },
+   "expect": {
+    "A1req": 129282,
+    "Ndes": 380,
+    "Bdes": 350,
+    "t": 23.334,
+    "tDes": 25
+   },
+   "pass": true
+  },
+  {
+   "id": "BP-D2",
+   "name": "Test: design, the same column on a 600 × 600 pedestal",
+   "method": "LRFD",
+   "input": {
+    "mode": "thickness",
+    "shape": "W250x73",
+    "dsec": 254,
+    "bf": 254,
+    "B": 400,
+    "N": 400,
+    "supportFrom": "typed",
+    "Bs": 600,
+    "Ns": 600,
+    "fc": 21,
+    "P": 1500,
+    "Fy": 248,
+    "tProv": null,
+    "A2A1": 2.25,
+    "rod": 24,
+    "Fu": 400,
+    "threads": "N",
+    "nRods": 4,
+    "T": null,
+    "V": null,
+    "task": "design"
+   },
+   "expect": {
+    "A1req": 64641,
+    "Ndes": 310,
+    "Bdes": 310,
+    "t": 23.748,
+    "tDes": 25
+   },
+   "pass": true
+  },
+  {
+   "id": "BP-D3",
+   "name": "Test: design, M24 rods (Fu 400) for Tu 200 kN with Vu 100 kN",
+   "method": "LRFD",
+   "input": {
+    "mode": "anchors",
+    "shape": "W250x73",
+    "dsec": 254,
+    "bf": 254,
+    "B": 400,
+    "N": 400,
+    "supportFrom": "typed",
+    "Bs": 600,
+    "Ns": 600,
+    "fc": 21,
+    "P": 1500,
+    "Fy": 248,
+    "tProv": null,
+    "A2A1": 2.25,
+    "rod": 24,
+    "Fu": 400,
+    "threads": "N",
+    "nRods": 4,
+    "T": 200,
+    "V": 100,
+    "task": "design"
+   },
+   "expect": {
+    "design": 3,
+    "FntMod": 226.26
+   },
+   "pass": true
   }
  ]
 }

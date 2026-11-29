@@ -121,6 +121,84 @@
    "pass": null
   },
   {
+   "id": "PL-L1",
+   "name": "Test: solve for L, 0.4 m pile in sand carrying 500 kN",
+   "method": null,
+   "input": {
+    "mode": "skin",
+    "shape": "round",
+    "D": 0.4,
+    "L": 15,
+    "layers": [
+     {
+      "t": 20,
+      "gamma": 17,
+      "phi": 35,
+      "cu": 0
+     }
+    ],
+    "wt": null,
+    "K": 1.3,
+    "delta": 28,
+    "FS": 3,
+    "Q": 500,
+    "n1": 3,
+    "n2": 4,
+    "sp": 1.2,
+    "Qu": 1692.34,
+    "soil": "sand",
+    "cu": 60,
+    "Nc": 9,
+    "solveFor": "L"
+   },
+   "expect": {
+    "design": 13,
+    "Qp": 629.13,
+    "Qs": 885.99,
+    "Qall": 505.04
+   },
+   "pass": true
+  },
+  {
+   "id": "PL-L2",
+   "name": "Test: solve for L, 0.4 m pile in clay carrying 300 kN",
+   "method": null,
+   "input": {
+    "mode": "skin",
+    "shape": "round",
+    "D": 0.4,
+    "L": 15,
+    "layers": [
+     {
+      "t": 25,
+      "gamma": 18,
+      "phi": 0,
+      "cu": 60
+     }
+    ],
+    "wt": null,
+    "K": 1.3,
+    "delta": 28,
+    "FS": 3,
+    "Q": 300,
+    "n1": 3,
+    "n2": 4,
+    "sp": 1.2,
+    "Qu": 1692.34,
+    "soil": "sand",
+    "cu": 60,
+    "Nc": 9,
+    "solveFor": "L"
+   },
+   "expect": {
+    "design": 18,
+    "Qp": 67.858,
+    "Qs": 841.44,
+    "Qall": 303.1
+   },
+   "pass": true
+  },
+  {
    "id": "PL-3",
    "name": "Test: 3 × 4 group in sand, spacing 1.2 m",
    "method": null,

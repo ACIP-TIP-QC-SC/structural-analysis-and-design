@@ -11,5 +11,6 @@ export default [
   { id: 'i1d', test: 'FD-I1d', name: 'Test: FD-I1 with d = 455 mm typed and h blank (h = 455 + 75 + 20)', mode: 'design', inputs: P({ dFrom: 'typed', d: 455, h: null }), expect: Object.assign({ hAssumed: 550 }, i1), pass: true },
   { id: 'i1c', test: 'FD-I1c', name: 'Test: cover typed as 100 mm, h 575 (d stays 455)', mode: 'design', inputs: P({ cover: 100, h: 575 }), expect: { qe: 169.55, d: 455 } },
   { id: 'a1', test: 'FD-I1a', name: 'Test: analyze the 2.9 m square footing', mode: 'analyze', inputs: P({}), expect: i1, pass: true },
-  { id: 'a2', name: 'Example: footing too thin for punching (fails on purpose)', mode: 'analyze', inputs: P({ h: 450 }) }
+  { id: 'a2', name: 'Example: footing too thin for punching (fails on purpose)', mode: 'analyze', inputs: P({ h: 450 }) },
+  { id: 'id1', test: 'FD-ID1', name: 'Test: design with Find h, FD-I1 loads (least h = 550 mm, 25 mm steps)', mode: 'design', inputs: P({ dFrom: 'find', h: null }), expect: { design: 550, B: 2.9, d: 455, dc2: 0.99331 }, pass: true }
 ];

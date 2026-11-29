@@ -1,7 +1,7 @@
 // Base plates and anchor rods: module definition and live drawing.
 import { solve } from './base-plates.calc.js';
 import presets from '../../../presets/steel-base-plates.js';
-import { num, sel, prop } from './fields.js';
+import { num, sel, prop, MEMBER_TASKS, isDesign } from './fields.js';
 import { canvas, fit, rect, text, cap, dimH, dimV, iShape, circle } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -10,14 +10,16 @@ function fields(mode, method, val, ed) {
     return [sel('rod', 'Rod size', 'Rods', 24, BP.anchor.sizes.map((d) => ({ value: d, label: 'M' + d }))),
       { key: 'Fu', label: 'rod tensile strength', symbol: 'Fu', quantity: 'stress', step: 'Rods', default: 400, choices: BP.anchor.grades },
       sel('threads', 'Threads', 'Rods', 'N', [{ value: 'N', label: 'In the shear plane' }, { value: 'X', label: 'Excluded from the shear plane' }]),
-      num('nRods', 'number of rods', 'n', 'count', 'Rods', 4, { min: 1 }),
+      ...(isDesign(val) ? [] : [num('nRods', 'number of rods', 'n', 'count', 'Rods', 4, { min: 1 })]),
       num('T', 'total uplift (optional)', method === 'ASD' ? 'Ta' : 'Tu', 'force', 'Loads', null, { optional: true }), num('V', 'total shear (optional)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true })];
   }
   const f = [];
   if (mode === 'thickness') f.push({ type: 'shape', key: 'shape', label: 'Column (W and S shapes)', step: 'Column', default: 'W250x73', types: ['W', 'S'],
     props: [prop('dsec', 'd', 'column depth', 'd', 'length_mm', 254), prop('bf', 'bf', 'column flange width', 'bf', 'length_mm', 254)] });
-  f.push(num('B', 'plate width', 'B', 'length_mm', 'Plate', 400), num('N', 'plate length', 'N', 'length_mm', 'Plate', 400));
-  if (mode === 'thickness') f.push(num('Fy', 'plate yield strength', 'Fy', 'stress', 'Plate', 248), num('tProv', 'plate thickness provided (optional)', 't', 'length_mm', 'Plate', null, { optional: true }));
+  const design = mode === 'thickness' && isDesign(val);
+  if (!design) f.push(num('B', 'plate width', 'B', 'length_mm', 'Plate', 400), num('N', 'plate length', 'N', 'length_mm', 'Plate', 400));
+  if (design) f.push(num('Fy', 'plate yield strength', 'Fy', 'stress', 'Plate', 248));
+  else if (mode === 'thickness') f.push(num('Fy', 'plate yield strength', 'Fy', 'stress', 'Plate', 248), num('tProv', 'plate thickness provided (optional)', 't', 'length_mm', 'Plate', null, { optional: true }));
   f.push(sel('supportFrom', 'Concrete support', 'Support', 'plate', [{ value: 'plate', label: 'Same size as the plate (A2 = A1)' }, { value: 'typed', label: 'Larger pedestal (type its size)' }], { wide: true }));
   if (val.supportFrom === 'typed') f.push(num('Bs', 'support width', '', 'length_mm', 'Support', 600), num('Ns', 'support length', '', 'length_mm', 'Support', 600));
   f.push({ key: 'fc', label: 'concrete strength', symbol: "f'c", quantity: 'stress', step: 'Support', default: 21, choices: ed.concrete.fcChoices });
@@ -50,7 +52,9 @@ export default {
   id: 'steel/base-plates', group: 'steel', title: 'Base plates and anchor rods',
   methods: ['LRFD', 'ASD'],
   modes: [{ id: 'bearing', label: 'Bearing', icon: 'footing' }, { id: 'thickness', label: 'Plate thickness', icon: 'footing' }, { id: 'anchors', label: 'Anchors', icon: 'bolts' }],
+  tasks: (mode) => (mode === 'bearing' ? [] : MEMBER_TASKS),
   steps: (mode) => (mode === 'anchors' ? ['Setup', 'Rods', 'Loads', 'Results'] : mode === 'thickness' ? ['Setup', 'Column', 'Plate', 'Support', 'Loads', 'Results'] : ['Setup', 'Plate', 'Support', 'Loads', 'Results']),
   fields, presets, solve, draw,
+  stepHelp: (step, mode, method, val) => (isDesign(val) && mode === 'thickness' && step === 'Plate' ? 'In Design mode the plate N × B and its thickness are answers: the plate is sized for bearing (at least 25 mm past the column on each side, in 10 mm steps) and then its thickness is found by the cantilever method.' : isDesign(val) && mode === 'anchors' && step === 'Rods' ? 'In Design mode the number of rods is an answer.' : ''),
   setupNote: 'Axially loaded column base plates. Bases with moment, and the concrete breakout and pullout of anchors, are outside the scope.'
 };

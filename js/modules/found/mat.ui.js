@@ -3,11 +3,13 @@ import { solve } from './mat.calc.js';
 import presets from '../../../presets/found-mat.js';
 import { canvas, fit, rect, circle, text, cap, dimH, dimV, lineChart } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
+import { fcField, bar } from '../rc/fields.js';
 
 const num = (key, label, symbol, quantity, step, def, extra) => Object.assign({ key, label, symbol, quantity, step, default: def }, extra);
 const sel = (key, label, step, def, options, extra) => Object.assign({ key, label, type: 'select', step, default: def, options }, extra);
 
-function fields(mode, method, val) {
+function fields(mode, method, val, ed) {
+  const design = val.task === 'design';
   return [num('B', 'mat width (x direction)', 'B', 'length_m', 'Mat', 10), num('Lm', 'mat length (y direction)', 'L', 'length_m', 'Mat', 16),
     num('qa', 'net allowable soil pressure', 'qa', 'pressure', 'Mat', 100),
     { key: 'columns', type: 'list', label: 'Columns (coordinates from the mat centre, service loads)', step: 'Columns', minRows: 1, maxRows: 60,
@@ -15,7 +17,8 @@ function fields(mode, method, val) {
       default: [{ x: -3, y: -3, D: 800, L: 400 }, { x: 3, y: -3, D: 800, L: 400 }, { x: -3, y: 3, D: 800, L: 400 }, { x: 3, y: 3, D: 800, L: 400 }] },
     sel('loads', 'Loads', 'Columns', 'service', [{ value: 'service', label: 'Service (pressures against qa)' }, { value: 'factored', label: 'Factored (for strength design of the strips)' }], { wide: true }),
     sel('strip', 'Design strip', 'Strip', 'y', [{ value: 'y', label: 'Strip running in the y direction (edges at x = s1, s2)' }, { value: 'x', label: 'Strip running in the x direction (edges at y = s1, s2)' }], { wide: true }),
-    num('s1', 'first edge of the strip', 's1', 'length_m', 'Strip', -5, { optional: true }), num('s2', 'second edge of the strip', 's2', 'length_m', 'Strip', -2.25, { optional: true })];
+    num('s1', 'first edge of the strip', 's1', 'length_m', 'Strip', -5, { optional: true }), num('s2', 'second edge of the strip', 's2', 'length_m', 'Strip', -2.25, { optional: true })]
+    .concat(design ? [num('c', 'column size (square)', 'c', 'length_mm', 'Mat', 500), fcField(ed, 'Mat', { default: 28 }), bar('db', 'bar size', 'Mat', 25), num('cover', 'clear cover to the bottom bars', '', 'length_mm', 'Mat', ed.concrete.cover.ground)] : []);
 }
 
 function draw(result, o) {
@@ -45,8 +48,9 @@ export default {
   id: 'found/mat', group: 'found', title: 'Mat foundations',
   methods: [],
   modes: [{ id: 'rigid', label: 'Rigid method', icon: 'footplan' }],
+  tasks: () => [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }],
   steps: ['Setup', 'Mat', 'Columns', 'Strip', 'Results'],
   fields, presets, solve, draw,
   setupNote: 'Conventional rigid method. Coordinates are measured from the centre of the mat, x along the width B and y along the length L.',
-  stepHelp: (step) => (step === 'Strip' ? 'Leave the strip edges empty to see the pressures only.' : '')
+  stepHelp: (step, mode, method, val) => (step === 'Strip' ? 'Leave the strip edges empty to see the pressures only.' : step === 'Mat' && val && val.task === 'design' ? 'Design finds the least mat thickness, in 25 mm steps, for which two-way shear passes at every column under the factored loads (1.2D + 1.6L).' : '')
 };

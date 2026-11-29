@@ -13,5 +13,7 @@ export default [
     expect: { Nc: 25.803, Nq: 14.72, Ng: 16.717, Fcs: 1.3803, Fqs: 1.3545, Fgs: 0.73333, Fqd: 1.2245, Fcd: 1.2408, q: 25.5, qu: 1493.9, qall: 497.95 }, pass: null },
   { id: 'g6', test: 'FD-B6', name: 'Test: water table 0.5 m below the base (Case II)', mode: 'general', inputs: P({ water: 'depth', Dw: 1.5 }), expect: { waterCase: 'II', gammaPrime: 10.19, gammaEff: 12.793, qu: 751.97, qall: 250.66 }, pass: null },
   { id: 'g7', test: 'FD-B7', name: 'Test: water table above the base (Case I)', mode: 'general', inputs: P({ water: 'depth', Dw: 0.6 }), expect: { waterCase: 'I', q: 14.876, gammaEff: 10.19, qu: 617.6, qall: 205.87 }, pass: null },
+  { id: 'bs1', test: 'FD-BS1', name: 'Test: solve for B, square footing on sand carrying 400 kN (Terzaghi)', mode: 'terzaghi', inputs: P({ solveFor: 'B', Q: 400 }), expect: { design: 1.45, qu: 603.997, qall: 201.33, applied: 190.25 }, pass: true },
+  { id: 'bs2', test: 'FD-BS2', name: 'Test: solve for B, 3 m long rectangle, 1200 kN (general equation)', mode: 'general', inputs: P({ solveFor: 'B', shape: 'rectangular', Lf: 3.0, Q: 1200 }), expect: { design: 1.6, Fqs: 1.3079, Fgs: 0.78667, Fqd: 1.1804, qu: 765.15, qall: 255.05, applied: 250 }, pass: true },
   { id: 'g8', name: 'Example: eccentric load, 600 kN at e = 0.2 m', mode: 'general', inputs: P({ shape: 'rectangular', B: 2.0, Lf: 2.5, Q: 600, e: 0.2 }) }
 ];

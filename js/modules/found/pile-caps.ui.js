@@ -10,8 +10,9 @@ function fields(mode, method, val, ed) {
     num('dp', 'pile diameter or side', 'dpile', 'length_mm', 'Piles', 400), sel('pileShape', 'Pile shape', 'Piles', 'round', [{ value: 'round', label: 'Round' }, { value: 'square', label: 'Square' }]),
     num('B', 'cap width along x', 'B', 'length_m', 'Cap', 2.0), num('Lc', 'cap length along y', 'L', 'length_m', 'Cap', 2.0),
     num('c1', 'column size along x', 'c1', 'length_mm', 'Cap', 500), num('c2', 'column size along y', 'c2', 'length_mm', 'Cap', 500)];
-  if (mode !== 'reactions') f.push(num('h', 'cap thickness (leave blank if not given)', 'h', 'length_mm', 'Cap', 700, { optional: true }), num('d', 'effective depth of the bottom bars', 'd', 'length_mm', 'Cap', 550),
-    fcField(ed, 'Materials'), fyField(ed, 'Materials'), num('lambda', 'lightweight factor', 'λ', 'ratio', 'Materials', 1, { min: 0.75, max: 1 }));
+  const design = mode === 'shear' && val.task === 'design';
+  if (mode !== 'reactions' && !design) f.push(num('h', 'cap thickness (leave blank if not given)', 'h', 'length_mm', 'Cap', 700, { optional: true }), num('d', 'effective depth of the bottom bars', 'd', 'length_mm', 'Cap', 550));
+  if (mode !== 'reactions') f.push(fcField(ed, 'Materials'), fyField(ed, 'Materials'), num('lambda', 'lightweight factor', 'λ', 'ratio', 'Materials', 1, { min: 0.75, max: 1 }));
   if (mode === 'flexure') f.push(bar('db', 'bottom bar size', 'Materials', 25));
   f.push(num('Pu', 'factored column load', 'Pu', 'force', 'Loads', 3200), num('Muy', 'factored moment about the y axis', 'Muy', 'moment', 'Loads', 240), num('Mux', 'factored moment about the x axis', 'Mux', 'moment', 'Loads', 0));
   if (mode === 'reactions') f.push(num('P', 'service column load (optional)', 'P', 'force', 'Loads', 2300, { optional: true }), num('My', 'service moment about the y axis', 'My', 'moment', 'Loads', 170),
@@ -41,8 +42,10 @@ function draw(result, o) {
 export default {
   id: 'found/pile-caps', group: 'found', title: 'Pile caps',
   methods: [],
+  tasks: (mode) => (mode === 'shear' ? [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }] : []),
   modes: [{ id: 'reactions', label: 'Reactions', icon: 'footplan' }, { id: 'shear', label: 'Shear', icon: 'footplan' }, { id: 'flexure', label: 'Flexure', icon: 'footing' }],
   steps: (mode) => (mode === 'reactions' ? ['Setup', 'Piles', 'Cap', 'Loads', 'Results'] : ['Setup', 'Piles', 'Cap', 'Materials', 'Loads', 'Results']),
   fields, presets, solve, draw,
-  setupNote: 'Rigid cap on a symmetric rectangular pattern of identical vertical piles, with one column at the centroid.'
+  setupNote: 'Rigid cap on a symmetric rectangular pattern of identical vertical piles, with one column at the centroid.',
+  stepHelp: (step, mode, method, val) => (step === 'Cap' && mode === 'shear' && val && val.task === 'design' ? 'Design finds the least effective depth d, in 25 mm steps from 300 mm, that passes one-way shear, two-way shear at the column and shear around single piles. The cap thickness is taken as d + 75 mm cover + one bar.' : '')
 };

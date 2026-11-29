@@ -5,6 +5,7 @@ import { barArea, materialWarnings, fillDepth } from '../rc/common.js';
 import { requiredSteelRect } from '../rc/beam-flexure.calc.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
 import { twoWayVc } from './common.js';
+import { designSize } from '../../core/design.js';
 import { ldSimplified, ldHook } from '../rc/devLength.js';
 
 const LM = 'length_m', L = 'length_mm', F = 'force', M = 'moment', A = 'area', ST = 'stress';
@@ -24,8 +25,18 @@ export function pileReactions(pts, P, Mx, My) {
 // Fraction of a pile reaction counted as shear on a section, from the distance of the pile centre outside the section (m).
 export const shearFraction = (outside, dp) => clamp01((outside + dp / 2) / dp);
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+
+// Design (shear mode): the least effective depth d, in 25 mm steps from the 300 mm minimum, for one-way, two-way
+// and single-pile shear. h is left blank, so it is taken as d + cover + db.
+function main(input, ctx) {
+  if (input.mode !== 'shear' || input.task !== 'design') return run(input, ctx);
+  const ed = ctx.edition, st = ed.found.design.hStep, values = [];
+  for (let d = ed.found.pileCap.dMin; d <= ed.found.design.hMax; d += st) values.push(d);
+  return designSize({ input: Object.assign({}, input, { h: null }), ctx, run, key: 'd', values, name: 'effective depth d', clause: 'pc.dMin',
+    criteria: 'one-way shear, two-way shear at the column and shear around single piles', show: (x) => x + ' mm', hint: 'Use a larger cap, wider pile spacing or a stronger concrete.' });
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, C = ed.concrete, K = ed.found.pileCap, mode = input.mode || 'reactions', vals = {}, out = blank(), rec = recorder();

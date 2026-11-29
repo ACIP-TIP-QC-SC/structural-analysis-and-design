@@ -9,12 +9,15 @@ const sel = (key, label, step, def, options, extra) => Object.assign({ key, labe
 function fields(mode, method, val, ed) {
   const shapes = [{ value: 'strip', label: 'Strip (continuous)' }, { value: 'square', label: 'Square' }, { value: 'circular', label: 'Circular' }];
   if (mode === 'general') shapes.push({ value: 'rectangular', label: 'Rectangular' });
-  const strip = val.shape === 'strip';
-  const f = [sel('shape', 'Footing shape', 'Footing', 'square', shapes), num('B', val.shape === 'circular' ? 'diameter' : 'width', 'B', 'length_m', 'Footing', 1.5)];
+  const strip = val.shape === 'strip', findB = val.solveFor === 'B';
+  const f = [sel('solveFor', 'Solve for', 'Footing', 'capacity', [{ value: 'capacity', label: 'Bearing capacity of a given width' }, { value: 'B', label: 'Width needed to carry a load Q' }], { wide: true }),
+    sel('shape', 'Footing shape', 'Footing', 'square', shapes)];
+  if (!findB) f.push(num('B', val.shape === 'circular' ? 'diameter' : 'width', 'B', 'length_m', 'Footing', 1.5));
   if (val.shape === 'rectangular' && mode === 'general') f.push(num('Lf', 'length', 'L', 'length_m', 'Footing', 3.0));
   f.push(num('Df', 'depth of the base below ground', 'Df', 'length_m', 'Footing', 1.0, { min: 0 }),
     num('FS', 'factor of safety', 'FS', 'ratio', 'Footing', ed.found.defaults.FS, { min: 1 }),
-    num('Q', strip ? 'applied load per unit length (optional)' : 'applied load (optional)', 'Q', strip ? 'lineload' : 'force', 'Footing', null, { optional: true }),
+    findB ? num('Q', strip ? 'applied load per unit length' : 'applied load', 'Q', strip ? 'lineload' : 'force', 'Footing', strip ? 300 : 800)
+      : num('Q', strip ? 'applied load per unit length (optional)' : 'applied load (optional)', 'Q', strip ? 'lineload' : 'force', 'Footing', null, { optional: true }),
     num('e', 'eccentricity along B (optional)', 'e', 'length_m', 'Footing', null, { optional: true }));
   if (mode === 'general') f.push(num('beta', 'load inclination from vertical', 'β', 'angle_deg', 'Footing', 0, { min: 0 }));
   f.push(num('c', 'cohesion', "c'", 'pressure', 'Soil', 0, { min: 0 }), num('phi', 'friction angle', "φ'", 'angle_deg', 'Soil', 30, { min: 0, max: 50 }), num('gamma', 'moist unit weight', 'γ', 'unitweight', 'Soil', 18));
@@ -47,8 +50,9 @@ export default {
   modeHeading: 'Method',
   steps: ['Setup', 'Footing', 'Soil', 'Water table', 'Results'],
   fields, presets, solve, draw,
-  stepHelp(step, mode) {
+  stepHelp(step, mode, method, val) {
     if (step === 'Soil') return "Use c' = cu and φ' = 0 for the undrained (φ = 0) case.";
+    if (step === 'Footing' && val && val.solveFor === 'B') return 'The width is increased in 50 mm steps until the applied pressure Q / area is within qall = qu / FS. A rectangular footing keeps the length L you give.';
     if (step === 'Footing' && mode === 'terzaghi') return 'Terzaghi mode covers strip, square and circular footings with general shear failure. Use the General equation mode for rectangular footings and inclined loads.';
     return '';
   }

@@ -16,7 +16,7 @@ function fields(mode, method, val, ed) {
   if (mode === 'strap') { f.push(num('L1', 'length of the exterior footing along the strap', 'L1', 'length_m', 'Footing', 2.0)); if (val.qaGross) f.push(num('h', 'footing thickness', 'h', 'length_mm', 'Footing', 600)); return f; }
   if (mode === 'trapezoidal') f.push(num('Lt', 'footing length (fixed)', 'L', 'length_m', 'Footing', 5.7));
   else f.push(num('B', 'footing width used (optional; blank = rounded from the loads)', 'B', 'length_m', 'Footing', 2.0, { optional: true }));
-  f.push(...footingDepthFields(val, ed, 'Footing', 850, 750), bar('db', 'bar size', 'Materials', 25), fcField(ed, 'Materials'), fyField(ed, 'Materials'));
+  f.push(...footingDepthFields(val, ed, 'Footing', 850, 750, true), bar('db', 'bar size', 'Materials', 25), fcField(ed, 'Materials'), fyField(ed, 'Materials'));
   return f;
 }
 

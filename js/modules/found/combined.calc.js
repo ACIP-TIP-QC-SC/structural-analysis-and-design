@@ -4,7 +4,7 @@ import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive
 import { materialWarnings, roundUp } from '../rc/common.js';
 import { requiredSteelRect } from '../rc/beam-flexure.calc.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
-import { twoWayVc, netAllowable, footingDepth, depthStep } from './common.js';
+import { twoWayVc, netAllowable, footingDepth, depthStep, findThickness } from './common.js';
 import { factoredGravity } from './isolated.calc.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', F = 'force', M = 'moment', LL = 'lineload', A = 'area', ST = 'stress', AM = 'area_m2';
@@ -38,8 +38,13 @@ const valueAt = (pts, x, key) => {
   return pts[pts.length - 1][key];
 };
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+// "Find h": the least thickness that passes every check (rectangular and trapezoidal footings).
+function main(input, ctx) {
+  if (input.mode !== 'strap' && input.dFrom === 'find') return findThickness(input, ctx, run, input.db, 'one-way and two-way shear and flexure');
+  return run(input, ctx);
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, C = ed.concrete, K = ed.found.combined, vals = {}, out = blank(), rec = recorder();

@@ -3,7 +3,7 @@
 import { S, v, u, si, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { barArea, materialWarnings, roundUp } from '../rc/common.js';
 import { oneWayShearVc } from '../rc/shear-torsion.calc.js';
-import { netAllowable, twoWayVc, footingSteel, footingDepth, depthStep } from './common.js';
+import { netAllowable, twoWayVc, footingSteel, footingDepth, depthStep, findThickness } from './common.js';
 
 const LM = 'length_m', L = 'length_mm', PR = 'pressure', F = 'force', M = 'moment', A = 'area', ST = 'stress';
 
@@ -16,8 +16,13 @@ export function factoredGravity(D, Lv, ed) {
 const areaLin = (q0, k, a, b) => q0 * ((b - a) + k * (b * b - a * a) / 2);
 const momentLin = (q0, k, a, b) => q0 * ((b - a) * (b - a) / 2 + k * ((b * b * b - a * a * a) / 3 - a * (b * b - a * a) / 2));
 
-export function compute(input, ctx) { return run(input, ctx).vals; }
-export function solve(input, ctx) { return run(input, ctx).result; }
+export function compute(input, ctx) { return main(input, ctx).vals; }
+export function solve(input, ctx) { return main(input, ctx).result; }
+// Design mode with "Find h": the least thickness that passes every check (the plan size follows from h).
+function main(input, ctx) {
+  if (input.mode !== 'analyze' && input.dFrom === 'find') return findThickness(input, ctx, run, input.db, 'the soil pressure, one-way and two-way shear and flexure');
+  return run(input, ctx);
+}
 
 function run(input, ctx) {
   const ed = ctx.edition, C = ed.concrete, FD = ed.found, phiV = C.phi.shear, analyze = input.mode === 'analyze';
