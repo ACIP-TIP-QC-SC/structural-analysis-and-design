@@ -649,19 +649,75 @@ function secIx(I, sec) {
   A = Math.abs(A); const yc = Sy / (A || 1) * Math.sign(Sy || 1);
   return Math.abs(Math.abs(Iy) - A * yc * yc) * 1e12;
 }
+// extra.stiffAt: positions along the member of pairs of full-depth bearing stiffeners (only where a check needs them),
+// extra.bearing: [{ x0, x1, top }] bearing plates under (or on) a flange.
 function steelBeamParts(L, S, splitX, extra) {
   const iv = splitX ? [[0, splitX, 'A'], [splitX, L, 'B']] : [[0, L, 'A']];
   const parts = [];
   iv.forEach(([a, b, pc]) => parts.push(P(extX(S.loops, a, b, sg(b - a, L / 48, 2, 48)), 'steel', { piece: pc, role: 'sec' })));
-  if (!extra || !extra.noSupports) {
-    parts.push(P([BX(-0.1, 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03), BX(L - 0.1, L + 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03)], 'support', { piece: 'S', stress: false }));
-    // Bearing stiffeners over the supports (both sides of the web of I shapes).
-    if (S.kind === 'I') {
-      const ts = Math.max(S.tw * 1.2, 0.008), w = S.b / 2 - S.tw / 2 - 0.004, y0 = S.tRoot || S.tf, y1 = S.d - (S.tRoot || S.tf);
-      [0, L].forEach((x0, k) => [-1, 1].forEach((sd) => parts.push(P(BX(x0 + (k ? -1 : 1) * 0.02, x0 + (k ? -1 : 1) * (0.02 + ts), y0, y1, sd * (S.tw / 2 + 0.006), sd * (S.tw / 2 + w), [1, 6, 2]), 'plate', { piece: k ? (splitX ? 'B' : 'A') : 'A', role: 'stiff', stress: false }))));
-    }
-  }
+  if (!extra || !extra.noSupports) parts.push(P([BX(-0.1, 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03), BX(L - 0.1, L + 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03)], 'support', { piece: 'S', stress: false }));
+  ((extra && extra.bearing) || []).forEach((bp) => { const t = 0.02; parts.push(P(BX(bp.x0, bp.x1, bp.top ? S.d : -t, bp.top ? S.d + t : 0, -S.b / 2 - 0.02, S.b / 2 + 0.02, [4, 1, 4]), 'plate', { piece: bp.piece || 'A', role: 'bplate', stress: false })); });
+  if (S.kind === 'I') ((extra && extra.stiffAt) || []).forEach((x) => parts.push(...stiffenerPair(S, x, splitX && x > splitX ? 'B' : 'A')));
   return parts;
+}
+// A pair of bearing stiffeners at x: plates on both sides of the web, clipped at the web-to-flange fillets, fitted
+// between the flanges and fillet-welded to the web and the flanges.
+// Webs under a concentrated force (Section 510.10): the force on a bearing plate, spreading at 2.5 : 1 through the
+// flange to the k line and then at 1 : 1 down the web. Stiffeners are drawn only when the checks need them.
+function concentratedBeam(I, R, S, Fy) {
+  const D = R.diagram || {};
+  const lb = pos(D.lb, pos(I.lb, 100)) / 1000, k = pos(D.k, pos(I.kdes, 25)) / 1000, Ru = pos(D.Ru, pos(I.Ru, 100)), tw = S.tw * 1000;
+  const L = clamp(10 * S.d, 2, 6), reaction = D.reaction !== false && I.loc !== 'load';
+  const xf = reaction ? lb / 2 + 0.02 : clamp(pos(D.x, 1000) / 1000 + lb / 2, Math.max(S.d, lb), L - Math.max(S.d, lb)), endY = !!D.endY;
+  const stiffen = Ru > Math.min(pos(D.RnY, Infinity), pos(D.RnC, Infinity));
+  const g = governing(R, /web/i), crip = g && /crippling/i.test(g.name);
+  const fi = failInfo(g, crip ? 'the web crumples (cripples) just under the loaded flange' : 'the web yields at the toe of the fillet and squashes under the force');
+  const parts = steelBeamParts(L, S, null, { noSupports: reaction, stiffAt: stiffen ? [xf] : [], bearing: [{ x0: xf - lb / 2, x1: xf + lb / 2, top: !reaction }] });
+  if (reaction) parts.push(P([BX(xf - lb / 2 - 0.03, xf + lb / 2 + 0.03, -0.32, -0.02, -S.b / 2 - 0.1, S.b / 2 + 0.1), BX(L - 0.1, L + 0.1, -0.3, 0, -S.b / 2 - 0.05, S.b / 2 + 0.05)], 'support', { piece: 'S', stress: false }));
+  // Distance below (or above) the loaded flange face and the spread width there.
+  const depth = (y) => (reaction ? y : S.d - y);
+  const width = (e) => (e <= k ? lb + (endY ? 1 : 2) * 2.5 * e : lb + (endY ? 1 : 2) * (2.5 * k + (e - k)));
+  const field = {
+    name: 'Web stress under the force', label: 'Compressive stress in the web under the force (2.5 : 1 spread to the k line)', q: 'stress',
+    f(x, y, z, part, lam) {
+      if (part.role !== 'sec') return null;
+      const e = clamp(depth(y), 0, S.d), wd = width(e), lo = endY ? xf - lb / 2 : xf - wd / 2, hi = endY ? xf - lb / 2 + wd : xf + wd / 2;
+      const inside = x >= lo - 1e-4 && x <= hi + 1e-4, sig = (lam * Ru * 1000) / (tw * wd * 1000);
+      if (inWeb(S, z, y) || e <= k) return Math.min(Fy * 1.2, inside ? sig : sig * Math.exp(-Math.min(Math.abs(x - lo), Math.abs(x - hi)) / (0.15 * S.d)));
+      return 0;
+    }
+  };
+  return finish({
+    parts, hasRebar: false, cracks: [], mainName: 'Steel', stresses: [field],
+    loads: reaction ? [{ p: [xf, -0.34, 0], dir: [0, 1, 0], len: 0.3, always: true }] : [{ p: [xf, S.d + 0.02, 0], dir: [0, -1, 0], len: 0.4 }],
+    disp(x, y, z, part, s) {
+      if (part.piece === 'S' || part.role === 'bplate') return [0, 0, 0];
+      const near = clamp(1 - Math.abs(x - xf) / Math.max(1.2 * S.d, lb), 0, 1), e = depth(y) / S.d, sgn = reaction ? 1 : -1;
+      let dy = -0.002 * curve(s.r) * Math.sin(PI * clamp(x / L, 0, 1)), dz = 0;
+      if (s.brk && near > 0) {
+        if (crip) { if (inWeb(S, z, y) || part.role === 'stiff') dz += 0.25 * S.d * s.brk * near * Math.sin(PI * clamp(e * 1.6, 0, 1)); dy += sgn * 0.08 * S.d * s.brk * near * clamp(1 - e, 0, 1); }
+        else dy += sgn * 0.05 * S.d * s.brk * near * clamp((k / S.d + 0.1 - e) / (k / S.d + 0.1), 0, 1) + sgn * 0.02 * S.d * s.brk * near;
+      }
+      return [0, dy, dz];
+    },
+    ampText: 'Movements are exaggerated. ' + (reaction ? 'End reaction on a bearing plate.' : 'Concentrated load on a bearing plate.'),
+    note: S.label + (stiffen ? ': bearing stiffeners are needed and are drawn at the force.' : ': the web carries the force without stiffeners.')
+  }, fi);
+}
+function stiffenerPair(S, x, piece) {
+  const ts = clamp(S.tw * 1.5, 0.008, 0.025), c = (S.r || S.tw) + 0.006, tf = S.tRoot || S.tf, w = S.b / 2 - S.tw / 2 - 0.004, wl = clamp(0.6 * ts, 0.005, 0.01);
+  const out = [], welds = [];
+  [-1, 1].forEach((sz) => {
+    const p0 = S.tw / 2, loop = [[p0 + c, tf], [p0 + w, tf], [p0 + w, S.d - tf], [p0 + c, S.d - tf], [p0, S.d - tf - c], [p0, tf + c]].map(([p, q]) => [sz * p, q]);
+    out.push(P(EXT([loop], [x - ts / 2, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0], ts, 1), 'plate', { piece, role: 'stiff', stress: false }));
+    [[-1, x - ts / 2], [1, x + ts / 2]].forEach(([sx, xf]) => {
+      welds.push(filletWeld([xf, tf + c, sz * p0], [xf, S.d - tf - c, sz * p0], [sx, 0, 0], [0, 0, sz], wl, 3));
+      welds.push(filletWeld([xf, tf, sz * (p0 + c)], [xf, tf, sz * (p0 + w)], [sx, 0, 0], [0, 1, 0], wl, 2));
+      welds.push(filletWeld([xf, S.d - tf, sz * (p0 + c)], [xf, S.d - tf, sz * (p0 + w)], [sx, 0, 0], [0, -1, 0], wl, 2));
+    });
+  });
+  out.push(P(welds, 'weld', { piece, role: 'weld', stress: false }));
+  return out;
 }
 function shapeDims(I, D) {
   const dsec = pos(D.dsec, pos(I.dsec, 250)), bf = pos(D.bf, pos(I.bf, 0.6 * dsec));
@@ -672,6 +728,7 @@ function shapeDims(I, D) {
 function steelBeams(I, R, mode) {
   const D = R.diagram || {};
   const S = memberSec(I, D), Fy = pos(I.Fy, 345), Ix = secIx(I, S);
+  if (mode === 'concentrated') return concentratedBeam(I, R, S, Fy);
   const dmm = S.d * 1000, bfm = S.b * 1000, tfm = (S.tf || S.t) * 1000, twm = (S.tw || S.t) * 1000;
   // Shear stress tau = V Q / (I t) at a point of the section (MPa), V in kN.
   const tauAt = (V, y, z) => {
@@ -708,12 +765,14 @@ function steelBeams(I, R, mode) {
   if (mode === 'flexure') fi = failInfo(governing(R, /flexur/i), ltb ? 'the compression flange buckles sideways and the beam twists (lateral-torsional buckling)' : 'a plastic hinge forms at midspan and the flanges buckle locally');
   const g = mode === 'deflection' ? (R.checks || []).find((c) => /deflection/i.test(c.name)) : null;
   const F = fields((x) => Mr * mShape(x, L), (x) => (4 * Mr / L) * vShape(x, L), L);
+  // Bearing stiffeners over the supports only when the support check (web yielding and crippling) needs them.
+  const sup = mode === 'flexure' && D.support, st = sup && sup.stiffen;
   return finish({
-    parts: steelBeamParts(L, S), hasRebar: false, cracks: [], loads: beamLoads(L, S.d), mainName: 'Steel',
+    parts: steelBeamParts(L, S, null, { stiffAt: st ? [0.03, L - 0.03] : [] }), hasRebar: false, cracks: [], loads: beamLoads(L, S.d), mainName: 'Steel',
     stresses: [F.bend, F.vm, F.shear],
     disp: beamDisp({ L, h: S.d, amp: mode === 'deflection' ? Math.max(L / 60, num(rv(R, /^Δ$/, 10), 10) / 1000 * 20) : L / 60, fail: fi ? (ltb ? null : 'hinge') : null, xs: L / 2, ltb: ltb ? 0.25 : 0, web }),
     ampText: mode === 'deflection' ? 'Deflection drawn about 20 times the computed value.' + (g ? ' Deflection D/C ' + g.dc.toFixed(2) + (g.dc > 1 ? ' (exceeds the limit).' : '.') : '') : 'Movements are exaggerated. Simple span with uniform load, drawn for illustration.',
-    note: S.label + ' on a simple span with a uniform load (illustrative span).'
+    note: S.label + ' on a simple span with a uniform load (illustrative span).' + (sup ? (st ? ' The webs over the supports need bearing stiffeners (drawn).' : ' The webs over the supports need no stiffeners.') : '')
   }, fi);
 }
 // Vertical member: flange width along x, depth along z (strong-axis bending moves it along z).

@@ -105,7 +105,7 @@ export function steelSection(type, dm) {
   const r = type === 'I' ? 0 : clamp(((dm.kdes || 0) * k - tRoot) || 1.2 * tw, 0.3 * tw, 3 * tw), rt = S ? 0.35 * tToe : 0;
   const pts = [[-bf / 2, 0, 0], [bf / 2, 0, 0], [bf / 2, tToe, rt], [tw / 2, tRoot, r], [tw / 2, d - tRoot, r], [bf / 2, d - tToe, rt], [bf / 2, d, 0],
     [-bf / 2, d, 0], [-bf / 2, d - tToe, rt], [-tw / 2, d - tRoot, r], [-tw / 2, tRoot, r], [-bf / 2, tToe, rt]];
-  return { kind: 'I', loops: [refine(rounded(pts, n), d / 10)], d, b: bf, tw, tf, tRoot, pc: 0, qc: d / 2 };
+  return { kind: 'I', loops: [refine(rounded(pts, n), d / 10)], d, b: bf, tw, tf, tRoot, r, pc: 0, qc: d / 2 };
 }
 // Is the section point (p, q) in the web of an I or C section (for web shear and web buckling)?
 export function inWeb(sec, p, q) {

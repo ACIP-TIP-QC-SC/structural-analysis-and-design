@@ -10,6 +10,21 @@ Plain HTML, CSS and JavaScript modules. No build step, no framework, no CDN, no 
 is sent to a server. The only library is three.js (MIT), vendored in `vendor/three/` and loaded only
 when a Stress or 3D view is opened.
 
+## Inputs
+
+A red asterisk (*) marks an input that must be given. Inputs without one may be left blank (for example h when d is
+typed, or the optional checks below); a blank required number is flagged. The marks follow each field's `optional`
+flag, so a new field is marked correctly by declaring it.
+
+## Steel beams: webs under concentrated forces
+
+The Beams module has a **Concentrated forces** mode (web local yielding, Section 510.10.2, and web crippling,
+510.10.3; AISC 360-10 J10.2 and J10.3) for an end reaction or a load along the span on a bearing length lb, with the
+end cases (yielding within d of the end, crippling within d/2). When the force exceeds the lesser available strength,
+bearing stiffeners are required (510.10.8) and are drawn in the 3D view; their design is not included. In
+**Flexure**, the optional end reaction and bearing length at the supports run the same two checks over the supports.
+Expected values of the test cases come from `tools/web_concentrated_check.py`.
+
 ## Drawing views
 
 Each module's live drawing has a Drawing / Detailing / Stress / 3D switch and a Play button:

@@ -18,8 +18,11 @@ export function fieldState(f, value, sys) {
   return { cls: '', why: '' };
 }
 
+// Required inputs (a value must be given) carry an asterisk; optional ones (may be left blank) do not.
+export const isRequired = (f) => !f.optional && !f.readonly && !['check', 'action', 'text'].includes(f.type);
+export const reqMark = () => h('span', { class: 'req', title: 'Required', 'aria-hidden': 'true' }, ' *');
 function labelSpan(f) {
-  return h('span', null, f.symbol ? h('span', { class: 'sym' }, f.symbol) : null, f.symbol ? ' ' : null, f.label);
+  return h('span', null, f.symbol ? h('span', { class: 'sym' }, f.symbol) : null, f.symbol ? ' ' : null, f.label, isRequired(f) ? reqMark() : null);
 }
 
 export function barLabel(size, sys) {
@@ -80,10 +83,10 @@ function renderList(f, value, ctx, onChange) {
   // view: the columns shown in this step (the row keeps every column).
   const shown = f.view ? f.columns.filter((c) => f.view.includes(c.key)) : f.columns;
   const wrap = h('div', { class: 'field wide ' + st.cls, 'data-key': f.key });
-  wrap.appendChild(h('span', null, f.symbol ? h('span', { class: 'sym' }, f.symbol) : null, f.symbol ? ' ' : null, f.label));
+  wrap.appendChild(h('span', null, f.symbol ? h('span', { class: 'sym' }, f.symbol) : null, f.symbol ? ' ' : null, f.label, (f.minRows == null || f.minRows > 0) && !f.optional ? reqMark() : null));
   const head = h('tr', null, h('th', { scope: 'col' }, f.indexLabel || '#'), shown.map((c) => {
     const un = typeof c.quantity === 'function' ? (c.unitHint ? c.unitHint(ctx.sys) : '') : unitLabel(c.quantity, ctx.sys);
-    return h('th', { scope: 'col', class: c.readonly ? 'ro' : null, title: c.title || null }, c.label + (un ? ' (' + un + ')' : ''));
+    return h('th', { scope: 'col', class: c.readonly ? 'ro' : null, title: c.title || null }, c.label + (un ? ' (' + un + ')' : ''), !c.readonly && !c.optional && c.type !== 'select' && !c.enabledIf ? reqMark() : null);
   }), h('th', null, h('span', { class: 'sr' }, 'Remove')));
   const body = h('tbody');
   const setCell = (i, key, val, structural) => {
@@ -168,7 +171,7 @@ export function renderField(f, value, ctx, onChange) {
   const un = unitLabel(f.quantity, sys);
   const st = fieldState(f, value, sys);
   const input = h('input', { type: 'number', step: 'any', inputmode: 'decimal', id, 'data-key': f.key, value: typeof value === 'number' && isFinite(value) ? String(value) : '',
-    'aria-invalid': st.cls === 'bad' ? 'true' : null, readonly: f.readonly ? true : null,
+    'aria-invalid': st.cls === 'bad' ? 'true' : null, 'aria-required': isRequired(f) ? 'true' : null, readonly: f.readonly ? true : null,
     onInput: (e) => { const t = e.target.value.trim(); onChange(f.key, t === '' ? '' : Number(t), false); } });
   const why = h('span', { class: 'why', 'data-why': f.key }, st.why);
   if (f.choices) {
