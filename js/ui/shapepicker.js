@@ -45,7 +45,7 @@ export function shapePicker(f, value, onPick) {
   search.addEventListener('input', () => fill(search.value));
   fill('');
   if (!cache) loadShapes().then(() => fill(search.value));
-  wrap.appendChild(h('label', { for: id }, f.label));
+  wrap.appendChild(h('label', { for: id }, f.label, h('span', { class: 'req', title: 'Required', 'aria-hidden': 'true' }, ' *')));
   wrap.appendChild(h('span', { class: 'inwrap' }, search));
   wrap.appendChild(h('span', { class: 'inwrap' }, sel));
   return wrap;

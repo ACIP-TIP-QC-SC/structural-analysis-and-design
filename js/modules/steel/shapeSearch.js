@@ -6,7 +6,7 @@ import { S, u, dc, res, fail, verdictOf } from '../../core/steps.js';
 // Field keys used by the steel calc files, and the shape table column each one comes from.
 const COLS = {
   Ag: 'A', dsec: 'd', bf: 'bf', tf: 'tf', tw: 'tw', bf2tf: 'bf_2tf', htw: 'h_tw', Ix: 'Ix', Zx: 'Zx', Sx: 'Sx', rx: 'rx',
-  Iy: 'Iy', Zy: 'Zy', Sy: 'Sy', ry: 'ry', J: 'J', rts: 'rts', ho: 'ho'
+  Iy: 'Iy', Zy: 'Zy', Sy: 'Sy', ry: 'ry', J: 'J', rts: 'rts', ho: 'ho', kdes: 'kdes'
 };
 export const TYPE_NAMES = { W: 'W', S: 'S', C: 'C', L: 'L', HSS: 'HSS', HSSR: 'round HSS', PIPE: 'pipe' };
 

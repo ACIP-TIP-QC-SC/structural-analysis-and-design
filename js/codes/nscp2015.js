@@ -304,6 +304,15 @@ const steel = {
     cb: { num: 12.5, max: 2.5, a: 3, b: 4, c: 3, cap: 3.0, Rm: 1.0 },   // Eq. 506.1-1
     minorCap: 1.6                                                // Eq. 506.6-1
   },
+  // Webs under concentrated forces, Section 510.10 (AISC 360-10 J10). Rn in N with mm and MPa.
+  concentrated: {
+    // 510.10.2 web local yielding: Rn = Fy tw (5k + lb) away from the end, Fy tw (2.5k + lb) when the force is
+    // applied within d of the member end.
+    yielding: { interior: 5, end: 2.5, endWithin: 1.0, phi: 1.00, omega: 1.50 },
+    // 510.10.3 web crippling: Rn = c tw^2 [1 + a (lb/d) (tw/tf)^1.5] sqrt(E Fy tf / tw), c = 0.80 at least d/2 from
+    // the end, 0.40 nearer the end; near the end with lb/d > 0.2 the bracket is [1 + (4 lb/d - 0.2)(tw/tf)^1.5].
+    crippling: { interior: 0.80, end: 0.40, a: 3, longA: 4, longB: 0.2, lbdLimit: 0.2, endWithin: 0.5, exp: 1.5, phi: 0.75, omega: 2.00 }
+  },
   shear: {
     k: 0.6,
     rolled: { limit: 2.24, phi: 1.00, omega: 1.50, Cv: 1.0 },    // 507.2.1(a)
@@ -609,6 +618,9 @@ const clauses = {
   'steel.flex.flb': c5('506.3.2', 'F3.2'),
   'steel.flex.minor': c5('506.6', 'F6'),
   'steel.shear': c5('507.2.1', 'G2.1'),
+  'steel.webYield': c5('510.10.2 (Eqs. 510.10-2, 510.10-3)', 'J10.2'),
+  'steel.webCrippling': c5('510.10.3 (Eqs. 510.10-4, 510.10-5a, 510.10-5b)', 'J10.3'),
+  'steel.bearingStiffener': c5('510.10.8', 'J10.8'),
   'steel.deflection': c5('512.3', 'L3'),
   'bp.bearing': c5('510.8 (Eqs. 510.8-1, 510.8-2)', 'J8 (Eqs. J8-1, J8-2)'),
   'bp.anchor': c5('510.9', 'J9'),

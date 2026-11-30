@@ -2,7 +2,7 @@
 // live drawing, verdict, key results and worked solution. There is no Solve button:
 // every input change recalculates at once.
 import { h, clear } from './dom.js';
-import { renderField, refreshStates, fieldState, barLabel } from './field.js';
+import { renderField, refreshStates, fieldState, barLabel, isRequired } from './field.js';
 import { modeTabs } from './tabs.js';
 import { stepBar } from './stepbar.js';
 import { verdictBanner, stickyStrip } from './verdict.js';
@@ -281,6 +281,9 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
       });
       if (!mine.length) grid.appendChild(h('p', { class: 'muted small', style: 'margin:0;grid-column:1/-1' }, 'Nothing to enter in this step for the current choices.'));
       card.appendChild(grid);
+      // Legend for the asterisks, when the step has both kinds or any required input.
+      const needs = (f) => (f.type === 'shape' || isRequired(f)) && !(f.type === 'list' && f.minRows === 0);
+      if (mine.some(needs)) card.appendChild(h('p', { class: 'muted small reqnote', style: 'margin:12px 0 0' }, h('span', { class: 'req' }, '*'), ' Required. ' + (mine.some((f) => f.optional) ? 'Inputs without * may be left blank.' : '')));
       const help = def.stepHelp ? def.stepHelp(name, st.mode, method(), st.vals) : (st.step === 1 ? 'The drawing redraws to scale as you type.' : '');
       if (help) card.appendChild(h('p', { class: 'muted small', style: 'margin:16px 0 0' }, help));
     }

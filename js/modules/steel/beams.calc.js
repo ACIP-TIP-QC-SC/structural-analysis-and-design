@@ -50,16 +50,41 @@ export function shearStrengthI(p, ed) {
   return { Aw, rolled: false, lim, a, b, Cv, pair: H.other, Vn: H.k * p.Fy * Aw * Cv };
 }
 
+// Web local yielding and web crippling under a concentrated force or reaction (Section 510.10), N.
+// p: { d, tw, tf, k, lb, Fy, x } with x the distance from the member end to the force.
+export function webStrength(p, ed) {
+  const C = ed.steel.concentrated, Y = C.yielding, K = C.crippling, E = ed.steel.E;
+  const endY = p.x <= Y.endWithin * p.d, endC = p.x < K.endWithin * p.d;
+  const RnY = p.Fy * p.tw * ((endY ? Y.end : Y.interior) * p.k + p.lb);
+  const lbd = p.lb / p.d, ratio = Math.pow(p.tw / p.tf, K.exp), root = Math.sqrt(E * p.Fy * p.tf / p.tw);
+  const longEnd = endC && lbd > K.lbdLimit;
+  const bracket = longEnd ? 1 + (K.longA * lbd - K.longB) * ratio : 1 + K.a * lbd * ratio;
+  const c = endC ? K.end : K.interior;
+  return { endY, endC, lbd, longEnd, bracket, c, ratio, root, RnY, RnC: c * p.tw * p.tw * bracket * root };
+}
+
 export function compute(input, ctx) { return main(input, ctx).vals; }
 export function solve(input, ctx) { return main(input, ctx).result; }
 
 // Design: the lightest W or S shape for the mode's check. In Flexure an optional required shear is checked too.
+// In Flexure an optional required shear (the end reaction) is checked too, and with a bearing length at the supports
+// the webs over the supports are checked for local yielding and crippling (Section 510.10).
 function main(input, ctx) {
-  if (input.task !== 'design') return run(input, ctx);
-  const withShear = input.mode === 'flexure' && input.Vd > 0;
-  const both = (p, c) => combine([run(p, c)].concat(withShear ? [run(Object.assign({}, p, { mode: 'shear', V: input.Vd }), c)] : []), ['shear']);
-  const what = input.mode === 'deflection' ? 'the deflection limit' : input.mode === 'shear' ? 'the required shear strength' : 'the required flexural strength' + (withShear ? ' and shear strength' : '');
-  return designShape({ input, ctx, run: both, types: ['W', 'S'], criteria: what, clause: input.mode === 'deflection' ? 'steel.deflection' : input.mode === 'shear' ? 'steel.shear' : 'steel.flex.yield' });
+  const withShear = input.mode === 'flexure' && input.Vd > 0, withSup = withShear && input.lbSup > 0;
+  const both = (p, c) => {
+    const list = [run(p, c)];
+    if (withShear) list.push(run(Object.assign({}, p, { mode: 'shear', V: input.Vd }), c));
+    if (withSup) list.push(run(Object.assign({}, p, { mode: 'concentrated', Ru: input.Vd, lb: input.lbSup, loc: 'reaction', support: true }), c));
+    const sup = withSup ? list[list.length - 1].result : null, out = combine(list, ['shear', 'at the supports']);
+    if (sup && out.result.ok) out.result.diagram.support = { lb: input.lbSup, k: p.kdes, stiffen: !sup.verdict.pass, RnY: sup.diagram.RnY, RnC: sup.diagram.RnC };
+    return out;
+  };
+  if (input.task !== 'design') return input.mode === 'flexure' ? both(input, ctx) : run(input, ctx);
+  const what = input.mode === 'deflection' ? 'the deflection limit' : input.mode === 'shear' ? 'the required shear strength'
+    : input.mode === 'concentrated' ? 'web local yielding and web crippling under the concentrated force, without stiffeners'
+      : 'the required flexural strength' + (withShear ? ' and shear strength' : '') + (withSup ? ', with the webs over the supports unstiffened' : '');
+  const clause = input.mode === 'deflection' ? 'steel.deflection' : input.mode === 'shear' ? 'steel.shear' : input.mode === 'concentrated' ? 'steel.webYield' : 'steel.flex.yield';
+  return designShape({ input, ctx, run: both, types: ['W', 'S'], criteria: what, clause });
 }
 
 function run(input, ctx) {
@@ -108,6 +133,39 @@ function run(input, ctx) {
     out.checks.push(check('Shear strength', [asd ? 'Va' : 'Vu', input.V, F], [asd ? 'Vn/Ω' : 'φVn', Va, F], input.V / Va, 'steel.shear'));
     out.results = [res('Aw', s.Aw, 'area'), res('Cv', s.Cv), res('Vn', Vn, F), res('Available strength', Va, F)];
     Object.assign(vals, { Aw: s.Aw, shearLimit: s.lim, Cv: s.Cv, Vn, LRFD: s.pair.phi * Vn, ASD: Vn / s.pair.omega, avail: Va });
+    return done();
+  }
+
+  if (input.mode === 'concentrated') {
+    const C = SE.concentrated, Y = C.yielding, K = C.crippling, E = SE.E;
+    if (!positive(input, ['dsec', 'tw', 'tf', 'kdes', 'lb']) || !(input.Ru >= 0)) return stop('d, tw, tf, k, the bearing length lb and the force need positive numbers.');
+    const reaction = input.loc !== 'load', x = reaction ? 0 : input.xEnd;
+    if (!(x >= 0)) return stop('Give the distance from the member end to the force (0 or more).');
+    if (input.kdes <= input.tf || input.kdes >= input.dsec / 2) return stop('k must be more than tf and less than d / 2.');
+    const d = input.dsec, tw = input.tw, tf = input.tf, k = input.kdes, lb = input.lb, Ru = input.Ru;
+    const w = webStrength({ d, tw, tf, k, lb, Fy, x }, ed), dem = asd ? 'Ra' : 'Ru';
+    const aY = available(w.RnY / 1e3, Y, method), aC = available(w.RnC / 1e3, K, method);
+    const where = reaction ? (input.support ? 'Reaction at the support (at the member end)' : 'Reaction at the member end') : 'Force at x from the member end';
+    out.diagram = Object.assign({ kind: 'concentrated', asd, reaction, x, lb, k, Ru, endY: w.endY, endC: w.endC, RnY: aY, RnC: aC, chips: [[label + ': '].concat(S`Fy = ${u(Fy, ST)}`), S`lb = ${u(lb, L)}, k = ${u(k, L)}`] }, sec);
+    rec.add('Position of the force', S`end case for local yielding when x ≤ d;  end case for crippling when x < d / 2`,
+      S`x = ${u(x, L)}, d = ${u(d, L)}`, [where + ': ' + (w.endY ? 'end' : 'interior') + ' case for yielding, ' + (w.endC ? 'end' : 'interior') + ' case for crippling.'], 'steel.webYield');
+    const kY = w.endY ? Y.end : Y.interior;
+    rec.add('Web local yielding', S`Rn = Fy · tw · (${kY} k + lb)`, S`Rn = ${v(Fy, ST)} · ${v(tw, L)} · (${kY} · ${v(k, L)} + ${v(lb, L)})`,
+      asd ? S`Rn = ${u(w.RnY / 1e3, F)};  Rn / Ω = ${v(w.RnY / 1e3, F)} / ${Y.omega} = ${u(aY, F)}` : S`Rn = ${u(w.RnY / 1e3, F)};  φRn = ${Y.phi} · ${v(w.RnY / 1e3, F)} = ${u(aY, F)}`, 'steel.webYield',
+      'The force spreads through the flange and fillet at 2.5 to 1 to the toe of the fillet (the k line).');
+    const br = w.longEnd ? S`[1 + (${K.longA} lb / d − ${K.longB}) (tw / tf)^${K.exp}]` : S`[1 + ${K.a} (lb / d) (tw / tf)^${K.exp}]`;
+    rec.add('Web crippling', S`Rn = ${w.c} tw² ${br} √(E Fy tf / tw)`,
+      S`lb / d = ${w.lbd};  (tw / tf)^${K.exp} = ${w.ratio};  Rn = ${w.c} · ${v(tw, L)}² · ${w.bracket} · √(${v(E, ST)} · ${v(Fy, ST)} · ${v(tf, L)} / ${v(tw, L)})`,
+      asd ? S`Rn = ${u(w.RnC / 1e3, F)};  Rn / Ω = ${v(w.RnC / 1e3, F)} / ${K.omega} = ${u(aC, F)}` : S`Rn = ${u(w.RnC / 1e3, F)};  φRn = ${K.phi} · ${v(w.RnC / 1e3, F)} = ${u(aC, F)}`, 'steel.webCrippling',
+      w.endC ? (w.longEnd ? 'Near the end with lb / d > ' + K.lbdLimit + '.' : 'Near the end with lb / d ≤ ' + K.lbdLimit + '.') : 'At least d / 2 from the end.');
+    const gov = Math.min(aY, aC);
+    if (Ru > gov) rec.add('Stiffeners', S`${dem} > the lesser available strength: bearing stiffeners are required`, S`${dem} = ${u(Ru, F)}, lesser available strength = ${u(gov, F)}`,
+      S`stiffeners carry at least ${u(Ru - gov, F)}`, 'steel.bearingStiffener', 'Full-depth bearing stiffeners on both sides of the web, fitted or welded to the loaded flange. Their design (as a column of web and stiffeners) is not part of this calculator.');
+    out.checks.push(check('Web local yielding' + (input.support ? ' at the supports' : ''), [dem, Ru, F], [asd ? 'Rn/Ω' : 'φRn', aY, F], Ru / aY, 'steel.webYield'));
+    out.checks.push(check('Web crippling' + (input.support ? ' at the supports' : ''), [dem, Ru, F], [asd ? 'Rn/Ω' : 'φRn', aC, F], Ru / aC, 'steel.webCrippling'));
+    out.results = [res('Rn, web local yielding', w.RnY / 1e3, F), res('Available, web local yielding', aY, F), res('Rn, web crippling', w.RnC / 1e3, F), res('Available, web crippling', aC, F),
+      res('Stiffeners', Ru > gov ? 'required' : 'not required', 'text')];
+    Object.assign(vals, { endY: w.endY, endC: w.endC, lbd: w.lbd, RnY: w.RnY / 1e3, RnC: w.RnC / 1e3, availY: aY, availC: aC, LRFDY: Y.phi * w.RnY / 1e3, ASDY: w.RnY / 1e3 / Y.omega, LRFDC: K.phi * w.RnC / 1e3, ASDC: w.RnC / 1e3 / K.omega, stiffen: Ru > gov });
     return done();
   }
 

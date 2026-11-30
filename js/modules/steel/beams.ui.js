@@ -3,14 +3,15 @@ import { solve } from './beams.calc.js';
 import presets from '../../../presets/steel-beams.js';
 import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
-import { canvas, fit, rect, line, text, cap, path, iShape, arrow, lineChart, hatch, poly } from '../../ui/drawing.js';
+import { canvas, fit, rect, line, text, cap, path, iShape, arrow, lineChart, hatch, poly, dimH } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
 
 const DIMS = ['dsec', 'bf', 'tf', 'tw'];
-const PROPS = { flexure: ['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Zy', 'Sy'], shear: ['dsec', 'tw', 'htw'], deflection: ['Ix'] };
+const PROPS = { flexure: ['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Zy', 'Sy'], shear: ['dsec', 'tw', 'htw'], deflection: ['Ix'], concentrated: ['dsec', 'tw', 'tf', 'kdes'] };
 
 function fields(mode, method, val, ed) {
-  const extra = mode === 'deflection' ? ['Ag'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
+  // k is needed by the web checks: required in Concentrated forces, optional in Flexure (support check).
+  const extra = mode === 'deflection' ? ['Ag'] : mode === 'flexure' ? ['kdes'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
   const keys = PROPS[mode].concat(opt);
   const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
   if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
@@ -26,6 +27,13 @@ function fields(mode, method, val, ed) {
   }
   f.push(...gradeFields(ed, val, 'Material', 'A992', false));
   if (mode === 'shear') { f.push(num('V', 'required shear strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', 250)); return f; }
+  if (mode === 'concentrated') {
+    f.push(sel('loc', 'Force', 'Loads', 'reaction', [{ value: 'reaction', label: 'Reaction at the member end' }, { value: 'load', label: 'Concentrated load along the span' }], { wide: true }));
+    if (val.loc === 'load') f.push(num('xEnd', 'distance from the member end to the force', 'x', 'length_mm', 'Loads', 1000, { min: 0 }));
+    f.push(num('lb', 'bearing length (along the beam)', 'lb', 'length_mm', 'Loads', 100),
+      num('Ru', 'required strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Ra' : 'Ru', 'force', 'Loads', 150));
+    return f;
+  }
   f.push(sel('axis', 'Bending axis', 'Bracing', 'major', [{ value: 'major', label: 'Major axis (x)' }, { value: 'minor', label: 'Minor axis (y)' }]));
   if (val.axis !== 'minor') {
     f.push(num('Lb', 'unbraced length', 'Lb', 'length_mm', 'Bracing', 1200), sel('cbFrom', 'Cb', 'Bracing', 'typed', [{ value: 'typed', label: 'Typed value' }, { value: 'moments', label: 'From Mmax, MA, MB, MC' }]));
@@ -33,7 +41,8 @@ function fields(mode, method, val, ed) {
     else f.push(num('Cb', 'lateral-torsional buckling factor', 'Cb', 'ratio', 'Bracing', 1.0, { min: 1, max: 3 }));
   }
   f.push(num('Mreq', 'required flexural strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Ma' : 'Mu', 'moment', 'Loads', 120));
-  if (isDesign(val)) f.push(num('Vd', 'required shear strength (optional, checked too)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true }));
+  f.push(num('Vd', 'required shear strength, the end reaction (optional, checked too)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true }));
+  if (val.axis !== 'minor') f.push(num('lbSup', 'bearing length at the supports (optional: checks web yielding and crippling over the supports)', 'lb', 'length_mm', 'Loads', null, { optional: true }));
   return f;
 }
 
@@ -43,6 +52,28 @@ function section(svg, D, x, y, w, hh, shear) {
   svg.add(iShape(F.x(D.bf / 2), F.y(0), D.dsec * k, D.bf * k, Math.max(D.tf * k, 2), Math.max(D.tw * k, 1.5)));
   if (shear) svg.add(rect(F.x(D.bf / 2) - Math.max(D.tw * k, 1.5) / 2, F.y(0), Math.max(D.tw * k, 1.5), D.dsec * k, 'comp'));
   svg.add(cap(F.x(D.bf / 2), y + hh + 34, 'Section'));
+}
+
+// Elevation of the web at the force: flanges, the fillet toe (k line), the bearing plate lb and the 2.5 : 1 spread of
+// the force through the flange to the k line (one side at the member end).
+function drawConcentrated(D, o) {
+  const svg = canvas(520, 250, 'Web elevation at the concentrated force with the bearing length and the 2.5 to 1 spread', o);
+  const len = Math.max(3 * D.dsec, D.lb + 6 * D.k + 2 * D.dsec), F = fit(len, D.dsec, 40, 40, 300, 110), k = F.k;
+  const top = F.y(0), bot = F.y(D.dsec), x0 = F.x(0), x1 = F.x(len), tf = Math.max(D.tf * k, 2), kk = D.k * k;
+  const xs = D.reaction ? x0 : F.x(Math.min(Math.max(D.dsec, len / 2 - D.lb / 2), len - D.lb - D.dsec / 2));
+  svg.add(rect(x0, top, x1 - x0, bot - top, 'conc'), line(x0, top + tf, x1, top + tf, 'ax'), line(x0, bot - tf, x1, bot - tf, 'ax'));
+  svg.add(line(x0, bot - kk, x1, bot - kk, 'dash'), text(x1 + 6, bot - kk + 4, 'k line'));
+  if (D.reaction) svg.add(line(x0, top - 10, x0, bot + 10, 'ax'), text(x0 - 4, top - 14, 'end', 'end'));
+  const pl = D.lb * k;
+  svg.add(rect(xs, bot, pl, 7, 'steel'), hatch(xs - 6, xs + pl + 6, bot + 7));
+  const lx = D.endY ? xs : xs - 2.5 * kk, rx = xs + pl + 2.5 * kk;
+  svg.add(poly([[xs, bot], [xs + pl, bot], [rx, bot - kk], [lx, bot - kk]], 'comp'));
+  svg.add(arrow(xs + pl / 2, bot + 62, xs + pl / 2, bot + 9), text(xs + pl / 2 + 6, bot + 56, D.reaction ? 'R' : 'P'));
+  svg.add(dimH(lx, rx, bot + 24, (D.endY ? '2.5k + lb = ' : '5k + lb = ') + o.fq((D.endY ? 2.5 : 5) * D.k + D.lb, 'length_mm'), true));
+  svg.add(text(360, 70, 'Web local yielding:'), text(360, 86, (D.asd ? 'Rn/Ω = ' : 'φRn = ') + o.fq(D.RnY, 'force')), text(360, 110, 'Web crippling:'), text(360, 126, (D.asd ? 'Rn/Ω = ' : 'φRn = ') + o.fq(D.RnC, 'force')));
+  svg.add(text(360, 150, D.Ru > Math.min(D.RnY, D.RnC) ? 'Bearing stiffeners required' : 'No stiffeners required'));
+  svg.add(cap(200, 240, 'Web at the ' + (D.reaction ? 'end reaction' : 'concentrated load') + ' (lb = ' + o.fq(D.lb, 'length_mm') + ')'));
+  return svg;
 }
 
 function draw(result, o) {
@@ -57,6 +88,7 @@ function draw(result, o) {
     svg.add(cap(260, 190, 'Deflected shape (not to scale), L = ' + o.fq(D.span, 'length_mm')));
     return svg;
   }
+  if (D.kind === 'concentrated') return drawConcentrated(D, o);
   if (D.kind === 'shear' || D.minor || !D.curve) {
     const svg = canvas(520, 240, 'Cross-section of the beam', o);
     section(svg, D, 190, 30, 140, 160, D.kind === 'shear');
@@ -75,10 +107,12 @@ function draw(result, o) {
 export default {
   id: 'steel/beams', group: 'steel', title: 'Beams',
   methods: ['LRFD', 'ASD'],
-  modes: [{ id: 'flexure', label: 'Flexure', icon: 'ishape' }, { id: 'shear', label: 'Shear', icon: 'shearI' }, { id: 'deflection', label: 'Deflection', icon: 'deflect' }],
-  steps: (mode) => (mode === 'flexure' ? ['Setup', 'Section', 'Material', 'Bracing', 'Loads', 'Results'] : mode === 'shear' ? ['Setup', 'Section', 'Material', 'Loads', 'Results'] : ['Setup', 'Section', 'Loading', 'Results']),
+  modes: [{ id: 'flexure', label: 'Flexure', icon: 'ishape' }, { id: 'shear', label: 'Shear', icon: 'shearI' }, { id: 'concentrated', label: 'Concentrated forces', icon: 'shearI' }, { id: 'deflection', label: 'Deflection', icon: 'deflect' }],
+  steps: (mode) => (mode === 'flexure' ? ['Setup', 'Section', 'Material', 'Bracing', 'Loads', 'Results'] : mode === 'shear' || mode === 'concentrated' ? ['Setup', 'Section', 'Material', 'Loads', 'Results'] : ['Setup', 'Section', 'Loading', 'Results']),
   tasks: () => MEMBER_TASKS,
   shapeSearch: true,
   fields, presets, solve, draw,
-  stepHelp: (step, mode, method, val) => (step === 'Section' && isDesign(val) ? DESIGN_HELP : step === 'Bracing' ? 'Lb is the distance between points braced against lateral movement of the compression flange. Cb = 1.0 is conservative.' : step === 'Loading' ? 'Use service loads for deflection. Limits are set by the designer; L/360 is a common limit for live load.' : '')
+  stepHelp: (step, mode, method, val) => (step === 'Section' && isDesign(val) ? DESIGN_HELP + (mode === 'concentrated' ? ' The lightest shape whose web needs no stiffeners is chosen.' : '') :
+    step === 'Loads' && mode === 'concentrated' ? 'lb is the length of the bearing plate or seat along the beam (at least k for an end reaction). The end case applies to web local yielding when the force is within d of the member end, and to web crippling within d / 2.' :
+    step === 'Loads' && mode === 'flexure' ? 'Give the end reaction and the bearing length at the supports to check the webs over the supports for local yielding and crippling (Section 510.10). Both may be left blank.' : step === 'Bracing' ? 'Lb is the distance between points braced against lateral movement of the compression flange. Cb = 1.0 is conservative.' : step === 'Loading' ? 'Use service loads for deflection. Limits are set by the designer; L/360 is a common limit for live load.' : '')
 };
