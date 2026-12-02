@@ -362,4 +362,152 @@ export function deflectionModel(inp, R) {
     note: 'Show: deflection draws the elastic curve to an exaggerated scale; press Play to see it grow.'
   });
 }
+
+
+// ---- module 6: influence lines and moving loads. A truck (7.4) drives along +x across the deck and leaves; the
+// influence line of the first function stands behind the structure as a ribbon with a marker under each axle; the
+// HUD counts the response and its running maximum; the structure deflects under the axles (EI, EA constant).
+function vehicleParts(T, S, k, yDeck, x0) {
+  // built with the front axle at x = x0, facing +x; every part has piece 'veh'
+  const out = [], V = (geoms, color, extra) => out.push(P(geoms, 'plate', Object.assign({ role: 'vehicle', piece: 'veh', color, stress: false }, extra || {})));
+  const r = 0.45 * k, yc = yDeck + r * 2.05, W2 = 1.15 * k, len = T.len;
+  const tyre = (x, z0, z1) => V(CY([x, yDeck + r, z0], [x, yDeck + r, z1], r, 1, 18), 0x222428);
+  const hub = (x, z0, z1) => V(CY([x, yDeck + r, z0], [x, yDeck + r, z1], r * 0.45, 1, 12), 0xd7d9dc);
+  T.axles.forEach((a) => {
+    const x = x0 - a.off, dual = a.P > 100;
+    [-1, 1].forEach((sd) => {
+      const zo = sd * W2, zi = sd * (W2 - (dual ? 0.62 : 0.32) * k);
+      tyre(x, Math.min(zo, zi), Math.max(zo, zi));
+      hub(x, sd > 0 ? zo : zo - 0.03 * k, sd > 0 ? zo + 0.03 * k : zo);
+    });
+    V(CY([x, yDeck + r, -W2 + 0.1 * k], [x, yDeck + r, W2 - 0.1 * k], r * 0.18, 1, 8), 0x55595f);
+  });
+  if (T.kind === 'weight' || T.kind === 'cart') {
+    // a small cart (single load) or a unit weight
+    V(BX(x0 - 0.9 * k, x0 + 0.9 * k, yDeck + r * 1.6, yDeck + r * 1.6 + 0.35 * k, -W2 * 0.9, W2 * 0.9), 0x2f6fd0);
+    V(BX(x0 - 0.45 * k, x0 + 0.45 * k, yDeck + r * 1.6 + 0.35 * k, yDeck + r * 1.6 + 1.1 * k, -0.45 * k, 0.45 * k), T.kind === 'weight' ? 0x6b7078 : 0xd0473f);
+    return out;
+  }
+  // chassis
+  V(BX(x0 - len - 0.9 * k, x0 + 1.2 * k, yDeck + r * 1.55, yDeck + r * 1.55 + 0.22 * k, -0.7 * k, 0.7 * k), 0x3a3d42);
+  // cab with a rounded front (two boxes), windscreen, headlights
+  V(BX(x0 - 0.8 * k, x0 + 1.05 * k, yc, yc + 1.55 * k, -W2, W2), 0xd0473f);
+  V(BX(x0 + 1.05 * k, x0 + 1.35 * k, yc, yc + 1.05 * k, -W2 * 0.94, W2 * 0.94), 0xd0473f);
+  V(BX(x0 + 0.86 * k, x0 + 1.08 * k, yc + 0.95 * k, yc + 1.45 * k, -W2 * 0.9, W2 * 0.9), 0x1d2a36, { opacity: 0.7 });
+  [-1, 1].forEach((sd) => V(BX(x0 + 1.35 * k, x0 + 1.4 * k, yc + 0.25 * k, yc + 0.45 * k, sd * 0.55 * k - 0.16 * k, sd * 0.55 * k + 0.16 * k), 0xfff3b0));
+  if (T.kind === 'flatbed') {
+    V(BX(x0 - len - 0.6 * k, x0 - 0.9 * k, yc, yc + 0.18 * k, -W2, W2), 0x8a6a46);
+    const n = Math.max(1, Math.round((len - 0.3) / (1.2 * k)));
+    for (let q = 0; q < n; q++) { const a = x0 - 0.95 * k - ((len - 0.3 * k) * (q + 0.1)) / n, b = a - ((len - 0.3 * k) * 0.8) / n; V(BX(b, a, yc + 0.18 * k, yc + 0.18 * k + 0.8 * k, -W2 * 0.8, W2 * 0.8), 0xc89b5a); }
+  } else if (len > 1.2 * k) {
+    V(BX(x0 - len - 0.7 * k, x0 - 0.95 * k, yc, yc + 2.0 * k, -W2 * 1.02, W2 * 1.02), 0xe4e6e9);
+  }
+  return out;
+}
+const ordAt = (pts, x) => { if (!pts || x < pts[0].x - 1e-9 || x > pts[pts.length - 1].x + 1e-9) return 0; for (let n = 0; n + 1 < pts.length; n++) if (x <= pts[n + 1].x + 1e-12) { const a = pts[n], b = pts[n + 1]; return b.x - a.x < 1e-12 ? a.yr : a.yr + ((b.yl - a.yr) * (x - a.x)) / (b.x - a.x); } return pts[pts.length - 1].yl; };
+
+export function influenceModel(inp, R) {
+  const D = R.diagram || {};
+  if (!D.joints || !D.members || !D.members.length || !D.solved || !D.travel) return null;
+  const T = D.travel, S = sizes(D);
+  const span = Math.max(T.x1 - T.x0, 1e-3), k = clamp(span / 15, 0.12, 1);
+  let parts = structureModel(D, S);
+  if (D.mode === 'truss') {
+    // a through truss: the plane truss drawn on both sides of the deck
+    const zt = 1.15 * k * 1.35 + S.bar;
+    const shift = (pt, dz) => Object.assign({}, pt, { geoms: pt.geoms.map((g) => {
+      const q = Object.assign({}, g);
+      if (g.o) q.o = [g.o[0], g.o[1], g.o[2] + dz];
+      if (g.min) { q.min = [g.min[0], g.min[1], g.min[2] + dz]; q.max = [g.max[0], g.max[1], g.max[2] + dz]; }
+      if (g.a) { q.a = [g.a[0], g.a[1], g.a[2] + dz]; q.b = [g.b[0], g.b[1], g.b[2] + dz]; }
+      if (g.pts) q.pts = g.pts.map((p) => [p[0], p[1], p[2] + dz]);
+      return q;
+    }) });
+    parts = parts.flatMap((pt) => [shift(pt, -zt), shift(pt, zt)]);
+    D.joints.forEach((j) => { if (Math.abs(j.y - (D.deckY || 0)) < 1e-9) parts.push(P(BX(j.x - S.bar, j.x + S.bar, j.y - S.bar, j.y + S.bar, -zt, zt), 'steel', { role: 'joint', joint: D.joints.indexOf(j), color: 0x8f96a0 })); });
+  }
+  const truss = D.mode === 'truss', yd = truss ? D.deckY : 0;
+  const yTop = yd + (truss ? S.bar / 2 : S.dep / 2);
+  const slab = Math.max(0.04 * k, S.bar * 0.6), W2 = 1.15 * k;
+  // the deck: a thin slab (stringers on floor beams for a floor system)
+  if (D.floor) {
+    const yS = yTop + 0.25 * k;
+    D.floor.forEach((x) => parts.push(P(BX(x - 0.12 * k, x + 0.12 * k, yTop, yS, -W2 * 1.3, W2 * 1.3), 'steel', { role: 'deck', color: 0x8f96a0, stress: false })));
+    [-0.6, 0.6].forEach((zz) => parts.push(P(BX(T.x0, T.x1, yS, yS + 0.18 * k, zz * W2 - 0.08 * k, zz * W2 + 0.08 * k), 'steel', { role: 'deck', color: 0xa9afb7, stress: false })));
+  }
+  const yDeck = (D.floor ? yTop + 0.43 * k : yTop) + slab;
+  parts.push(P(BX(T.x0, T.x1, yDeck - slab, yDeck, -W2 * 1.35, W2 * 1.35), 'concrete', { role: 'deck', stress: false, opacity: 0.55 }));
+  // the vehicle at the middle of its trip (static view)
+  const frontAt = (u) => T.x0 + (T.x1 - T.x0 + T.len) * u;
+  const base = frontAt(0.5);
+  parts.push(...vehicleParts(T, S, k, yDeck, base));
+  // the influence line of the first function, behind the structure, with a marker under each axle
+  const F = (D.fns || [])[0];
+  const zIL = -(W2 * 1.35 + 0.8 * k + S.wid);
+  let scIL = 0, yIL = 0;
+  if (F) {
+    const big = Math.max(1e-12, ...F.pts.flatMap((p) => [Math.abs(p.yl), Math.abs(p.yr)]));
+    scIL = (0.18 * span) / big; yIL = yDeck;
+    const pts = []; F.pts.forEach((p, n) => { if (n) pts.push([p.x, p.yl]); pts.push([p.x, p.yr]); });
+    const pos = [], neg = [];
+    for (let n = 0; n + 1 < pts.length; n++) {
+      let [xa, va] = pts[n], [xb, vb] = pts[n + 1];
+      if (xb - xa < 1e-12) continue;
+      const add = (a, b, ya, yb) => { const loop = [[a, 0], [b, 0], [b, yb * scIL], [a, ya * scIL]]; (ya + yb >= 0 ? pos : neg).push(EXT([loop], [0, yIL, zIL], [0, 0, 1], [1, 0, 0], [0, 1, 0], 0.02 * k, 1)); };
+      if (va * vb < 0) { const xz = xa + (va / (va - vb)) * (xb - xa); add(xa, xz, va, 0); add(xz, xb, 0, vb); } else add(xa, xb, va, vb);
+    }
+    if (pos.length) parts.push(P(pos, 'plate', { role: 'il', color: 0xd0473f, opacity: 0.5, stress: false, shadow: false }));
+    if (neg.length) parts.push(P(neg, 'plate', { role: 'il', color: 0x2f6fd0, opacity: 0.5, stress: false, shadow: false }));
+    parts.push(P(BX(T.x0, T.x1, yIL - 0.01 * k, yIL + 0.01 * k, zIL - 0.02 * k, zIL + 0.04 * k), 'steel', { role: 'il', color: 0x55595f, stress: false }));
+    T.axles.forEach((a, j) => { const x = base - a.off; parts.push(P(CY([x, yIL + ordAt(F.pts, x) * scIL, zIL - 0.06 * k], [x, yIL + ordAt(F.pts, x) * scIL, zIL + 0.1 * k], 0.12 * k, 1, 14), 'plate', { role: 'marker', axle: j, color: 0x1f9d55, stress: false })); });
+  }
+  // the movement at u (0 to 1 over the trip); the structure under the axles from the precomputed shapes
+  const uOf = (t) => clamp((t - 0.04) / 0.9, 0, 1);
+  const amp = (0.03 * span) / Math.max(1e-30, T.big);
+  const shapeIdx = (u) => { const f = u * (T.shapes.length - 1), i = Math.floor(f); return [i, Math.min(T.shapes.length - 1, i + 1), f - i]; };
+  const memDisp = (kk, x, y, u) => {
+    const [i0, i1, w] = shapeIdx(u), a = T.shapes[i0], b = T.shapes[i1];
+    const one = (sh) => (sh && sh[kk] ? shapeAt(sh[kk], along(D, kk, x, y)) : [0, 0]);
+    const da = one(a), db = one(b);
+    return [(da[0] * (1 - w) + db[0] * w) * amp, (da[1] * (1 - w) + db[1] * w) * amp];
+  };
+  const deckMembers = D.members.map((m, kk) => [m, kk]).filter(([m]) => Math.abs(D.joints[m.i].y - yd) < 1e-9 && Math.abs(D.joints[m.j].y - yd) < 1e-9);
+  const deckDy = (x, u) => {
+    const hit = deckMembers.find(([m]) => { const a = D.joints[m.i].x, b = D.joints[m.j].x; return x >= Math.min(a, b) - 1e-9 && x <= Math.max(a, b) + 1e-9; });
+    return hit ? memDisp(hit[1], x, yd, u)[1] : 0;
+  };
+  const response = (front) => (F ? T.axles.reduce((acc, a) => acc + a.P * ordAt(F.pts, front - a.off), 0) : 0);
+  const q = F && (F.f.kind === 'M' || F.f.kind === 'Mr') ? ' kN·m' : ' kN';
+  const f4 = (x) => String(Number((Math.abs(x) < 1e-9 ? 0 : x).toPrecision(4)));
+  return finishModel({
+    parts, hasRebar: false, cracks: [],
+    loads: T.axles.map((a) => { const r = 0.45 * k, yc = yDeck + r * 2.05; const top = T.kind === 'weight' || T.kind === 'cart' ? yDeck + r * 1.6 + 1.1 * k : T.kind === 'flatbed' ? yc + 1.0 * k : T.len > 1.2 * k ? yc + 2.0 * k : yc + 1.55 * k; return { p: [base - a.off, top + 0.05 * k, 0], dir: [0, -1, 0], len: 1.0 * k, piece: 'veh', color: 0x7a3db8 }; }),
+    view: [0.42, 0.42, 1.25], ground: true, motion: 'cycle',
+    fitKey: 'il|' + D.joints.length + '|' + T.x0 + '|' + T.x1,
+    hud: (s) => {
+      const u = uOf(s.t || 0), front = frontAt(u);
+      if (!F) return ['Truck at x = ' + f4(front) + ' m (front axle)'];
+      let run = -Infinity; for (let n = 0; n <= 60; n++) run = Math.max(run, response(frontAt((u * n) / 60)));
+      const best = (R.results || []).find((r) => r.label === F.f.label + ' max');
+      return [F.f.label + ' now: ' + f4(response(front)) + q + '   running max: ' + f4(run) + q + (best ? '   (largest, from the loading positions: ' + f4(best.value) + q + ')' : ''),
+        (T.kind === 'flatbed' ? 'Uniform live load on a flatbed of the loaded length (' + f4(T.loaded) + ' m)' : T.kind === 'truck' ? 'Axles: ' + T.axles.map((a) => f4(a.P)).join(', ') + ' kN' : 'Load: ' + f4(T.axles[0].P) + ' kN') + '; deflections exaggerated'];
+    },
+    disp(x, y, z, part, s) {
+      const u = uOf(s.t || 0), front = frontAt(u), dx = front - base;
+      if (part.piece === 'veh' || part.role === 'vehicle') {
+        // the vehicle stays rigid: it sits on the mean deflection under its axles
+        const on = T.axles.map((a) => front - a.off).filter((xa) => xa >= T.x0 && xa <= T.x1);
+        return [dx, on.length ? on.reduce((acc, xa) => acc + deckDy(xa, u), 0) / on.length : 0, 0];
+      }
+      if (part.role === 'marker' && F) { const a = T.axles[part.axle], xb = base - a.off, xn = xb + dx; return [dx, (ordAt(F.pts, xn) - ordAt(F.pts, xb)) * scIL, 0]; }
+      if (part.role === 'il' || part.role === 'support' || part.piece === 'S') return [0, 0, 0];
+      if (part.role === 'deck') return [0, deckDy(clamp(x, T.x0, T.x1), u), 0];
+      if (part.member != null) { const d = memDisp(part.member, x, y, u); return [d[0], d[1], 0]; }
+      if (part.joint != null) { const kk = D.members.findIndex((m) => m.i === part.joint || m.j === part.joint); if (kk < 0) return [0, 0, 0]; const m = D.members[kk], J = D.joints[part.joint]; const d = memDisp(kk, J.x, J.y, u); void m; return [d[0], d[1], 0]; }
+      return [0, 0, 0];
+    },
+    ampText: 'The structure deflects under the axles (EI and EA constant, exaggerated).',
+    note: F ? 'Behind the structure: the influence line of ' + F.f.label + ' (red +, blue −). Press Play: the truck crosses and a marker follows each axle on the line.' : 'Press Play: the truck crosses the beam.'
+  });
+}
 export { TUBE };

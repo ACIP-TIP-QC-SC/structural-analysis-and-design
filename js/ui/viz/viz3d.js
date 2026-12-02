@@ -559,7 +559,7 @@ export function createViewer(host) {
     const st = opts.view === 'stress' && stressNow();
     const sc = playing ? rangeEnd : range;
     const lamS = playing ? state.lam : 1;
-    const moving = playing && (state.lam > 0 || state.brk > 0);
+    const moving = playing && (cyc || state.lam > 0 || state.brk > 0);
     const move = (base, p, part) => {
       for (let i = 0; i < p.length; i += 3) {
         if (moving) { const d = model.disp(base[i], base[i + 1], base[i + 2], part, s); p[i] = base[i] + d[0]; p[i + 1] = base[i + 1] + d[1]; p[i + 2] = base[i + 2] + d[2]; }

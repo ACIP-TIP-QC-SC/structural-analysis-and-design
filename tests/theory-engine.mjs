@@ -63,5 +63,23 @@ export async function theoryTests() {
       t(p.test + ' ' + meth + ': same answers, method agrees', same && (agree ? agree.dc < 1 : conj), agree ? 'D/C ' + agree.dc : r.result.warnings.join(' '));
     });
   });
+  // T3: every influence preset: the ordinate at each kink equals the determinate solve with the unit load there,
+  // and the area of each line equals the response to a unit uniform load over the whole deck (11.2).
+  const IL = await imp('js/modules/theory/influence.js');
+  const ip = (await imp('presets/theory-influence.js')).default;
+  ip.forEach((p) => {
+    const inp = Object.assign({ mode: p.mode }, p.inputs), fns = inp.functions || [];
+    if (!fns.length) return;
+    const R = IL.influenceLines(inp, fns);
+    let worst = 0, worstA = 0;
+    fns.forEach((f) => {
+      const ln = R.lines[f.label], big = Math.max(1, ...ln.pts.map((q) => Math.abs(q.yr)));
+      R.kinks.forEach((x) => { const d = R.solver.response(fns, [[x, 1]])[f.label]; worst = Math.max(worst, Math.abs(IL.ordinate(ln, x, 0) - d) / big); });
+      const uni = R.solver.uniform(fns);
+      worstA = Math.max(worstA, Math.abs(ln.net - uni[f.label]) / Math.max(1, Math.abs(uni[f.label])));
+    });
+    t(p.test + ': ordinates at the kinks = direct solves', worst < 1e-9, 'largest difference ' + worst.toExponential(2));
+    t(p.test + ': area = response to a unit uniform load', worstA < 1e-6, 'largest difference ' + worstA.toExponential(2));
+  });
   return out;
 }

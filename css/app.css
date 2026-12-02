@@ -474,3 +474,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .dg .sg-faint{opacity:.45}
 
 .vz-ssel{font:inherit;font-size:11px;padding:3px 4px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);max-width:150px}
+.dg .th-mb{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4;opacity:.75}
+.dg .th-band{fill:#e8a25a;opacity:.45}
+.dg .th-mid{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.dg .th-deck{stroke:#e8a25a;stroke-width:3;opacity:.8}
+.dg .th-pbtn{cursor:pointer}
+.dg .th-pbtn rect{fill:var(--panel);stroke:var(--rule)}
+.dg .th-pbtn:hover rect,.dg .th-pbtn:focus rect{stroke:var(--ink)}
+.dg text.th-pbt{font-size:11px;fill:var(--ink);pointer-events:none}
