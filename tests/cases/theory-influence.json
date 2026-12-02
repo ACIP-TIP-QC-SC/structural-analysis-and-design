@@ -1,0 +1,789 @@
+{
+ "module": "theory/influence",
+ "calc": "js/modules/theory/influence.calc.js",
+ "cases": [
+  {
+   "id": "IL-1",
+   "name": "Test: Simple beam: influence lines of reactions, shear and moment (Kassimali Ex. 8.1, Fig. 8.3)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "C",
+      "x": 5,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "Ay",
+      "kind": "Ry",
+      "joint": "A"
+     },
+     {
+      "label": "Cy",
+      "kind": "Ry",
+      "joint": "C"
+     },
+     {
+      "label": "SB",
+      "kind": "V",
+      "x": 3
+     },
+     {
+      "label": "MB",
+      "kind": "M",
+      "x": 3
+     }
+    ],
+    "points": [
+     {
+      "label": "Bl",
+      "x": 3,
+      "side": "left"
+     },
+     {
+      "label": "Br",
+      "x": 3,
+      "side": "right"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "il.Ay.Br": 0.4,
+    "il.Cy.Br": 0.6,
+    "il.SB.Bl": -0.6,
+    "il.SB.Br": 0.4,
+    "il.MB.Br": 1.2
+   },
+   "expectRef": {
+    "il.Ay.Bl": 0.4,
+    "il.Cy.Bl": 0.6,
+    "il.MB.Bl": 1.2
+   },
+   "book": {
+    "il.Ay.Br": 0.4,
+    "il.Cy.Br": 0.6,
+    "il.SB.Bl": -0.6,
+    "il.SB.Br": 0.4,
+    "il.MB.Br": 1.2
+   }
+  },
+  {
+   "id": "IL-2",
+   "name": "Test: Girder with floor system: panel shear and moment (Kassimali Ex. 8.9, Fig. 8.14)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "floor": [
+     0,
+     6,
+     12,
+     18
+    ],
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "SBC",
+      "kind": "V",
+      "x": 9
+     },
+     {
+      "label": "MB",
+      "kind": "M",
+      "x": 6
+     }
+    ],
+    "points": [
+     {
+      "label": "B",
+      "x": 6
+     },
+     {
+      "label": "C",
+      "x": 12
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "il.SBC.B": -0.333333,
+    "il.SBC.C": 0.333333,
+    "il.MB.B": 4
+   },
+   "expectRef": {
+    "il.MB.C": 2
+   },
+   "book": {
+    "il.SBC.B": -0.3333333333333333,
+    "il.SBC.C": 0.3333333333333333,
+    "il.MB.B": 4
+   }
+  },
+  {
+   "id": "IL-3",
+   "name": "Test: Parker truss: member force influence lines (Kassimali Ex. 8.12, Fig. 8.19)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "deckY": 0,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "E",
+      "x": 16,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "F",
+      "x": 4,
+      "y": 3,
+      "support": "free"
+     },
+     {
+      "id": "G",
+      "x": 8,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "H",
+      "x": 12,
+      "y": 3,
+      "support": "free"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E"
+     },
+     {
+      "id": "AF",
+      "i": "A",
+      "j": "F"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "GH",
+      "i": "G",
+      "j": "H"
+     },
+     {
+      "id": "HE",
+      "i": "H",
+      "j": "E"
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F"
+     },
+     {
+      "id": "CG",
+      "i": "C",
+      "j": "G"
+     },
+     {
+      "id": "DH",
+      "i": "D",
+      "j": "H"
+     },
+     {
+      "id": "FC",
+      "i": "F",
+      "j": "C"
+     },
+     {
+      "id": "CH",
+      "i": "C",
+      "j": "H"
+     }
+    ],
+    "functions": [
+     {
+      "label": "AF",
+      "kind": "N",
+      "member": "AF"
+     },
+     {
+      "label": "CF",
+      "kind": "N",
+      "member": "FC"
+     },
+     {
+      "label": "FG",
+      "kind": "N",
+      "member": "FG"
+     },
+     {
+      "label": "CG",
+      "kind": "N",
+      "member": "CG"
+     }
+    ],
+    "points": [
+     {
+      "label": "B",
+      "x": 4
+     },
+     {
+      "label": "C",
+      "x": 8
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "il.AF.B": -1.25,
+    "il.CF.B": -0.625,
+    "il.CF.C": 0.416667,
+    "il.FG.B": -0.515388,
+    "il.FG.C": -1.03078,
+    "il.CG.C": 0.5
+   },
+   "expectRef": {
+    "il.CG.B": 0.25,
+    "il.AF.C": -0.833333
+   },
+   "book": {
+    "il.AF.B": -1.25,
+    "il.CF.B": -0.625,
+    "il.CF.C": 0.417,
+    "il.FG.B": -0.515,
+    "il.FG.C": -1.031,
+    "il.CG.C": 0.5
+   }
+  },
+  {
+   "id": "ML-1",
+   "name": "Test: Beam with hinges: largest reaction from a concentrated live load (Kassimali Ex. 9.1, Fig. 9.2)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "support": "free",
+      "hinge": true
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "support": "rollerY"
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "support": "rollerY"
+     },
+     {
+      "id": "E",
+      "x": 22,
+      "support": "free",
+      "hinge": true
+     },
+     {
+      "id": "F",
+      "x": 26,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "Cy",
+      "kind": "Ry",
+      "joint": "C"
+     }
+    ],
+    "points": [
+     {
+      "label": "B",
+      "x": 4
+     },
+     {
+      "label": "E",
+      "x": 22
+     }
+    ],
+    "moving": {
+     "P": 50
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "il.Cy.B": 1.4,
+    "il.Cy.E": -0.4,
+    "mv.Cy.max": 70
+   },
+   "expectRef": {
+    "mv.Cy.min": -20
+   },
+   "book": {
+    "il.Cy.B": 1.4,
+    "il.Cy.E": -0.4,
+    "mv.Cy.max": 70
+   }
+  },
+  {
+   "id": "ML-2",
+   "name": "Test: Beam with hinges: largest reaction from a uniform live load (Kassimali Ex. 9.2, Fig. 9.4)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "support": "free",
+      "hinge": true
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "support": "rollerY"
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "support": "rollerY"
+     },
+     {
+      "id": "E",
+      "x": 22,
+      "support": "free",
+      "hinge": true
+     },
+     {
+      "id": "F",
+      "x": 26,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "Cy",
+      "kind": "Ry",
+      "joint": "C"
+     }
+    ],
+    "moving": {
+     "w": 15
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "mv.Cy.max": 189
+   },
+   "expectRef": {
+    "mv.Cy.min": -24
+   },
+   "book": {
+    "mv.Cy.max": 189
+   }
+  },
+  {
+   "id": "ML-3",
+   "name": "Test: Overhanging beam: concentrated and uniform live load plus dead load (Kassimali Ex. 9.3, Fig. 9.5)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "free"
+     },
+     {
+      "id": "B",
+      "x": 3,
+      "support": "pin"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "SC",
+      "kind": "V",
+      "x": 6
+     },
+     {
+      "label": "MC",
+      "kind": "M",
+      "x": 6
+     }
+    ],
+    "moving": {
+     "P": 90,
+     "w": 40,
+     "wDead": 20
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "mv.SC.max": 200,
+    "mv.SC.min": -10,
+    "mv.MC.max": 660,
+    "mv.MC.min": -180
+   },
+   "expectRef": {},
+   "book": {
+    "mv.SC.max": 200,
+    "mv.SC.min": -10,
+    "mv.MC.max": 660,
+    "mv.MC.min": -180
+   }
+  },
+  {
+   "id": "ML-4",
+   "name": "Test: Simple beam: shear at a point from a series of wheel loads (Kassimali Sec. 9.3, Fig. 9.7)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "C",
+      "x": 15,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [
+     {
+      "label": "SB",
+      "kind": "V",
+      "x": 5
+     }
+    ],
+    "moving": {
+     "axles": [
+      {
+       "P": 32
+      },
+      {
+       "P": 40,
+       "d": 2
+      },
+      {
+       "P": 60,
+       "d": 1.5
+      },
+      {
+       "P": 20,
+       "d": 2.5
+      }
+     ]
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "mv.SB.max": 74
+   },
+   "expectRef": {
+    "mv.SB.min": -22.5333
+   },
+   "book": {
+    "mv.SB.max": 74
+   }
+  },
+  {
+   "id": "ML-5",
+   "name": "Test: Warren truss: largest chord force from a series of wheel loads (Kassimali Ex. 9.4, Fig. 9.8)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "deckY": 0,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "E",
+      "x": 16,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "F",
+      "x": 4,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "G",
+      "x": 8,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "H",
+      "x": 12,
+      "y": 4,
+      "support": "free"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E"
+     },
+     {
+      "id": "AF",
+      "i": "A",
+      "j": "F"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "GH",
+      "i": "G",
+      "j": "H"
+     },
+     {
+      "id": "HE",
+      "i": "H",
+      "j": "E"
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F"
+     },
+     {
+      "id": "CG",
+      "i": "C",
+      "j": "G"
+     },
+     {
+      "id": "DH",
+      "i": "D",
+      "j": "H"
+     },
+     {
+      "id": "FC",
+      "i": "F",
+      "j": "C"
+     },
+     {
+      "id": "CH",
+      "i": "C",
+      "j": "H"
+     }
+    ],
+    "functions": [
+     {
+      "label": "BC",
+      "kind": "N",
+      "member": "BC"
+     }
+    ],
+    "points": [
+     {
+      "label": "B",
+      "x": 4
+     }
+    ],
+    "moving": {
+     "axles": [
+      {
+       "P": 80
+      },
+      {
+       "P": 160,
+       "d": 2
+      },
+      {
+       "P": 40,
+       "d": 3
+      },
+      {
+       "P": 160,
+       "d": 4
+      }
+     ]
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "il.BC.B": 0.75,
+    "mv.BC.max": 222.5
+   },
+   "expectRef": {
+    "mv.BC.min": 0
+   },
+   "book": {
+    "il.BC.B": 0.75,
+    "mv.BC.max": 222.5
+   }
+  },
+  {
+   "id": "ML-6",
+   "name": "Test: Absolute maximum moment of a simple beam under a three-axle truck (Kassimali Ex. 9.5, Fig. 9.11)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 15,
+      "support": "rollerY"
+     }
+    ],
+    "functions": [],
+    "absolute": {
+     "axles": [
+      {
+       "P": 35
+      },
+      {
+       "P": 145,
+       "d": 4.3
+      },
+      {
+       "P": 145,
+       "d": 4.3
+      }
+     ]
+    },
+    "units": "SI"
+   },
+   "expect": {
+    "abs.Mmax": 843.223,
+    "abs.xM": 6.77231
+   },
+   "expectRef": {
+    "abs.Vmax": 263.345
+   },
+   "book": {
+    "abs.Mmax": 842.52,
+    "abs.xM": 6.77
+   }
+  }
+ ]
+}

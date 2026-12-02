@@ -263,6 +263,9 @@ elastic.js      the group's own plane-frame stiffness solve (1/EI rule, releases
                 exact elastic curves (polynomials per segment) with the maximum deflection
 deflmethods.js  double integration, moment-area, conjugate beam, virtual work, Castigliano: each by its own route
 ddiagrams.js    Deflections drawings (M/EI diagram, elastic curve, displaced shapes)
+influence.js    influence lines (unit load along the beam, the stringers of a floor system or a truss chord; exact at the
+                kinks), wheel series (every axle on every kink), absolute maximum of a simple beam (exact quadratic)
+idiagrams.js    influence-line panels with the Müller-Breslau shape, loading arrangements, the wheel-series step player
 viz.js          3D / Stress / Play model builders, registered in js/ui/viz/models.js (diagram ribbons with a
                 Show: selector; members coloured by N, V or M in the Stress view)
 <module>.calc.js and <module>.ui.js
@@ -284,6 +287,12 @@ reaches the same numbers by its own route (constants of integration, reference t
 the conjugate beam solved by the statics engine, unit-load integrals), and a check row compares them. A blank E, I
 or A counts as 1 and the answers are printed as coefficients of 1/EI (kN·m²/EI, kN·m³/EI; kN·m/EA for trusses).
 `tests/theory-engine.mjs` runs every Deflections preset through every method of its mode.
+
+**Influence lines and moving loads.** The lines come from the determinate solve with the unit load at each kink
+(both sides of a jump), so they are exact; their areas are checked against a unit uniform load. In Play a truck built
+from boxes and cylinders (axles at the spacings typed, dual wheels above 100 kN) crosses the deck; the structure
+deflects under it from stiffness solves precomputed along the trip, and the influence line stands behind the
+structure with a marker under each axle.
 
 **Tests.** The 77 book problems are transcribed in `tools/theory/make_cases.py` (cases in `tools/theory/cases/`).
 `python3 tools/theory/theory_reference.py` solves every one independently with numpy (equilibrium matrix and a
