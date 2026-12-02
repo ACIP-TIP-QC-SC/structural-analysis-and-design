@@ -97,6 +97,13 @@ movements). `node tests/viz-browser.mjs [module] [--shots]` opens the Stress, 3D
 every module in a browser and checks that they draw without console errors (`--shots` saves
 screenshots to `tests/shots/`).
 
+Detailing export and print menu: `node tests/export-browser.mjs [module]` exports the detailing of every
+detailing module and mode as PDF and DXF into `tests/shots/exports/` and checks the print menu (Diagram, 3D,
+Stress, Detailing). `python3 -I tools/check_exports.py tests/shots/exports` then opens each DXF in ezdxf
+(audit) and each PDF in pypdf (`pip install ezdxf pypdf`). The exports are written by `js/ui/export.js`
+without any library: a vector A4 PDF and an AutoCAD R12 DXF on layers, framed with "ACIP T.I.P. QC SC"
+round the border. DWG is not written (closed format); open the DXF in AutoCAD and use Save As.
+
 Edition layer: `node tests/edition.mjs` (also run by `node tests/run.mjs`) checks that NSCP 2025 has every
 value path of NSCP 2015 and that an override changes only what it should.
 
@@ -119,7 +126,7 @@ js/modules/matrix/      direct stiffness engine and the Matrix Analysis calculat
 presets/                examples and test cases per module
 data/                   steel-shapes.csv and the generated steel-shapes.json
 js/ui/viz/              models.js (3D, stress and animation models) and viz3d.js (three.js viewer)
-tests/                  run.mjs, smoke.mjs, viz.mjs, viz-browser.mjs, cases/*.json
+tests/                  run.mjs, smoke.mjs, viz.mjs, viz-browser.mjs, export-browser.mjs, cases/*.json
 vendor/fonts/           IBM Plex Sans and IBM Plex Mono (SIL Open Font License)
 vendor/three/           three.js 0.160.1 module build and OrbitControls (MIT)
 ```
