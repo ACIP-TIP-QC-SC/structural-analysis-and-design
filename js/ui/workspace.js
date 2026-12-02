@@ -154,7 +154,9 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     if (name !== 'custom') {
       const shape = findShape(name);
       if (shape) {
-        const { values, missing, absent } = shapeProps(shape, f.props);
+        // The property list can depend on the shape family (channels, tees, angles): take it for the new shape.
+        const fNew = fieldList().find((x) => x.type === 'shape' && x.key === f.key) || f;
+        const { values, missing, absent } = shapeProps(shape, fNew.props);
         if (missing.length) st.shapeError = NOT_SUPPORTED;
         applySI(values);
         absent.concat(missing).forEach((k) => { st.vals[k] = ''; });

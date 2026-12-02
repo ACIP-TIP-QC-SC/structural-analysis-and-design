@@ -268,6 +268,7 @@ const loads = {
 // ---------------------------------------------------------------- steel (Chapter 5), SI
 const steel = {
   E: 200000,
+  G: 77200,                           // shear modulus, 505.4
   density: 7850, g: 9.81,             // kg/m³ and m/s², self-weight of a rolled shape from its area (theory)
   tension: {
     yield: { phi: 0.90, omega: 1.67 },                           // Eq. 504.2-1
@@ -298,6 +299,21 @@ const steel = {
   },
   compression: { phi: 0.90, omega: 1.67, limit: 4.71, feRatio: 0.44, inelastic: 0.658, elastic: 0.877, klrMax: 200,
     slenderMessage: 'This section has slender elements for compression. The reduction of Section 505.7 is not included in this calculator yet.' },   // 505.1 to 505.3
+  // Flexural-torsional buckling, 505.4: Eqs. 505.4-2 (tees, double angles) and 505.4-5 (channels, symmetric about x).
+  torsional: { k: 4, two: 2 },
+  // Single angles, 505.5: KL/r from L/rx. planar: individual members and planar truss webs; box: box or space truss webs.
+  singleAngle: {
+    planar: { brk: 80, a0: 72, a1: 0.75, b0: 32, b1: 1.25, adj: 4, min: 0.95 },   // Eqs. 505.5-1, 505.5-2
+    box: { brk: 75, a0: 60, a1: 0.8, b0: 45, b1: 1.0, adj: 6, min: 0.82 },        // Eqs. 505.5-3, 505.5-4
+    max: 200, ratioMax: 1.7
+  },
+  // Built-up members, 505.6: Eqs. 505.6-1 (snug-tight bolted) and 505.6-2 (welded or pretensioned); 505.6.2 a/ri limit.
+  builtUp: { k: 0.82, aRatio: 0.75 },
+  // Tees and double angles in flexure, 506.9.
+  tee: { tensionCap: 1.6, B: 2.3, flb: { a: 1.19, b: 0.50, slender: 0.69 } },
+  // Single angles in flexure, 506.10. Eq. 506.10-4b is printed without the square on Lt/b^2; AISC 360-05 F10-4b squares it.
+  angle: { yieldK: 1.5, low: { a: 0.92, b: 0.17 }, high: { a: 1.92, b: 1.17 }, geo: { k: 0.66, c: 0.78, restrained: 1.25, myFactor: 0.80 },
+    principal: { k: 0.46 }, llb: { a: 2.43, b: 1.72, slender: 0.71 }, cbMax: 1.5 },
   flexure: {
     phi: 0.90, omega: 1.67,                                      // 506.1
     lp: 1.76, lr: 1.95, residual: 0.7, lrK: 6.76, fcrK: 0.078,   // Eqs. 506.2-4 to 506.2-6
@@ -317,7 +333,8 @@ const steel = {
     k: 0.6,
     rolled: { limit: 2.24, phi: 1.00, omega: 1.50, Cv: 1.0 },    // 507.2.1(a)
     other: { phi: 0.90, omega: 1.67 },                           // 507.1
-    kv: 5, htwMax: 260, c1: 1.10, c2: 1.37, c3: 1.51             // Eqs. 507.2-3 to 507.2-5
+    kv: 5, htwMax: 260, c1: 1.10, c2: 1.37, c3: 1.51,            // Eqs. 507.2-3 to 507.2-5
+    angleKv: 1.2                                                 // 507.4: single angles, Aw = b t
   },
   // Local buckling limits, Tables 502.4.1 and 502.4.2: coefficient x sqrt(E/Fy).
   local: {
@@ -327,7 +344,11 @@ const steel = {
     flexWeb: { lp: 3.76, lr: 5.70 },        // Case 9
     compWeb: { lr: 1.49 },                  // Case 10
     compHSS: { lr: 1.40 },                  // Case 12: walls of rectangular HSS, b/t and h/t
-    compRound: { lr: 0.11 }                 // Case 15: round HSS and pipe, D/t <= 0.11 E/Fy
+    compRound: { lr: 0.11 },                // Case 15: round HSS and pipe, D/t <= 0.11 E/Fy
+    flexAngle: { lp: 0.54, lr: 0.91 },      // Case 6: legs of single angles in flexure
+    flexTee: { lp: 0.38, lr: 1.0 },         // Case 7: flanges of tees in flexure
+    compStem: { lr: 0.75 },                 // Case 8: stems of tees, d/tw
+    compOther: { lr: 1.49 }                 // Case 14: all other stiffened elements (channel webs)
   },
   grades: [
     { value: 'A36', label: 'ASTM A36', Fy: 248, Fu: 400 },
@@ -612,6 +633,13 @@ const clauses = {
   'steel.local': c5('Tables 502.4.1, 502.4.2', 'Table B4.1'),
   'steel.comp.Fcr': c5('505.3', 'E3'),
   'steel.comp.slenderness': c5('505.2', 'E2'),
+  'steel.comp.ftb': c5('505.4', 'E4'),
+  'steel.comp.angle': c5('505.5', 'E5'),
+  'steel.comp.builtUp': c5('505.6', 'E6'),
+  'steel.flex.channel': c5('506.2 (Eq. 506.2-8b)', 'F2'),
+  'steel.flex.tee': c5('506.9', 'F9'),
+  'steel.flex.angle': c5('506.10', 'F10'),
+  'steel.shear.angle': c5('507.4', 'G4'),
   'steel.flex.yield': c5('506.2.1', 'F2.1'),
   'steel.flex.ltb': c5('506.2.2', 'F2.2'),
   'steel.flex.Cb': c5('506.1 (Eq. 506.1-1)', 'F1'),

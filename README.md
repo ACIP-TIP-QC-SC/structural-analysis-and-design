@@ -320,13 +320,27 @@ python3 -I tools/aisc_shapes.py SHAPE160.xlsx data/steel-shapes.csv > new.csv   
 - Double angles: `d` is the connected (back-to-back) leg, `b` the outstanding leg, `x` the centroid of one angle
   from the back of the connected leg (x̄ for shear lag, Case 2), `gap` the spacing in mm, `legs` LLBB, SLBB or EQ.
   `ry` is for that spacing. Tees: `y` is the flange face to the centroid (x̄ for Case 2, flange connected).
-- `ro` and `H` (flexural-torsional buckling constants) are stored for every shape that has them.
+- `ro` and `H` (flexural-torsional buckling constants) are stored for every shape that has them. Double angles also
+  carry `J` (twice one angle's), `ri` (rz of one angle) and `rib` (r of one angle about its axis parallel to the
+  connected leg) for Sec. 505.6; single angles carry `Iw` and `Sw` (major principal axis, least Sw of the three points).
 - `python3 tools/validate_shapes.py` skips five rows whose published values do not satisfy its relations
   (large pipes and M4X3.2, see the list in the file).
 
-Use in the modules: compression, beams, beam-columns and base plates take the I-shapes W, M, S and HP (compression also
-HSS and pipe); tension members take every family. Channels, tees and angles in compression or bending need the
-flexural-torsional checks of Sec. 505.4 / 505.5 and 506.9 / 506.10, which are not built yet.
+Use in the modules:
+- Tension members take every family. Beam-columns and base plates take the I-shapes W, M, S and HP.
+- Compression: I-shapes, HSS and pipe by Sec. 505.3; channels, tees and double angles also by flexural-torsional
+  buckling (Sec. 505.4, with the built-up modification of Sec. 505.6 for double angles: snug-tight or welded
+  connectors and the a/ri ≤ 0.75 KL/r check); single angles by the effective slenderness of Sec. 505.5 (leg ratio
+  up to 1.7). Sections with slender elements stop (Sec. 505.7 is not built).
+- Beams: channels by Sec. 506.2 with c = (ho/2)√(Iy/Cw); tees and double angles by Sec. 506.9 (stem in tension or in
+  compression; flange local buckling for tees); equal-leg single angles by Sec. 506.10 (geometric axis with no
+  restraint, restraint at the point of maximum moment, continuous restraint, or major principal axis; toe in
+  compression or tension). Eq. 506.10-4b is used with the square on Lt/b² as in AISC 360-05 F10-4b (NSCP 2015
+  prints it without). Shear covers I-shapes, channels and single angles (Sec. 507.4, kv = 1.2). Not covered:
+  unequal-leg angles in flexure (βw is not in the table), shear of tees and double angles, and local buckling of
+  the outstanding legs of double angles in flexure (not in Sec. 506.9 of NSCP 2015).
+- `tools/design_checks.py` re-implements all of these from the code text and checks tests ST-C5 to ST-C11,
+  ST-B7 to ST-B15 and the design searches ST-CD4, ST-CD5 and ST-BD4.
 
 ## Disclaimer
 

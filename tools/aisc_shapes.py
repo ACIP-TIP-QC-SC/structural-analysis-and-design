@@ -18,7 +18,9 @@ Rules
 - M, HP, MC, WT, MT and ST use the AISC metric label with a lower-case x.
 - 2L: 2 + the single-angle name + (x gap in mm, AISC metric figure) + LLBB / SLBB. d is the back-to-back
   (connected) leg, b the outstanding leg, x the single angle's centroid distance from the back of the
-  connected leg (x̄ for shear lag), gap the spacing in mm, legs = LLBB, SLBB or EQ.
+  connected leg (x̄ for shear lag), gap the spacing in mm, legs = LLBB, SLBB or EQ, J = twice the single angle's,
+  ri = rz of one angle, rib = r of one angle about its own axis parallel to the connected leg (Sec. 505.6).
+- L rows also get Iw and Sw (major principal axis; Sw the least of SwA, SwB, SwC).
 Column meanings follow data/steel-shapes.csv: bf_2tf holds b/t for C, MC, L, 2L and HSS walls; h_tw holds
 h/t for HSS walls, D/t for round HSS and pipe, and d/tw (stem) for tees. t is the design wall for HSS and pipe.
 Units: A mm2, lengths mm, I 1e6 mm4, S and Z 1e3 mm3, J 1e3 mm4, Cw 1e9 mm6, W kg/m.
@@ -27,7 +29,7 @@ import csv, math, sys
 import openpyxl
 
 HEAD = ('designation,type,us_name,W,A,d,bf,tw,tf,kdes,k1,bf_2tf,h_tw,Ix,Zx,Sx,rx,Iy,Zy,Sy,ry,J,Cw,rts,ho,'
-        'x,eo,xp,b,t,y,yp,Iz,rz,Sz,tan_a,aisc_si,ro,H,gap,legs').split(',')
+        'x,eo,xp,b,t,y,yp,Iz,rz,Sz,tan_a,aisc_si,ro,H,gap,legs,ri,rib,Iw,Sw').split(',')
 ORDER = ['W', 'M', 'S', 'HP', 'C', 'MC', 'L', 'WT', 'MT', 'ST', '2L', 'HSS', 'HSSR', 'PIPE']
 SAME = ['W', 'A', 'd', 'bf', 'tw', 'tf', 'kdes', 'k1', 'Ix', 'Zx', 'Sx', 'rx', 'Iy', 'Zy', 'Sy', 'ry', 'J', 'Cw', 'rts', 'ho',
         'x', 'eo', 'xp', 'b', 't', 'y', 'yp', 'Iz', 'rz', 'Sz', 'ro', 'H']
@@ -86,6 +88,8 @@ def main(xlsx, old_csv):
             r.update(aisc_si=o['aisc_si'], ro=si.get('ro'), H=si.get('H'))
             if typ == 'L':
                 r['legs'] = ''
+                sw = [si.get(k) for k in ('SwA', 'SwB', 'SwC') if si.get(k)]
+                r.update(Iw=si.get('Iw'), Sw=min(sw) if sw else None)
                 singles[U] = (r['designation'], si)
             seen_us.add(U)
             out[typ].append(r)
@@ -133,7 +137,8 @@ def main(xlsx, old_csv):
             long_, short_ = L['b'], L['d']
             conn, outl = (long_, short_) if legs != 'SLBB' else (short_, long_)
             o.update(d=conn, bf=None, b=outl, x=L['x'] if legs != 'SLBB' else L['y'], bf_2tf=si.get('b/t'), h_tw=None,
-                     gap=round(gap_in * IN, 2), legs=legs, Iz=None, rz=None, Sz=None, tan_a=None)
+                     gap=round(gap_in * IN, 2), legs=legs, Iz=None, rz=None, Sz=None, tan_a=None,
+                     J=2 * L['J'], ri=L['rz'], rib=L['ry'] if legs != 'SLBB' else L['rx'])
         out[typ].append(o)
     # Rows of the old table that v16.0 does not list (kept so saved problems still open).
     for r in old:
