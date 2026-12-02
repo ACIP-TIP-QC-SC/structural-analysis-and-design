@@ -1,0 +1,1013 @@
+{
+ "module": "theory/truss",
+ "calc": "js/modules/theory/truss.calc.js",
+ "cases": [
+  {
+   "id": "TR-1",
+   "name": "Test: Warren truss, method of joints (Kassimali Ex. 4.4, Fig. 4.19)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "y": 0,
+      "support": "free",
+      "FY": -100
+     },
+     {
+      "id": "C",
+      "x": 12,
+      "y": 0,
+      "support": "free",
+      "FY": -125
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "y": 0,
+      "support": "free",
+      "FY": -50
+     },
+     {
+      "id": "E",
+      "x": 24,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "F",
+      "x": 6,
+      "y": 4.5,
+      "support": "free"
+     },
+     {
+      "id": "G",
+      "x": 12,
+      "y": 4.5,
+      "support": "free"
+     },
+     {
+      "id": "H",
+      "x": 18,
+      "y": 4.5,
+      "support": "free"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "GH",
+      "i": "G",
+      "j": "H"
+     },
+     {
+      "id": "AF",
+      "i": "A",
+      "j": "F"
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F"
+     },
+     {
+      "id": "CF",
+      "i": "C",
+      "j": "F"
+     },
+     {
+      "id": "CG",
+      "i": "C",
+      "j": "G"
+     },
+     {
+      "id": "CH",
+      "i": "C",
+      "j": "H"
+     },
+     {
+      "id": "DH",
+      "i": "D",
+      "j": "H"
+     },
+     {
+      "id": "EH",
+      "i": "E",
+      "j": "H"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Ry": 150,
+    "R.E.Ry": 125,
+    "N.AB": 200,
+    "N.BC": 200,
+    "N.CD": 166.667,
+    "N.DE": 166.667,
+    "N.FG": -266.667,
+    "N.GH": -266.667,
+    "N.AF": -250,
+    "N.BF": 100,
+    "N.CF": 83.3333,
+    "N.CG": 0,
+    "N.CH": 125,
+    "N.DH": 50,
+    "N.EH": -208.333
+   },
+   "expectRef": {
+    "det.m": 13,
+    "det.j": 8,
+    "det.r": 3,
+    "det.degree": 0,
+    "det.status": "determinate",
+    "R.A.Rx": 0
+   },
+   "book": {
+    "R.A.Ry": 150,
+    "R.E.Ry": 125,
+    "N.AB": 200,
+    "N.BC": 200,
+    "N.CD": 166.7,
+    "N.DE": 166.7,
+    "N.FG": -266.7,
+    "N.GH": -266.7,
+    "N.AF": -250,
+    "N.BF": 100,
+    "N.CF": 83.4,
+    "N.CG": 0,
+    "N.CH": 125,
+    "N.DH": 50,
+    "N.EH": -208.4
+   }
+  },
+  {
+   "id": "TR-2",
+   "name": "Test: Truss with a top joint loaded sideways (Kassimali Ex. 4.5, Fig. 4.20)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 5,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "C",
+      "x": 0,
+      "y": 6,
+      "support": "free",
+      "FX": 50
+     },
+     {
+      "id": "D",
+      "x": 2.5,
+      "y": 6,
+      "support": "free"
+     },
+     {
+      "id": "E",
+      "x": 0,
+      "y": 12,
+      "support": "free",
+      "FX": 25,
+      "FY": -30
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "AC",
+      "i": "A",
+      "j": "C"
+     },
+     {
+      "id": "CE",
+      "i": "C",
+      "j": "E"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E"
+     },
+     {
+      "id": "AD",
+      "i": "A",
+      "j": "D"
+     },
+     {
+      "id": "BD",
+      "i": "B",
+      "j": "D"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Rx": -75,
+    "R.A.Ry": -90,
+    "R.B.Ry": 120,
+    "N.AB": 50,
+    "N.AC": 30,
+    "N.CE": 30,
+    "N.CD": -50,
+    "N.DE": -65,
+    "N.AD": 65,
+    "N.BD": -130
+   },
+   "expectRef": {
+    "det.m": 7,
+    "det.j": 5,
+    "det.r": 3,
+    "det.degree": 0,
+    "det.status": "determinate"
+   },
+   "book": {
+    "R.A.Rx": -75,
+    "R.A.Ry": -90,
+    "R.B.Ry": 120,
+    "N.AB": 50,
+    "N.AC": 30,
+    "N.CE": 30,
+    "N.CD": -50,
+    "N.DE": -65,
+    "N.AD": 65,
+    "N.BD": -130
+   }
+  },
+  {
+   "id": "TR-3",
+   "name": "Test: Three-hinged trussed arch (Kassimali Ex. 4.6, Fig. 4.21)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "E",
+      "x": 0,
+      "y": 8,
+      "support": "free",
+      "FX": 15,
+      "FY": -10
+     },
+     {
+      "id": "F",
+      "x": 8,
+      "y": 8,
+      "support": "free",
+      "FY": -20
+     },
+     {
+      "id": "G",
+      "x": 16,
+      "y": 8,
+      "support": "free",
+      "FY": -10
+     },
+     {
+      "id": "B",
+      "x": 16,
+      "y": 2,
+      "support": "pin"
+     },
+     {
+      "id": "C",
+      "x": 4,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 5,
+      "support": "free"
+     }
+    ],
+    "members": [
+     {
+      "id": "AE",
+      "i": "A",
+      "j": "E"
+     },
+     {
+      "id": "EF",
+      "i": "E",
+      "j": "F"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "GB",
+      "i": "G",
+      "j": "B"
+     },
+     {
+      "id": "AC",
+      "i": "A",
+      "j": "C"
+     },
+     {
+      "id": "CF",
+      "i": "C",
+      "j": "F"
+     },
+     {
+      "id": "CE",
+      "i": "C",
+      "j": "E"
+     },
+     {
+      "id": "FD",
+      "i": "F",
+      "j": "D"
+     },
+     {
+      "id": "DB",
+      "i": "D",
+      "j": "B"
+     },
+     {
+      "id": "DG",
+      "i": "D",
+      "j": "G"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Rx": 5,
+    "R.A.Ry": 15,
+    "R.B.Rx": -20,
+    "R.B.Ry": 25,
+    "N.AE": -10,
+    "N.EF": -15,
+    "N.FG": 0,
+    "N.GB": -10,
+    "N.AC": -7.07107,
+    "N.CF": -7.07107,
+    "N.CE": 0,
+    "N.FD": -25,
+    "N.DB": -25,
+    "N.DG": 0
+   },
+   "expectRef": {
+    "det.m": 10,
+    "det.j": 7,
+    "det.r": 4,
+    "det.degree": 0,
+    "det.status": "determinate"
+   },
+   "book": {
+    "R.A.Rx": 5,
+    "R.A.Ry": 15,
+    "R.B.Rx": -20,
+    "R.B.Ry": 25,
+    "N.AE": -10,
+    "N.EF": -15,
+    "N.FG": 0,
+    "N.GB": -10,
+    "N.AC": -7.07,
+    "N.CF": -7.07,
+    "N.CE": 0,
+    "N.FD": -25,
+    "N.DB": -25,
+    "N.DG": 0
+   }
+  },
+  {
+   "id": "TR-4",
+   "name": "Test: Cantilever truss, method of sections (Kassimali Ex. 4.7, Fig. 4.22 (web members other than DG inferred from the figure; they do not change the answers))",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "E",
+      "x": 0,
+      "y": 3,
+      "support": "rollerX"
+     },
+     {
+      "id": "F",
+      "x": 4,
+      "y": 3,
+      "support": "free",
+      "FY": -120
+     },
+     {
+      "id": "G",
+      "x": 8,
+      "y": 3,
+      "support": "free",
+      "FY": -120
+     },
+     {
+      "id": "H",
+      "x": 12,
+      "y": 3,
+      "support": "free",
+      "FY": -120
+     },
+     {
+      "id": "I",
+      "x": 16,
+      "y": 3,
+      "support": "free",
+      "FY": -60
+     }
+    ],
+    "members": [
+     {
+      "id": "EF",
+      "i": "E",
+      "j": "F"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "GH",
+      "i": "G",
+      "j": "H"
+     },
+     {
+      "id": "HI",
+      "i": "H",
+      "j": "I"
+     },
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "AE",
+      "i": "A",
+      "j": "E"
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F"
+     },
+     {
+      "id": "CG",
+      "i": "C",
+      "j": "G"
+     },
+     {
+      "id": "DH",
+      "i": "D",
+      "j": "H"
+     },
+     {
+      "id": "EB",
+      "i": "E",
+      "j": "B"
+     },
+     {
+      "id": "BG",
+      "i": "B",
+      "j": "G"
+     },
+     {
+      "id": "DG",
+      "i": "D",
+      "j": "G"
+     },
+     {
+      "id": "DI",
+      "i": "D",
+      "j": "I"
+     }
+    ],
+    "sections": [
+     {
+      "cut": [
+       "CD",
+       "DG",
+       "GH"
+      ]
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "N.GH": 80,
+    "N.DG": 300,
+    "N.CD": -320
+   },
+   "expectRef": {
+    "det.m": 15,
+    "det.j": 9,
+    "det.r": 3,
+    "det.degree": 0,
+    "det.status": "determinate",
+    "R.A.Rx": 1280,
+    "R.A.Ry": 420,
+    "R.E.Rx": -1280,
+    "N.EF": 720,
+    "N.FG": 720,
+    "N.HI": 80,
+    "N.AB": -1280,
+    "N.BC": -320,
+    "N.AE": -420,
+    "N.BF": -120,
+    "N.CG": 0,
+    "N.DH": -120,
+    "N.EB": 700,
+    "N.BG": -500,
+    "N.DI": -100
+   },
+   "book": {
+    "N.GH": 80,
+    "N.DG": 300,
+    "N.CD": -320
+   }
+  },
+  {
+   "id": "TR-5",
+   "name": "Test: Parker-type roof truss, method of sections (Kassimali Ex. 4.8, Fig. 4.23)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "y": 0,
+      "support": "free",
+      "FY": -40
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "y": 0,
+      "support": "free",
+      "FY": -40
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 0,
+      "support": "free",
+      "FY": -40
+     },
+     {
+      "id": "E",
+      "x": 16,
+      "y": 0,
+      "support": "free",
+      "FY": -40
+     },
+     {
+      "id": "F",
+      "x": 20,
+      "y": 0,
+      "support": "free",
+      "FY": -40
+     },
+     {
+      "id": "G",
+      "x": 24,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "H",
+      "x": 4,
+      "y": 3,
+      "support": "free"
+     },
+     {
+      "id": "I",
+      "x": 8,
+      "y": 5,
+      "support": "free"
+     },
+     {
+      "id": "J",
+      "x": 12,
+      "y": 6,
+      "support": "free"
+     },
+     {
+      "id": "K",
+      "x": 16,
+      "y": 5,
+      "support": "free"
+     },
+     {
+      "id": "L",
+      "x": 20,
+      "y": 3,
+      "support": "free"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E"
+     },
+     {
+      "id": "EF",
+      "i": "E",
+      "j": "F"
+     },
+     {
+      "id": "FG",
+      "i": "F",
+      "j": "G"
+     },
+     {
+      "id": "AH",
+      "i": "A",
+      "j": "H"
+     },
+     {
+      "id": "HI",
+      "i": "H",
+      "j": "I"
+     },
+     {
+      "id": "IJ",
+      "i": "I",
+      "j": "J"
+     },
+     {
+      "id": "JK",
+      "i": "J",
+      "j": "K"
+     },
+     {
+      "id": "KL",
+      "i": "K",
+      "j": "L"
+     },
+     {
+      "id": "LG",
+      "i": "L",
+      "j": "G"
+     },
+     {
+      "id": "BH",
+      "i": "B",
+      "j": "H"
+     },
+     {
+      "id": "CI",
+      "i": "C",
+      "j": "I"
+     },
+     {
+      "id": "DJ",
+      "i": "D",
+      "j": "J"
+     },
+     {
+      "id": "EK",
+      "i": "E",
+      "j": "K"
+     },
+     {
+      "id": "FL",
+      "i": "F",
+      "j": "L"
+     },
+     {
+      "id": "BI",
+      "i": "B",
+      "j": "I"
+     },
+     {
+      "id": "CJ",
+      "i": "C",
+      "j": "J"
+     },
+     {
+      "id": "EJ",
+      "i": "E",
+      "j": "J"
+     },
+     {
+      "id": "FK",
+      "i": "F",
+      "j": "K"
+     }
+    ],
+    "sections": [
+     {
+      "cut": [
+       "IJ",
+       "CJ",
+       "CD"
+      ]
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Ry": 100,
+    "R.G.Ry": 100,
+    "N.IJ": -131.939,
+    "N.CJ": 14.4222
+   },
+   "expectRef": {
+    "det.m": 21,
+    "det.j": 12,
+    "det.r": 3,
+    "det.degree": 0,
+    "det.status": "determinate",
+    "R.A.Rx": 0,
+    "N.AB": 133.333,
+    "N.BC": 128,
+    "N.CD": 120,
+    "N.DE": 120,
+    "N.EF": 128,
+    "N.FG": 133.333,
+    "N.AH": -166.667,
+    "N.HI": -149.071,
+    "N.JK": -131.939,
+    "N.KL": -149.071,
+    "N.LG": -166.667,
+    "N.BH": 33.3333,
+    "N.CI": 28,
+    "N.DJ": 40,
+    "N.EK": 28,
+    "N.FL": 33.3333,
+    "N.BI": 8.5375,
+    "N.EJ": 14.4222,
+    "N.FK": 8.5375
+   },
+   "book": {
+    "R.A.Ry": 100,
+    "R.G.Ry": 100,
+    "N.IJ": -132,
+    "N.CJ": 14.42
+   }
+  },
+  {
+   "id": "TR-6",
+   "name": "Test: Roof truss (Hibbeler) (Hibbeler Ex. 3.2, Fig. 3-20)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 4,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "C",
+      "x": 8,
+      "y": 0,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 12,
+      "y": 0,
+      "support": "rollerY"
+     },
+     {
+      "id": "G",
+      "x": 2,
+      "y": 1.1547005383792515,
+      "support": "free",
+      "FY": -3
+     },
+     {
+      "id": "F",
+      "x": 6,
+      "y": 3.4641016151377544,
+      "support": "free",
+      "FY": -2
+     },
+     {
+      "id": "E",
+      "x": 10,
+      "y": 1.1547005383792515,
+      "support": "free",
+      "FY": -3
+     }
+    ],
+    "members": [
+     {
+      "id": "AG",
+      "i": "A",
+      "j": "G"
+     },
+     {
+      "id": "GF",
+      "i": "G",
+      "j": "F"
+     },
+     {
+      "id": "FE",
+      "i": "F",
+      "j": "E"
+     },
+     {
+      "id": "ED",
+      "i": "E",
+      "j": "D"
+     },
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "GB",
+      "i": "G",
+      "j": "B"
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F"
+     },
+     {
+      "id": "FC",
+      "i": "F",
+      "j": "C"
+     },
+     {
+      "id": "CE",
+      "i": "C",
+      "j": "E"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Ry": 4,
+    "R.D.Ry": 4,
+    "N.AG": -8,
+    "N.AB": 6.9282,
+    "N.GB": -3,
+    "N.GF": -5,
+    "N.BF": 1.73205,
+    "N.BC": 3.4641
+   },
+   "expectRef": {
+    "det.m": 11,
+    "det.j": 7,
+    "det.r": 3,
+    "det.degree": 0,
+    "det.status": "determinate",
+    "R.A.Rx": 0,
+    "N.FE": -5,
+    "N.ED": -8,
+    "N.CD": 6.9282,
+    "N.FC": 1.73205,
+    "N.CE": -3
+   },
+   "book": {
+    "R.A.Ry": 4,
+    "R.D.Ry": 4,
+    "N.AG": -8,
+    "N.AB": 6.928,
+    "N.GB": -3,
+    "N.GF": -5,
+    "N.BF": 1.73,
+    "N.BC": 3.46
+   }
+  }
+ ]
+}

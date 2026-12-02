@@ -18,8 +18,10 @@ export function layout(D, o, opts = {}) {
   if (D.beam) { y0 = -0.16 * span; y1 = 0.16 * span; }
   if (x1 - x0 < 0.25 * span) { const c = (x0 + x1) / 2; x0 = c - 0.125 * span; x1 = c + 0.125 * span; }
   if (y1 - y0 < 0.25 * span) { const c = (y0 + y1) / 2; y0 = c - 0.125 * span; y1 = c + 0.125 * span; }
-  const Wd = opts.W || W, Hd = opts.H || H, bx = opts.bx != null ? opts.bx : D.beam ? 70 : 110, by = opts.by != null ? opts.by : D.beam ? 58 : 66;
-  const bw = Wd - 2 * bx, bh = Hd - by - (opts.bottom != null ? opts.bottom : 70);
+  const Wd = opts.W || W, Hd = opts.H || H, bx = opts.bx != null ? opts.bx : D.beam ? 70 : 110, by = opts.by != null ? opts.by : D.beam ? 58 : 92;
+  // room under the lowest joints for supports and reaction arrows
+  const lowSup = !D.beam && js.some((j) => j.support && j.support !== 'free' && Math.abs(j.y - Math.min(...js.map((q) => q.y))) < 1e-9);
+  const bw = Wd - 2 * bx, bh = Hd - by - (opts.bottom != null ? opts.bottom : lowSup ? 112 : 70);
   const k = Math.min(bw / (x1 - x0), bh / (y1 - y0));
   const ox = bx + (bw - (x1 - x0) * k) / 2, oy = by + (bh - (y1 - y0) * k) / 2;
   return { X: (x) => ox + (x - x0) * k, Y: (y) => oy + (y1 - y) * k, k, lf, span, ext: { x0, x1, y0, y1 }, W: Wd, H: Hd };
@@ -44,7 +46,7 @@ export function supportSym(D, j) {
 }
 
 // Label placement that avoids earlier labels (boxes in screen px).
-export function placer() {
+export function placer(Wmax) {
   const boxes = [];
   const hit = (b) => boxes.some((q) => b[0] < q[0] + q[2] && b[0] + b[2] > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1]);
   return {
@@ -55,11 +57,21 @@ export function placer() {
       const w = str.length * 6.1 + 4;
       for (const [x, y, anchor] of cands) {
         const left = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x, b = [left, y - 10, w, 13];
+        if (left < 2 || left + w > (Wmax || W) - 2 || y < 12) continue;           // keep labels inside the drawing
         if (!hit(b)) { boxes.push(b); return text(x, y, str, anchor || 'start', cls); }
       }
       if (!force) return null;
-      const [x, y, anchor] = cands[0], left = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
-      boxes.push([left, y - 10, w, 13]);
+      // forced: the candidate (slid inside the drawing) that overlaps the placed labels least
+      const ov = (b) => boxes.reduce((acc, q) => acc + Math.max(0, Math.min(b[0] + b[2], q[0] + q[2]) - Math.max(b[0], q[0])) * Math.max(0, Math.min(b[1] + b[3], q[1] + q[3]) - Math.max(b[1], q[1])), 0);
+      let best = null;
+      cands.forEach(([cx, cy, an], n) => {
+        let lf = an === 'end' ? cx - w : an === 'middle' ? cx - w / 2 : cx;
+        const sh = lf < 2 ? 2 - lf : lf + w > (Wmax || W) - 2 ? (Wmax || W) - 2 - (lf + w) : 0, yy = Math.max(12, cy);
+        const b = [lf + sh, yy - 10, w, 13], score = ov(b) + n * 0.5;
+        if (!best || score < best.score) best = { score, x: cx + sh, y: yy, an, b };
+      });
+      boxes.push(best.b);
+      const x = best.x, y = best.y, anchor = best.an;
       return text(x, y, str, anchor || 'start', cls);
     }
   };
@@ -131,8 +143,21 @@ export function structureSvg(D, o, opts = {}) {
     (D.loadDraw || []).forEach((ld) => drawLoad(svg, ld, D, X, Y, L, P, o));
     J.forEach((j) => {
       const x = X(j.x), y = Y(j.y);
-      if (j.FX) { const d = Math.sign(j.FX); svg.add(arrowEl(x - d * 44, y, x - d * 8, y, 'mx-pt')); P.block([Math.min(x, x - d * 44), y - 4, 44, 8]); const el = P.put([[x - d * 46, y - 6, d > 0 ? 'end' : 'start']], fF(Math.abs(j.FX), o), 'mx-ptx', true); svg.add(el); }
-      if (j.FY) { const d = Math.sign(j.FY); svg.add(arrowEl(x, y + d * 44, x, y + d * 8, 'mx-pt')); P.block([x - 4, Math.min(y, y + d * 44), 8, 44]); const el = P.put([[x + 6, y + d * 40 + (d > 0 ? 8 : 0)], [x - 6, y + d * 40 + (d > 0 ? 8 : 0), 'end']], fF(Math.abs(j.FY), o), 'mx-ptx', true); svg.add(el); }
+      // a member leaving the joint within 35 degrees of screen direction (ux, uy)?
+      const n = J.indexOf(j), busy = (ux, uy) => M.some((m) => { if (m.i !== n && m.j !== n) return false; const q = J[m.i === n ? m.j : m.i], vx = X(q.x) - x, vy = Y(q.y) - y, l = Math.hypot(vx, vy) || 1; return (vx * ux + vy * uy) / l > 0.82; });
+      if (j.FX) {
+        const d = Math.sign(j.FX), push = !busy(-d, 0) || busy(d, 0);       // arrow pointing at the joint, else pulling away from it
+        const xt = push ? x - d * 44 : x + d * 8, xh = push ? x - d * 8 : x + d * 52;
+        svg.add(arrowEl(xt, y, xh, y, 'mx-pt')); P.block([Math.min(xt, xh), y - 4, 44, 8]);
+        const xe = push ? xt : xh; svg.add(P.put([[xe - d * 2, y - 6, d > 0 === push ? 'end' : 'start'], [xe, y + 14, 'middle']], fF(Math.abs(j.FX), o), 'mx-ptx', true));
+      }
+      if (j.FY) {
+        const d = Math.sign(j.FY), push = !busy(0, d) || busy(0, -d);       // screen y grows downwards
+        const yt = push ? y + d * 44 : y - d * 8, yh = push ? y + d * 8 : y - d * 52;
+        svg.add(arrowEl(x, yt, x, yh, 'mx-pt')); P.block([x - 4, Math.min(yt, yh), 8, 44]);
+        const ye = push ? yt : yh, yl = ye + (ye > y ? 10 : -2);
+        svg.add(P.put([[x + 6, yl], [x - 6, yl, 'end'], [x + 6, yl + (ye > y ? 12 : -12)]], fF(Math.abs(j.FY), o), 'mx-ptx', true));
+      }
       if (j.M) { svg.add(momentEl(x, y, 17, j.M > 0, 'mx-mo')); const el = P.put([[x + 18, y - 18], [x - 18, y - 18, 'end']], fM(Math.abs(j.M), o), 'mx-motx', true); svg.add(el); }
     });
   }
@@ -144,7 +169,7 @@ export function structureSvg(D, o, opts = {}) {
     const str = opts.memberLabel(m, k); if (!str) return;
     const a = J[m.i], b = J[m.j], dx = X(b.x) - X(a.x), dy = Y(b.y) - Y(a.y), Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln, ny = dx / Ln;
     const cands = [];
-    [0.5, 0.36, 0.64, 0.25, 0.75].forEach((t) => [1, -1].forEach((sd) => cands.push([X(a.x) + dx * t + nx * 13 * sd, Y(a.y) + dy * t + ny * 13 * sd + 4, 'middle'])));
+    [13, 22].forEach((off) => [0.5, 0.36, 0.64, 0.25, 0.75].forEach((t) => [1, -1].forEach((sd) => cands.push([X(a.x) + dx * t + nx * off * sd, Y(a.y) + dy * t + ny * off * sd + 4, 'middle']))));
     const el = P.put(cands, str, 'mx-mlab th-mlab', true); if (el) svg.add(el);
   });
   // joint letters
@@ -182,7 +207,8 @@ function drawLoad(svg, ld, D, X, Y, L, P, o) {
     tails.forEach(([x, y]) => P.block([x - 3, y - 3, 6, 6]));
     const str = Math.abs(ld.w1 - ld.w2) < 1e-12 ? fW(Math.abs(ld.w1), o) : fW(Math.abs(ld.w1), o) + ' to ' + fW(Math.abs(ld.w2), o);
     const mid = tails[Math.floor(tails.length / 2)];
-    const el = P.put([[mid[0], mid[1] - 6, 'middle'], [mid[0], mid[1] + 14, 'middle'], [tails[0][0], tails[0][1] - 6]], str, 'mx-dstx', true); svg.add(el);
+    const q1 = tails[Math.floor(tails.length / 4)], q3 = tails[Math.floor((3 * tails.length) / 4)];
+    const el = P.put([[mid[0], mid[1] - 6, 'middle'], [q1[0], q1[1] - 6, 'middle'], [q3[0], q3[1] - 6, 'middle'], [mid[0], mid[1] - 18, 'middle'], [tails[0][0], tails[0][1] - 6]], str, 'mx-dstx', true); svg.add(el);
   }
 }
 
@@ -197,15 +223,26 @@ export function drawReactions(svg, D, reac, X, Y, P, o) {
       lab(j.id + ': R = ' + fF(Math.abs(r.R), o), [[x - ex * 62, y - ey * 62 + 4, 'middle'], [x - ex * 62 + 6, y - ey * 62 + 16]]);
       return;
     }
-    if (r.Rx != null && Math.abs(r.Rx) > 1e-9) {
-      const d = Math.sign(r.Rx), yy = y + 30;
-      svg.add(arrowEl(x - d * 44, yy, x - d * 6, yy, 'mx-rx'));
-      lab(fF(Math.abs(r.Rx), o), [[x - d * 48, yy + 4, d > 0 ? 'end' : 'start'], [x - d * 22, yy + 16, 'middle']]);
+    // horizontal reaction beside the support base (stops short of the symbol), vertical reaction below it
+    const hx = r.Rx != null && Math.abs(r.Rx) > 1e-9 ? Math.sign(r.Rx) : 0;
+    if (hx && j.support === 'rollerX') {
+      // the wall is on the left of the joint: the arrow beyond it, at the joint's level
+      const xa = x - 30, xb = x - 78, x0 = hx > 0 ? xb : xa, x1 = hx > 0 ? xa : xb;
+      svg.add(arrowEl(x0, y, x1, y, 'mx-rx'));
+      P.block([xb, y - 4, 48, 8]);
+      lab(fF(Math.abs(r.Rx), o), [[(xa + xb) / 2, y - 7, 'middle'], [(xa + xb) / 2, y + 16, 'middle'], [xb - 4, y + 4, 'end']]);
+    } else if (hx) {
+      const yy = y + 20, x1 = x - hx * 22, x0 = x1 - hx * 40;
+      svg.add(arrowEl(x0, yy, x1, yy, 'mx-rx'));
+      P.block([Math.min(x0, x1), yy - 4, 40, 8]);
+      lab(fF(Math.abs(r.Rx), o), [[(x0 + x1) / 2, yy - 7, 'middle'], [x0 - hx * 4, yy + 4, hx > 0 ? 'end' : 'start'], [(x0 + x1) / 2, yy + 16, 'middle']]);
     }
     if (r.Ry != null && Math.abs(r.Ry) > 1e-9) {
-      const d = Math.sign(r.Ry), y0 = y + 26 + (d > 0 ? 40 : 0);
-      svg.add(arrowEl(x, d > 0 ? y0 : y + 26, x, d > 0 ? y + 28 : y0 + 40, 'mx-rx'));
-      lab(fF(Math.abs(r.Ry), o), [[x + 6, y + 60], [x - 6, y + 60, 'end'], [x + 6, y + 74]]);
+      const d = Math.sign(r.Ry), top = y + 32, bot = y + 70;
+      svg.add(arrowEl(x, d > 0 ? bot : top, x, d > 0 ? top : bot, 'mx-rx'));
+      P.block([x - 4, top, 8, bot - top]);
+      const away = hx > 0 ? 1 : hx < 0 ? -1 : 1;      // the side away from the horizontal arrow
+      lab(fF(Math.abs(r.Ry), o), [[x + away * 7, y + 62, away > 0 ? 'start' : 'end'], [x - away * 7, y + 62, away > 0 ? 'end' : 'start'], [x + away * 7, y + 82, away > 0 ? 'start' : 'end']]);
     }
     if (r.M != null && Math.abs(r.M) > 1e-9) {
       svg.add(momentEl(x, y, 24, r.M > 0, 'mx-rx'));

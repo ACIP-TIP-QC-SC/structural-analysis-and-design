@@ -165,6 +165,11 @@ export function renderField(f, value, ctx, onChange) {
     return h('div', { class: 'field wide' }, h('button', { type: 'button', class: 'btn', 'data-key': f.key, onClick: () => ctx.runAction(f) }, f.label),
       f.hint ? h('span', { class: 'hint' }, f.hint) : null);
   }
+  if (f.type === 'text') {
+    // A short text input (for example a list of member labels).
+    const inp = h('input', { type: 'text', id, 'data-key': f.key, value: value == null ? '' : String(value), placeholder: f.placeholder || null, onInput: (e) => onChange(f.key, e.target.value, false) });
+    return h('label', { class: 'field' + (f.wide ? ' wide' : ''), 'data-key': f.key, for: id }, labelSpan(f), h('span', { class: 'inwrap' }, inp), f.hint ? h('span', { class: 'hint' }, f.hint) : null);
+  }
   if (f.type === 'select' || f.type === 'bar') {
     const options = f.type === 'bar'
       ? (f.sizes || ctx.edition.concrete.bars).map((b) => ({ value: b, label: barLabel(b, sys) }))

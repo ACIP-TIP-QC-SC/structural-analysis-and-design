@@ -243,11 +243,17 @@ js/modules/theory/
 model.js        input normalising: joints (letters), members, supports, hinges, releases; beam-mode spans and loads
 loads.js        member loads in local components, simple-beam end reactions, fixed-end forces
 statics.js      Kassimali's counts, the equilibrium matrix and its rank, the mechanism, the determinate solve
-sections.js     N, V, M at any point, key points, exact extremes, zero-shear and inflection points
 crosscheck.js   the same structure through ../matrix/dsm.js (stiffness method) for the check row
 draw.js         the structure drawing (lettered joints) built from the Matrix Analysis symbols
 stui.js         shared tables (joints, members), the Signs card
-viz.js          3D / Stress / Play model builders, registered in js/ui/viz/models.js
+common.js       the determinate run shared by modules 2 and 3 (stop on unstable or indeterminate, checks, shapes)
+equations.js    the worked equations: reactions one unknown at a time, joints, sections
+sections.js     N, V, M at any point, key points, exact extremes, zero-shear and inflection points
+sdiagrams.js    shear, moment and axial diagrams (beams stacked; frames drawn on the members) and the shape
+loadrows.js     the member-load table (directions in words) and its conversion to the calculation input
+trussShapes.js  standard truss shapes (Pratt, Howe, Warren, K, Fink ...) for quick input
+viz.js          3D / Stress / Play model builders, registered in js/ui/viz/models.js (diagram ribbons with a
+                Show: selector; members coloured by N, V or M in the Stress view)
 <module>.calc.js and <module>.ui.js
 ```
 
