@@ -1,0 +1,62 @@
+{
+ "id": "RX-3",
+ "module": "theory/shear-moment",
+ "name": "Cantilever frame, uniform and trapezoidal loads",
+ "source": "Kassimali Ex. 3.4, Fig. 3.20",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 15,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 9,
+    "y": 15,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   }
+  ],
+  "loads": [
+   {
+    "member": "AB",
+    "type": "dist",
+    "w1": 2,
+    "w2": 2,
+    "angle": 0
+   },
+   {
+    "member": "BC",
+    "type": "dist",
+    "w1": 2,
+    "w2": 5,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": -30,
+  "R.A.Ry": 31.5,
+  "R.A.M": 387
+ }
+}

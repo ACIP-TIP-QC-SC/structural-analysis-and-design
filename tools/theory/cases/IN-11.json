@@ -1,0 +1,63 @@
+{
+ "id": "IN-11",
+ "module": "theory/indeterminate",
+ "name": "Two-span beam, different I (three-moment equation)",
+ "source": "Kassimali App. D, Ex. D.1, Fig. D.3",
+ "input": {
+  "mode": "beam",
+  "method": "three-moment",
+  "E": 1,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 11,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "I": 2
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C",
+    "I": 1
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 2,
+    "P": 150
+   },
+   {
+    "type": "point",
+    "x": 4,
+    "P": 100
+   },
+   {
+    "type": "dist",
+    "x1": 6,
+    "x2": 11,
+    "w1": 50
+   }
+  ]
+ },
+ "expect": {
+  "Msup.B": -189.32
+ }
+}

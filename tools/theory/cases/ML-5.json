@@ -1,0 +1,163 @@
+{
+ "id": "ML-5",
+ "module": "theory/influence",
+ "name": "Warren truss: largest chord force from a series of wheel loads",
+ "source": "Kassimali Ex. 9.4, Fig. 9.8",
+ "input": {
+  "mode": "truss",
+  "deckY": 0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 16,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "F",
+    "x": 4,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 8,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "H",
+    "x": 12,
+    "y": 4,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "AF",
+    "i": "A",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HE",
+    "i": "H",
+    "j": "E"
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "CG",
+    "i": "C",
+    "j": "G"
+   },
+   {
+    "id": "DH",
+    "i": "D",
+    "j": "H"
+   },
+   {
+    "id": "FC",
+    "i": "F",
+    "j": "C"
+   },
+   {
+    "id": "CH",
+    "i": "C",
+    "j": "H"
+   }
+  ],
+  "functions": [
+   {
+    "label": "BC",
+    "kind": "N",
+    "member": "BC"
+   }
+  ],
+  "points": [
+   {
+    "label": "B",
+    "x": 4
+   }
+  ],
+  "moving": {
+   "axles": [
+    {
+     "P": 80
+    },
+    {
+     "P": 160,
+     "d": 2
+    },
+    {
+     "P": 40,
+     "d": 3
+    },
+    {
+     "P": 160,
+     "d": 4
+    }
+   ]
+  }
+ },
+ "expect": {
+  "il.BC.B": 0.75,
+  "mv.BC.max": 222.5
+ }
+}

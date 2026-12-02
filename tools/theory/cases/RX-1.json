@@ -1,0 +1,46 @@
+{
+ "id": "RX-1",
+ "module": "theory/shear-moment",
+ "name": "Beam on an inclined roller",
+ "source": "Kassimali Ex. 3.2, Fig. 3.18",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "inclined",
+    "angle": -36.86989764584402
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 7.5,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 3,
+    "P": 54,
+    "angle": 240
+   },
+   {
+    "type": "point",
+    "x": 7.5,
+    "P": 27,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.R": 20.8,
+  "R.B.Rx": 14.5,
+  "R.B.Ry": 57.1
+ }
+}

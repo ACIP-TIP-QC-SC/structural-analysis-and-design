@@ -1,0 +1,128 @@
+{
+ "id": "AP-3",
+ "module": "theory/approximate",
+ "name": "Portal method, two-storey frame",
+ "source": "Kassimali Ex. 12.3, Fig. 12.8",
+ "input": {
+  "mode": "frame",
+  "method": "portal",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 16,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "D",
+    "x": 0,
+    "y": 5,
+    "support": "free",
+    "FX": 90
+   },
+   {
+    "id": "E",
+    "x": 10,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 16,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 0,
+    "y": 9,
+    "support": "free",
+    "FX": 45
+   },
+   {
+    "id": "H",
+    "x": 10,
+    "y": 9,
+    "support": "free"
+   },
+   {
+    "id": "I",
+    "x": 16,
+    "y": 9,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "DG",
+    "i": "D",
+    "j": "G"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "EH",
+    "i": "E",
+    "j": "H"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "FI",
+    "i": "F",
+    "j": "I"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HI",
+    "i": "H",
+    "j": "I"
+   }
+  ]
+ },
+ "expect": {
+  "end.DG.Vi": 11.25,
+  "end.EH.Vi": 22.5,
+  "end.AD.Vi": 33.75,
+  "end.BE.Vi": 67.5,
+  "end.DG.Mi": 22.5
+ },
+ "bookAbs": true
+}

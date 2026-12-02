@@ -248,6 +248,11 @@ function partLines(part, mesh) {
 
 // ---- timeline: returns the load factor (fraction of the design load) and break progress
 export function timeline(t, lamEnd, fails) {
+  const st = timelineCore(t, lamEnd, fails);
+  st.t = ((((t % LOOP) + LOOP) % LOOP)) / LOOP;     // 0 to 1, linear over the loop (models with motion 'cycle')
+  return st;
+}
+function timelineCore(t, lamEnd, fails) {
   const tt = ((t % LOOP) + LOOP) % LOOP;
   if (tt < T_REST) return { lam: 0, brk: 0, phase: 'rest' };
   if (tt < T_LOAD) { const k = (tt - T_REST) / (T_LOAD - T_REST); return { lam: lamEnd * k, brk: 0, phase: 'load' }; }
@@ -324,6 +329,11 @@ export function createViewer(host) {
     '<button type="button" class="vz-tb vz-mesh" title="Show or hide the mesh lines of the stress view" aria-label="Show or hide the mesh lines">Mesh</button>';
   host.appendChild(tools);
   const bMesh = tools.querySelector('.vz-mesh');
+  // Optional diagram selector: models may list shows: [{ id, label }]; parts with show: id appear only when chosen.
+  const sShow = document.createElement('select'); sShow.className = 'vz-ssel'; sShow.setAttribute('aria-label', 'Diagram shown on the members');
+  tools.appendChild(sShow);
+  let showSel = null, showKey = '';
+  sShow.addEventListener('change', () => { showSel = sShow.value; if (model) { build(); apply(lastState); if (!playing) draw(); } });
   tools.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !model) return;
     if (b.dataset.view) { viewKey = b.dataset.view; fitKey = ''; refit(); }
@@ -335,6 +345,13 @@ export function createViewer(host) {
     bMesh.style.display = opts.view === 'stress' && model && stressNow() ? '' : 'none';
     bMesh.classList.toggle('on', showMesh);
     bMesh.setAttribute('aria-pressed', String(showMesh));
+    const sh = model && opts.view !== 'stress' && model.shows && model.shows.length ? model.shows : null;
+    sShow.style.display = sh ? '' : 'none';
+    if (sh) {
+      const key = sh.map((x) => x.id).join('|');
+      if (key !== showKey) { showKey = key; sShow.innerHTML = sh.map((x) => '<option value="' + esc(x.id) + '">Show: ' + esc(x.label) + '</option>').join(''); if (!sh.some((x) => x.id === showSel)) showSel = model.showDefault || sh[0].id; }
+      sShow.value = showSel;
+    }
   }
   const hud = document.createElement('div'); hud.className = 'vz-hud'; host.appendChild(hud);
 
@@ -449,7 +466,8 @@ export function createViewer(host) {
     scene.add(group);
     const showRebar = !model.hasRebar || opts.rebar;
     const hide = new Set(opts.hide || []), layerOf = (p) => p.layer || (p.mat === 'soil' || p.mat === 'soil2' ? 'ground' : 'footing');
-    const shown = model.parts.filter((p) => !(p.inner && !showRebar) && !(model.layers && hide.has(layerOf(p))));
+    if (model.shows && model.shows.length && !model.shows.some((x) => x.id === showSel)) showSel = model.showDefault || model.shows[0].id;
+    const shown = model.parts.filter((p) => !(p.inner && !showRebar) && !(model.layers && hide.has(layerOf(p))) && (p.show == null || (opts.view !== 'stress' && p.show === showSel)));
     findSkips(shown);
     shown.forEach((part) => {
       const geo = partGeom(part);
@@ -473,7 +491,7 @@ export function createViewer(host) {
     });
     (model.loads || []).forEach((l) => {
       const len = l.len || 0.3;
-      const obj = new THREE.ArrowHelper(new THREE.Vector3(...l.dir).normalize(), new THREE.Vector3(), len, 0xd9822b, len * 0.3, len * 0.18);
+      const obj = new THREE.ArrowHelper(new THREE.Vector3(...l.dir).normalize(), new THREE.Vector3(), len, l.color != null ? l.color : 0xd9822b, len * 0.3, len * 0.18);
       group.add(obj);
       arrows.push({ l, obj, len });
       if (model.layers && hide.has('footing')) obj.visible = false;
@@ -534,7 +552,10 @@ export function createViewer(host) {
   function apply(state) {
     lastState = state;
     const lamEnd = model.lamEnd || 1;
-    const s = { lam: state.lam, lamEnd, r: lamEnd ? state.lam / lamEnd : 0, brk: state.brk };
+    const s = { lam: state.lam, lamEnd, r: lamEnd ? state.lam / lamEnd : 0, brk: state.brk, t: state.t == null ? 0 : state.t };
+    // Models with motion 'cycle' get s.t (0 to 1 over the loop) and an optional frame(s) hook for moving parts.
+    const cyc = model.motion === 'cycle';
+    const fr = playing && typeof model.frame === 'function' ? model.frame(s) || {} : null;
     const st = opts.view === 'stress' && stressNow();
     const sc = playing ? rangeEnd : range;
     const lamS = playing ? state.lam : 1;
@@ -581,16 +602,30 @@ export function createViewer(host) {
       line.geometry.attributes.position.needsUpdate = true;
       line.geometry.computeBoundingSphere();
     });
-    arrows.forEach(({ l, obj }) => {
+    // Models with motion 'cycle' may grow their arrows: loadScale(s) (0 to 1) shortens every arrow while playing.
+    const gsc = playing && cyc && typeof model.loadScale === 'function' ? Math.max(0.04, Math.min(1, model.loadScale(s))) : 1;
+    arrows.forEach(({ l, obj, len }) => {
       const tip = l.p;
+      if (cyc) obj.setLength(len * gsc, len * 0.3 * Math.max(gsc, 0.4), len * 0.18 * Math.max(gsc, 0.4));
       const d = playing ? model.disp(tip[0], tip[1], tip[2], { piece: l.piece, mat: 'load' }, s) : [0, 0, 0];
       const dir = new THREE.Vector3(...l.dir).normalize();
-      obj.position.set(tip[0] + d[0], tip[1] + d[1], tip[2] + d[2]).addScaledVector(dir, -(l.len || 0.3));
+      obj.position.set(tip[0] + d[0], tip[1] + d[1], tip[2] + d[2]).addScaledVector(dir, -(l.len || 0.3) * (cyc ? gsc : 1));
       obj.visible = (!playing || state.lam > 0 || l.always) && !(model.layers && (opts.hide || []).includes('footing'));
     });
+    if (fr && fr.parts) fr.parts.forEach((q) => items.forEach((it) => {
+      if (it.part.id !== q.id) return;
+      if (q.translate) it.mesh.position.set(q.translate[0], q.translate[1], q.translate[2]);
+      if (q.visible != null) it.mesh.visible = q.visible;
+    }));
+    if (!playing) items.forEach((it) => { if (it.part.id != null) { it.mesh.position.set(0, 0, 0); it.mesh.visible = it.part.hidden !== true; } });
     // HUD
     const out = [];
-    if (playing) {
+    if (playing && cyc) {
+      const lines = typeof model.hud === 'function' ? model.hud(s) : null;
+      (lines || []).forEach((l) => out.push(esc(l)));
+      if (fr && fr.labels) fr.labels.forEach((l) => out.push(esc(l)));
+      if (model.ampText) out.push('<span class="muted">' + esc(model.ampText) + '</span>');
+    } else if (playing) {
       if (model.fails) {
         if (state.phase === 'break' || state.phase === 'broken') out.push('<b class="bad">' + esc(model.failText) + '</b>');
         else out.push('Load: ' + Math.round(state.lam * 100) + '% of the design load' + (state.lam >= 1 && lamEnd > 1 ? ' (design load passed)' : ''));
@@ -629,7 +664,7 @@ export function createViewer(host) {
     const fq = opts.fq || ((v) => v.toFixed(1));
     const unit = esc(fq(1, st.q, true).replace(/^[-\d.,\s]+/, ''));
     const bars = has(range.rebar) && (!model.hasRebar || opts.rebar);
-    const note = '<div class="vz-lu">' + unit + (st.signed ? ' (+ tension, − compression)' : '') + (playing ? ', scale up to the failure load' : ', at the design load') + '</div>';
+    const note = '<div class="vz-lu">' + unit + (st.signed ? (st.signNote != null ? st.signNote : ' (+ tension, − compression)') : '') + (model.motion === 'cycle' ? '' : playing ? ', scale up to the failure load' : ', at the design load') + '</div>';
     if (lmode === 'compact') {
       const strip = (title, r) => '<div class="vz-cs">' + (title ? '<span class="vz-ct">' + esc(title) + '</span>' : '') +
         '<span class="vz-cb">' + Array.from({ length: BANDS }, (_, i) => '<i style="background:' + css(bandColor(i)) + '"></i>').join('') + '</span>' +

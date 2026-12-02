@@ -35,10 +35,13 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
       for (const q of pts) {
         // A field may return null for parts it does not apply to (drawn grey); every other value must be finite.
         if (part.stress !== false) for (const st of model.stresses || []) { const a = st.f(q[0], q[1], q[2], part, 1), b = st.f(q[0], q[1], q[2], part, model.lamEnd); if (a !== null) check(a, 'stress (' + (st.name || st.label) + ')'); if (b !== null) check(b, 'stress at failure'); }
-        for (const [r, brk] of [[0.5, 0], [1, 0], [1, 0.5], [1, 1]]) model.disp(q[0], q[1], q[2], part, { lam: r * model.lamEnd, lamEnd: model.lamEnd, r, brk }).forEach((v) => check(v, 'disp'));
+        for (const [r, brk, t] of [[0.5, 0, 0], [1, 0, 0.5], [1, 0.5, 1], [1, 1, 0.25]]) model.disp(q[0], q[1], q[2], part, { lam: r * model.lamEnd, lamEnd: model.lamEnd, r, brk, t }).forEach((v) => check(v, 'disp'));
       }
     }
     for (const c of model.cracks || []) for (const q of c.pts) q.forEach((v) => check(v, 'crack point'));
+    // Play frames of models that move parts (motion 'cycle'): finite at t = 0, 0.5, 1 (hand-off THEORY 7.5)
+    if (typeof model.frame === 'function') for (const t of [0, 0.5, 1]) { const fr = model.frame({ lam: 1, lamEnd: 1, r: 1, brk: 0, t }) || {}; (fr.parts || []).forEach((p) => (p.translate || []).forEach((v) => check(v, 'frame'))); }
+    if (typeof model.hud === 'function') for (const t of [0, 0.5, 1]) (model.hud({ lam: 1, lamEnd: 1, r: 1, brk: 0, t }) || []).forEach((l) => { n++; if (/NaN|undefined|Infinity/.test(l)) { bad++; problems.push(P.meta.module + ' ' + p.id + ': hud ' + l); } });
     }
   }
 }

@@ -1,0 +1,70 @@
+{
+ "id": "DT-5",
+ "module": "theory/determinacy",
+ "name": "Gable frame, hinge at the ridge, pinned bases",
+ "source": "Kassimali Ex. 3.1(f), Fig. 3.17(f) (dimensions chosen)",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 3,
+    "y": 6,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "D",
+    "x": 6,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 6,
+    "y": 0,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   }
+  ]
+ },
+ "expect": {
+  "det.r": 4,
+  "det.ec": 1,
+  "det.status": "determinate",
+  "det.degree": 0
+ }
+}

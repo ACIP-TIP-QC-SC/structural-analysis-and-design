@@ -1,0 +1,107 @@
+{
+ "id": "DF-11",
+ "module": "theory/deflection",
+ "name": "Truss, fabrication errors",
+ "source": "Kassimali Ex. 7.5, Fig. 7.9",
+ "input": {
+  "mode": "truss",
+  "method": "virtual-work",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 6,
+    "y": 6,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 12,
+    "y": 6,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F",
+    "dL": -0.01
+   },
+   {
+    "id": "AE",
+    "i": "A",
+    "j": "E"
+   },
+   {
+    "id": "FD",
+    "i": "F",
+    "j": "D"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F",
+    "dL": 0.015
+   },
+   {
+    "id": "EC",
+    "i": "E",
+    "j": "C"
+   }
+  ],
+  "points": [
+   {
+    "label": "D",
+    "joint": "D"
+   }
+  ]
+ },
+ "expect": {
+  "d.D.dy": 0.025
+ },
+ "bookTol": 0.005
+}

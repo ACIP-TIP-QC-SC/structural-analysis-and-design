@@ -8,6 +8,7 @@
 // Stress values are illustrative (simple elastic distributions driven by the computed results).
 // The failure load is the design load divided by the governing demand/capacity ratio.
 
+import { determinacyModel, shearMomentModel, trussModel, deflectionModel } from '../../modules/theory/viz.js';
 import { geomPoints, geomPad, TUBE, hoop, crossTie, helix, extX, extY, EXT, steelSection, inWeb, shapeType, bolt, filletWeld, hookedBar, rect as rect2, circle as circle2, extUp } from './geom.js';
 
 const PI = Math.PI;
@@ -1832,6 +1833,10 @@ function settlementModel(I, R, mode) {
 
 // ---- registry (the Matrix Analysis calculators have no Stress or 3D view: their diagrams follow the Excel programs)
 const BUILD = {
+  'theory/determinacy': determinacyModel,
+  'theory/shear-moment': shearMomentModel,
+  'theory/truss': trussModel,
+  'theory/deflection': deflectionModel,
   'rc/beam-flexure': (I, R, mode) => rcBeam(I, R, mode, {}),
   'rc/shear-torsion': shearTorsion,
   'rc/one-way-slab': oneWaySlab,

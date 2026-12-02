@@ -39,6 +39,8 @@ const editable = (c) => !c.readonly;
 export function cellBad(c, r) {
   if (c.readonly || c.type === 'select' || !cellOn(c, r)) return false;
   const x = r[c.key];
+  // A text cell (a label such as a joint letter): blank is bad unless optional.
+  if (c.type === 'text') return (x === '' || x == null) ? !c.optional : false;
   if (x === '' || x == null) return !c.optional;
   return !isNumCell(x);
 }
@@ -70,7 +72,8 @@ export function parseRows(f, text) {
         const o = c.options.find((x) => String(x.value).toLowerCase() === lo || String(x.label).toLowerCase() === lo)
           || c.options.find((x, k) => t !== '' && (String(k + 1) === t || String(x.label).toLowerCase().startsWith(lo + ' ')));
         row[c.key] = o ? o.value : c.options[0].value;
-      } else row[c.key] = t === '' ? '' : (isNaN(Number(t)) ? '' : Number(t));
+      } else if (c.type === 'text') row[c.key] = t;
+      else row[c.key] = t === '' ? '' : (isNaN(Number(t)) ? '' : Number(t));
     });
     return row;
   }).filter(Boolean);
@@ -109,6 +112,11 @@ function renderList(f, value, ctx, onChange) {
         return h('td', null, h('select', { 'data-key': f.key + ':' + i + ':' + c.key, 'aria-label': aria, disabled: on ? null : true, onFocus: focus,
           onChange: (e) => setCell(i, c.key, c.options[e.target.selectedIndex].value, true) },
           c.options.map((o) => h('option', { value: String(o.value), selected: String(o.value) === String(r[c.key]) }, o.label))));
+      }
+      if (c.type === 'text') {
+        return h('td', null, h('input', { type: 'text', 'data-key': f.key + ':' + i + ':' + c.key, 'aria-label': aria, class: cellBad(c, r) ? 'bad cellt' : 'cellt', disabled: on ? null : true,
+          placeholder: c.placeholder || null, value: r[c.key] == null ? '' : String(r[c.key]), onFocus: focus, size: c.size || 4,
+          onInput: (e) => setCell(i, c.key, e.target.value.trim(), !!c.structural) }));
       }
       return h('td', null, h('input', { type: 'number', step: 'any', inputmode: 'decimal', 'data-key': f.key + ':' + i + ':' + c.key, 'aria-label': aria,
         class: cellBad(c, r) ? 'bad' : null, disabled: on ? null : true, placeholder: c.optional && on ? (c.placeholder || '0') : null,
@@ -156,6 +164,11 @@ export function renderField(f, value, ctx, onChange) {
   if (f.type === 'action') {
     return h('div', { class: 'field wide' }, h('button', { type: 'button', class: 'btn', 'data-key': f.key, onClick: () => ctx.runAction(f) }, f.label),
       f.hint ? h('span', { class: 'hint' }, f.hint) : null);
+  }
+  if (f.type === 'text') {
+    // A short text input (for example a list of member labels).
+    const inp = h('input', { type: 'text', id, 'data-key': f.key, value: value == null ? '' : String(value), placeholder: f.placeholder || null, onInput: (e) => onChange(f.key, e.target.value, false) });
+    return h('label', { class: 'field' + (f.wide ? ' wide' : ''), 'data-key': f.key, for: id }, labelSpan(f), h('span', { class: 'inwrap' }, inp), f.hint ? h('span', { class: 'hint' }, f.hint) : null);
   }
   if (f.type === 'select' || f.type === 'bar') {
     const options = f.type === 'bar'

@@ -1,0 +1,60 @@
+{
+ "id": "IN-2",
+ "module": "theory/indeterminate",
+ "name": "Two-span beam with different I (force method)",
+ "source": "Kassimali Ex. 13.3, Fig. 13.5",
+ "input": {
+  "mode": "beam",
+  "method": "force",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 20,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "I": 0.0007
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D",
+    "I": 0.0014
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 20,
+    "w1": 15
+   },
+   {
+    "type": "point",
+    "x": 15,
+    "P": 60
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 52.5,
+  "R.B.Ry": 225,
+  "R.D.Ry": 82.5
+ }
+}

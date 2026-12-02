@@ -1,0 +1,60 @@
+{
+ "id": "DF-8",
+ "module": "theory/deflection",
+ "name": "Three-member truss, horizontal deflection",
+ "source": "Kassimali Ex. 7.1, Fig. 7.5",
+ "input": {
+  "mode": "truss",
+  "method": "virtual-work",
+  "E": 70000000.0,
+  "A": 0.004,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 1.2,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 2.7,
+    "y": 3.6,
+    "support": "free",
+    "FY": -200
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "AC",
+    "i": "A",
+    "j": "C"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   }
+  ],
+  "points": [
+   {
+    "label": "C",
+    "joint": "C"
+   }
+  ]
+ },
+ "expect": {
+  "d.C.dx": 0.042
+ },
+ "bookTol": 0.01
+}

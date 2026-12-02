@@ -1,0 +1,42 @@
+{
+ "id": "DF-1",
+ "module": "theory/deflection",
+ "name": "Cantilever, end load: slope and deflection (double integration)",
+ "source": "Kassimali Ex. 6.2, Fig. 6.3",
+ "input": {
+  "mode": "beam",
+  "method": "double-integration",
+  "E": 200000000.0,
+  "I": 0.000315,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 6.5,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 6.5,
+    "P": 67
+   }
+  ],
+  "points": [
+   {
+    "label": "B",
+    "x": 6.5
+   }
+  ]
+ },
+ "expect": {
+  "d.B.rot": -0.0224,
+  "d.B.dy": -0.0974
+ },
+ "bookTol": 0.005
+}

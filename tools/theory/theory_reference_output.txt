@@ -1,0 +1,428 @@
+== AP-1  Girders under vertical load: inflection points at 0.1L
+   ok   end.DE.Mi              book -99          ref -99
+   ok   end.DE.Vi              book 110          ref 110
+   ok   mem.DE.Mmax            book 176          ref 176
+   ok   end.DE.Mj              book -99          ref -99
+   ok   end.DE.Vj              book -110         ref -110
+== AP-2  Portal method, one-storey two-bay frame
+   ok   end.AD.Mi              book 60           ref -60
+   ok   end.AD.Vi              book 15           ref 15
+   ok   end.AD.Ni              book 12           ref 12
+   ok   end.DE.Vi              book 12           ref -12
+   ok   end.DE.Mi              book 60           ref 60
+   ok   end.DE.Ni              book 45           ref -45
+== AP-3  Portal method, two-storey frame
+   ok   end.DG.Vi              book 11.25        ref 11.25
+   ok   end.EH.Vi              book 22.5         ref 22.5
+   ok   end.AD.Vi              book 33.75        ref 33.75
+   ok   end.BE.Vi              book 67.5         ref 67.5
+   ok   end.DG.Mi              book 22.5         ref -22.5
+== AP-4  Cantilever method, two-storey frame (equal column areas)
+   ok   end.DG.Ni              book 5.98         ref 5.96939
+   ok   end.GH.Vi              book 5.98         ref -5.96939
+   ok   end.GH.Mi              book 29.9         ref 29.8469
+   ok   end.DG.Vj              book 14.95        ref 14.9235
+   ok   end.GH.Ni              book 30.05        ref -30.0765
+== CA-1  Cable with two point loads and one known sag
+   ok   cab.T.CD               book 6.79         ref 6.78571
+   ok   cab.T.BC               book 4.82         ref 4.81547
+   ok   cab.T.AB               book 6.9          ref 6.90053
+   ok   cab.y.B                book -2.74        ref -2.73684
+== CA-2  Cable under a uniform load per horizontal length, supports at different levels
+   ok   cab.T.A                book 274.45527272000004 ref 274.513
+   ok   cab.T.low              book 162.3600884  ref 162.179
+   ok   cab.T.B                book 225.52483512 ref 225.455
+== CA-3  Parabolic three-hinged arch under a uniform load
+   ok   sec.D.N                book -124.5502048 ref -124.332
+   ok   sec.D.V                book 0            ref 0
+   ok   sec.D.M                book 0            ref 8.52651e-14
+   ok   R.A.Rx                 book 111.20554    ref 111.206
+== CA-4  Parabolic three-hinged arch under a point load (reference values only)
+   ok   R.A.Ry                 book 75           ref 75
+   ok   R.C.Ry                 book 25           ref 25
+   ok   R.A.Rx                 book 50           ref 50
+== DF-1  Cantilever, end load: slope and deflection (double integration)
+   ok   d.B.rot                book -0.0224      ref -0.0224663
+   ok   d.B.dy                 book -0.0974      ref -0.0973538
+== DF-10  Roof truss, temperature changes
+   ok   d.C.dy                 book 0.00488      ref 0.004884
+== DF-11  Truss, fabrication errors
+   ok   d.D.dy                 book 0.025        ref 0.025
+== DF-12  Frame, rotation of a joint
+   ok   d.C.rot                book 0.0216       ref -0.0216
+== DF-13  Frame with a hinge, axial deformation included
+   ok   d.C.dx                 book 0.01584      ref 0.0158399
+== DF-14  Frame of DF-12 with E and I left blank: answer in 1/EI
+   ok   d.C.rot                book 4320         ref -4320
+== DF-2  Cantilever with two moments of inertia (moment-area / conjugate beam)
+   ok   d.B.rot                book -0.0049      ref -0.00495
+   ok   d.B.dy                 book -0.01425     ref -0.01425
+   ok   d.C.rot                book -0.0066      ref -0.00657
+   ok   d.C.dy                 book -0.032       ref -0.03234
+== DF-3  Simple beam, two point loads: end slopes and deflections
+   ok   d.A.rot                book -0.014       ref -0.0143438
+   ok   d.D.rot                book 0.016        ref 0.0160313
+   ok   d.B.dy                 book -0.059       ref -0.0590625
+   ok   d.C.dy                 book -0.043       ref -0.0430313
+== DF-4  Simple beam, maximum deflection
+   ok   d.max.dy               book -0.0517      ref -0.0518411
+== DF-5  Beam with an internal hinge and two moments of inertia
+   ok   d.A.rot                book -0.003       ref -0.00310998
+   ok   d.C.dy                 book -0.0128      ref -0.0128185
+== DF-6  Overhanging beam, deflection at the free end
+   ok   d.C.dy                 book 0.00454      ref 0.00454066
+== DF-7  Simple beam with a stiffer middle part (virtual work)
+   ok   d.D.dy                 book -0.0366      ref -0.0365625
+== DF-8  Three-member truss, horizontal deflection
+   ok   d.C.dx                 book 0.042        ref 0.0419063
+== DF-9  Truss, horizontal and vertical deflection of a joint
+   ok   d.B.dx                 book 0.00035      ref 0.00035
+   ok   d.B.dy                 book -0.00332     ref -0.0033147
+== DT-1  Beam, fixed end and two rollers
+   ok   det.r                  book 5            ref 5
+   ok   det.status             book indeterminate ref indeterminate
+   ok   det.degree             book 2            ref 2
+== DT-10  Roof truss without the tie, both supports pinned
+   ok   det.m                  book 10           ref 10
+   ok   det.j                  book 7            ref 7
+   ok   det.r                  book 4            ref 4
+   ok   det.status             book determinate  ref determinate
+   ok   det.degree             book 0            ref 0
+== DT-11  Two rigid parts joined by three parallel bars: m + r = 2j but unstable
+   ok   det.m                  book 13           ref 13
+   ok   det.j                  book 8            ref 8
+   ok   det.r                  book 3            ref 3
+   ok   det.status             book unstable     ref unstable
+   ok   det.geometric          book True         ref True
+== DT-2  Two fixed ends joined by a hinge
+   ok   det.r                  book 6            ref 6
+   ok   det.ec                 book 1            ref 1
+   ok   det.status             book indeterminate ref indeterminate
+   ok   det.degree             book 2            ref 2
+== DT-3  Beam with two internal hinges (Gerber beam)
+   ok   det.r                  book 5            ref 5
+   ok   det.ec                 book 2            ref 2
+   ok   det.status             book determinate  ref determinate
+   ok   det.degree             book 0            ref 0
+== DT-4  Three collinear hinges: counts say determinate, geometrically unstable
+   ok   det.r                  book 6            ref 6
+   ok   det.ec                 book 3            ref 3
+   ok   det.status             book unstable     ref unstable
+   ok   det.geometric          book True         ref True
+== DT-5  Gable frame, hinge at the ridge, pinned bases
+   ok   det.r                  book 4            ref 4
+   ok   det.ec                 book 1            ref 1
+   ok   det.status             book determinate  ref determinate
+   ok   det.degree             book 0            ref 0
+== DT-6  Portal frame with three hinges, fixed bases
+   ok   det.r                  book 6            ref 6
+   ok   det.ec                 book 3            ref 3
+   ok   det.status             book determinate  ref determinate
+   ok   det.degree             book 0            ref 0
+== DT-7  Portal frame, fixed bases
+   ok   det.m                  book 3            ref 3
+   ok   det.j                  book 4            ref 4
+   ok   det.r                  book 6            ref 6
+   ok   det.status             book indeterminate ref indeterminate
+   ok   det.degree             book 3            ref 3
+== DT-8  Roof truss without the tie BC
+   ok   det.m                  book 10           ref 10
+   ok   det.j                  book 7            ref 7
+   ok   det.r                  book 3            ref 3
+   ok   det.status             book unstable     ref unstable
+== DT-9  Roof truss with the tie BC added
+   ok   det.m                  book 11           ref 11
+   ok   det.j                  book 7            ref 7
+   ok   det.r                  book 3            ref 3
+   ok   det.status             book determinate  ref determinate
+   ok   det.degree             book 0            ref 0
+== FR-1  Portal frame on a pin and a roller
+   ok   R.A.Rx                 book -90          ref -90
+   ok   R.A.Ry                 book 65           ref 65
+   ok   R.D.Ry                 book 205          ref 205
+   ok   end.BC.Mi              book 630          ref 630
+   ok   end.AB.Ni              book -65          ref -65
+   ok   end.CD.Ni              book -205         ref -205
+   ok   mem.BC.xMmax           book 2.17         ref 2.16667
+== FR-2  Cantilever frame (fixed column, overhanging beam)
+   ok   R.A.Rx                 book -100         ref -100
+   ok   R.A.Ry                 book 125          ref 125
+   ok   R.A.M                  book 612.5        ref 612.5
+   ok   end.BC.Mi              book -312.5       ref -312.5
+   ok   end.AD.Ni              book -125         ref -125
+== IL-1  Simple beam: influence lines of reactions, shear and moment
+   ok   il.Ay.Br               book 0.4          ref 0.4
+   ok   il.Cy.Br               book 0.6          ref 0.6
+   ok   il.SB.Bl               book -0.6         ref -0.6
+   ok   il.SB.Br               book 0.4          ref 0.4
+   ok   il.MB.Br               book 1.2          ref 1.2
+== IL-2  Girder with floor system: panel shear and moment
+   ok   il.SBC.B               book -0.3333333333333333 ref -0.333333
+   ok   il.SBC.C               book 0.3333333333333333 ref 0.333333
+   ok   il.MB.B                book 4            ref 4
+== IL-3  Parker truss: member force influence lines
+   ok   il.AF.B                book -1.25        ref -1.25
+   ok   il.CF.B                book -0.625       ref -0.625
+   ok   il.CF.C                book 0.417        ref 0.416667
+   ok   il.FG.B                book -0.515       ref -0.515388
+   ok   il.FG.C                book -1.031       ref -1.03078
+   ok   il.CG.C                book 0.5          ref 0.5
+== IN-1  Propped cantilever, uniform load (force method)
+   ok   R.A.M                  book 300          ref 300
+   ok   R.A.Ry                 book 150          ref 150
+   ok   R.B.Ry                 book 90           ref 90
+== IN-10  Three-span beam, settlement of an interior support (moment distribution)
+   ok   FEM.AB                 book 105          ref 105
+   ok   FEM.BA                 book 105          ref 105
+   ok   FEM.BC                 book -105         ref -105
+   ok   FEM.CB                 book -105         ref -105
+   ok   Mend.AB                book 98           ref 98
+   ok   Mend.BA                book 91.1         ref 91
+   ok   Mend.BC                book -91          ref -91
+   ok   Mend.CB                book -56          ref -56
+   ok   Mend.CD                book 56           ref 56
+   ok   Mend.DC                book 28           ref 28
+== IN-11  Two-span beam, different I (three-moment equation)
+   ok   Msup.B                 book -189.32      ref -189.323
+== IN-12  Three-span beam with settlements of all supports (three-moment equation)
+   ok   Msup.B                 book -115.2       ref -115.2
+   ok   Msup.C                 book -451.2       ref -451.2
+   ok   R.A.Ry                 book 138.5        ref 138.48
+   ok   R.B.Ry                 book 277.9        ref 277.92
+   ok   R.C.Ry                 book 378.7        ref 378.72
+   ok   R.D.Ry                 book 104.9        ref 104.88
+== IN-2  Two-span beam with different I (force method)
+   ok   R.A.Ry                 book 52.5         ref 52.5
+   ok   R.B.Ry                 book 225          ref 225
+   ok   R.D.Ry                 book 82.5         ref 82.5
+== IN-3  Truss with two pinned supports (force method)
+   ok   R.A.Rx                 book 66.67        ref 66.6667
+   ok   R.A.Ry                 book 70           ref 70
+   ok   R.D.Rx                 book 186.67       ref -186.667
+   ok   R.D.Ry                 book 130          ref 130
+   ok   N.AB                   book 26.67        ref 26.6667
+   ok   N.BC                   book 13.33        ref -13.3333
+   ok   N.CD                   book 13.33        ref -13.3333
+   ok   N.AE                   book 116.67       ref -116.667
+   ok   N.EF                   book 93.33        ref -93.3333
+   ok   N.FD                   book 216.67       ref -216.667
+   ok   N.BE                   book 70           ref 70
+   ok   N.BF                   book 50           ref 50
+   ok   N.CF                   book 100          ref 100
+== IN-4  Frame with two pinned supports (force method)
+   ok   R.A.Rx                 book 50.63        ref 50.625
+   ok   R.A.Ry                 book 258.75       ref 258.75
+   ok   R.C.Rx                 book 50.63        ref -50.625
+   ok   R.C.Ry                 book 191.25       ref 191.25
+   ok   end.BC.Mi              book 303.75       ref -303.75
+== IN-5  Three-span beam, fixed ends, triangular and uniform load (slope-deflection)
+   ok   Mend.AB                book 21.6         ref 21.6
+   ok   Mend.BA                book -70.2        ref -70.2
+   ok   Mend.BC                book 70.2         ref 70.2
+   ok   Mend.CB                book -70.2        ref -70.2
+   ok   Mend.CD                book 70.2         ref 70.2
+   ok   Mend.DC                book -21.6        ref -21.6
+   ok   R.B.Ry                 book 143.1        ref 143.1
+   ok   R.A.Ry                 book 18.9         ref 18.9
+== IN-6  Frame without sidesway (slope-deflection)
+   ok   Mend.AC                book 92           ref 92.0456
+   ok   Mend.CA                book -115.9       ref -115.909
+   ok   Mend.BD                book -9.7         ref -9.65897
+   ok   Mend.DB                book -19.3        ref -19.3181
+   ok   Mend.CD                book 115.9        ref 115.909
+   ok   Mend.DC                book -186.4       ref -186.364
+   ok   Mend.DE                book 205.7        ref 205.682
+   ok   R.A.Rx                 book -94.03       ref -94.0342
+   ok   R.A.Ry                 book 138.25       ref 138.258
+   ok   R.B.Rx                 book 7.25         ref 7.24426
+   ok   R.B.Ry                 book 346.03       ref 346.023
+   ok   R.E.Rx                 book -113.23      ref -113.21
+   ok   R.E.Ry                 book 115.72       ref 115.72
+== IN-7  Frame of IN-6 under an 18 mm settlement of support B only
+   ok   Mend.AC                book -73.7        ref -73.6362
+   ok   Mend.CA                book -147.3       ref -147.273
+   ok   Mend.BD                book -12.3        ref -12.2727
+   ok   Mend.DB                book -24.5        ref -24.5454
+   ok   Mend.CD                book 147.3        ref 147.273
+   ok   Mend.DC                book 229          ref 229.091
+   ok   Mend.DE                book -204.5       ref -204.545
+== IN-8  Frame with sidesway, columns of unequal height (slope-deflection)
+   ok   Mend.AC                book -14.6        ref -14.544
+   ok   Mend.CA                book -26          ref -26.0131
+   ok   Mend.BD                book 7.7          ref 7.64745
+   ok   Mend.DB                book 21.3         ref 21.3219
+   ok   Mend.CD                book 26           ref 26.0131
+   ok   Mend.DC                book -21.3        ref -21.3219
+== IN-9  Two-span beam, fixed ends (moment distribution)
+   ok   DF.BA                  book 0.545        ref 0.545455
+   ok   DF.BC                  book 0.455        ref 0.454545
+   ok   FEM.AB                 book 64.8         ref 64.8
+   ok   FEM.BA                 book -43.2        ref -43.2
+   ok   FEM.BC                 book 150          ref 150
+   ok   FEM.CB                 book -150         ref -150
+   ok   Mend.CB                book -174.3       ref -174.273
+== ML-1  Beam with hinges: largest reaction from a concentrated live load
+   ok   il.Cy.B                book 1.4          ref 1.4
+   ok   il.Cy.E                book -0.4         ref -0.4
+   ok   mv.Cy.max              book 70           ref 70
+== ML-2  Beam with hinges: largest reaction from a uniform live load
+   ok   mv.Cy.max              book 189          ref 189
+== ML-3  Overhanging beam: concentrated and uniform live load plus dead load
+   ok   mv.SC.max              book 200          ref 200
+   ok   mv.SC.min              book -10          ref -10
+   ok   mv.MC.max              book 660          ref 660
+   ok   mv.MC.min              book -180         ref -180
+== ML-4  Simple beam: shear at a point from a series of wheel loads
+   ok   mv.SB.max              book 74           ref 74
+== ML-5  Warren truss: largest chord force from a series of wheel loads
+   ok   il.BC.B                book 0.75         ref 0.75
+   ok   mv.BC.max              book 222.5        ref 222.5
+== ML-6  Absolute maximum moment of a simple beam under a three-axle truck
+   ok   abs.Mmax               book 842.52       ref 843.223
+   ok   abs.xM                 book 6.77         ref 6.77231
+== RX-1  Beam on an inclined roller
+   ok   R.A.R                  book 20.8         ref 20.7909
+   ok   R.B.Rx                 book 14.5         ref 14.5255
+   ok   R.B.Ry                 book 57.1         ref 57.1327
+== RX-2  Cantilever with a couple, uniform and point loads
+   ok   R.B.Rx                 book 0            ref -1.53081e-14
+   ok   R.B.Ry                 book 250          ref 250
+   ok   R.B.M                  book -1230        ref -1230
+== RX-3  Cantilever frame, uniform and trapezoidal loads
+   ok   R.A.Rx                 book -30          ref -30
+   ok   R.A.Ry                 book 31.5         ref 31.5
+   ok   R.A.M                  book 387          ref 387
+== RX-4  Frame with a triangular load on the column
+   ok   R.A.Rx                 book -32.9        ref -32.9
+   ok   R.A.Ry                 book 46.75        ref 46.75
+   ok   R.B.Ry                 book 72.05        ref 72.05
+== RX-5  Frame with a sloping member under a normal trapezoidal load
+   ok   R.C.Rx                 book -109.5       ref -109.5
+   ok   R.C.Ry                 book 216.03       ref 216.028
+   ok   R.A.Ry                 book 269.27       ref 269.272
+== RX-6  Continuous beam with two internal hinges
+   ok   R.A.Rx                 book 0            ref -2.87792e-14
+   ok   R.A.Ry                 book 50           ref 50
+   ok   R.C.Ry                 book 241          ref 241
+   ok   R.D.Ry                 book 149          ref 149
+   ok   R.F.Ry                 book 30           ref 30
+== RX-7  Three-hinged gable frame under wind
+   ok   R.A.Ry                 book -15.77       ref -15.7669
+   ok   R.A.Rx                 book -16.63       ref -16.6325
+   ok   R.C.Rx                 book -12.8        ref -12.7975
+   ok   R.C.Ry                 book 9.65         ref 9.64688
+== RX-8  Three-hinged frame with unequal columns
+   ok   R.A.Rx                 book 60.62        ref 60.62
+   ok   R.A.Ry                 book 222.33       ref 222.33
+   ok   R.C.Rx                 book -171.87      ref -171.87
+   ok   R.C.Ry                 book 303.27       ref 303.27
+== SM-1  Internal forces at a point
+   ok   R.A.Rx                 book 96           ref 96
+   ok   R.A.Ry                 book 124          ref 124
+   ok   R.C.Ry                 book 98           ref 98
+   ok   sec.B.N                book -96          ref -96
+   ok   sec.B.V                book -26          ref -26
+   ok   sec.B.M                book 444          ref 444
+== SM-2  Simple beam, two point loads
+   ok   R.A.Ry                 book 90           ref 90
+   ok   R.D.Ry                 book 120          ref 120
+   ok   sec.B.M                book 270          ref 270
+   ok   beam.Mmax              book 360          ref 360
+   ok   beam.xMmax             book 6            ref 6
+== SM-3  Cantilever with a point load and an end couple
+   ok   R.A.Ry                 book 70           ref 70
+   ok   R.A.M                  book 620          ref 620
+   ok   beam.Mmin              book -620         ref -620
+   ok   sec.B.M                book -200         ref -200
+== SM-4  Simple beam: uniform load, couple and inclined load
+   ok   R.A.Rx                 book 30           ref 30
+   ok   R.A.Ry                 book 111.22       ref 111.222
+   ok   R.D.Ry                 book 78.78        ref 78.7778
+   ok   sec.B-.M               book 543.15       ref 543.333
+   ok   sec.C.M                book 472.47       ref 472.667
+   ok   beam.Mmax              book 705.15       ref 705.333
+   ok   beam.xMmax             book 15           ref 15
+== SM-5  Beam with two overhangs under a trapezoidal load
+   ok   R.B.Ry                 book 380.25       ref 380.25
+   ok   R.C.Ry                 book 272.25       ref 272.25
+   ok   beam.Mmax              book 398.31       ref 398.306
+   ok   beam.xMmax             book 11.45        ref 11.45
+   ok   beam.Mmin              book -270         ref -270
+   ok   sec.C.M                book -67.5        ref -67.5
+   ok   beam.x0.1              book 7.24         ref 7.24257
+   ok   beam.x0.2              book 15.66        ref 15.6574
+== SM-6  Fixed-end beam with an internal hinge and an overhang
+   ok   R.A.Ry                 book 50           ref 50
+   ok   R.A.M                  book 500          ref 500
+   ok   R.C.Ry                 book 250          ref 250
+   ok   beam.Mmax              book 62.5         ref 62.5
+   ok   beam.xMmax             book 12.5         ref 12.5
+   ok   beam.Mmin              book -500         ref -500
+== SM-7  Beam with an overhang (Hibbeler)
+   ok   R.B.Ry                 book 15.31        ref 15.3125
+   ok   R.C.Ry                 book 2.19         ref 2.1875
+   ok   beam.Mmin              book -2.81        ref -2.8125
+   ok   beam.Mmax              book 0.239        ref 0.239258
+   ok   beam.xMmax             book 1.531        ref 1.53125
+== TR-1  Warren truss, method of joints
+   ok   R.A.Ry                 book 150          ref 150
+   ok   R.E.Ry                 book 125          ref 125
+   ok   N.AB                   book 200          ref 200
+   ok   N.BC                   book 200          ref 200
+   ok   N.CD                   book 166.7        ref 166.667
+   ok   N.DE                   book 166.7        ref 166.667
+   ok   N.FG                   book -266.7       ref -266.667
+   ok   N.GH                   book -266.7       ref -266.667
+   ok   N.AF                   book -250         ref -250
+   ok   N.BF                   book 100          ref 100
+   ok   N.CF                   book 83.4         ref 83.3333
+   ok   N.CG                   book 0            ref -0
+   ok   N.CH                   book 125          ref 125
+   ok   N.DH                   book 50           ref 50
+   ok   N.EH                   book -208.4       ref -208.333
+== TR-2  Truss with a top joint loaded sideways
+   ok   R.A.Rx                 book -75          ref -75
+   ok   R.A.Ry                 book -90          ref -90
+   ok   R.B.Ry                 book 120          ref 120
+   ok   N.AB                   book 50           ref 50
+   ok   N.AC                   book 30           ref 30
+   ok   N.CE                   book 30           ref 30
+   ok   N.CD                   book -50          ref -50
+   ok   N.DE                   book -65          ref -65
+   ok   N.AD                   book 65           ref 65
+   ok   N.BD                   book -130         ref -130
+== TR-3  Three-hinged trussed arch
+   ok   R.A.Rx                 book 5            ref 5
+   ok   R.A.Ry                 book 15           ref 15
+   ok   R.B.Rx                 book -20          ref -20
+   ok   R.B.Ry                 book 25           ref 25
+   ok   N.AE                   book -10          ref -10
+   ok   N.EF                   book -15          ref -15
+   ok   N.FG                   book 0            ref -7.10543e-15
+   ok   N.GB                   book -10          ref -10
+   ok   N.AC                   book -7.07        ref -7.07107
+   ok   N.CF                   book -7.07        ref -7.07107
+   ok   N.CE                   book 0            ref 1.42109e-14
+   ok   N.FD                   book -25          ref -25
+   ok   N.DB                   book -25          ref -25
+   ok   N.DG                   book 0            ref 7.10543e-15
+== TR-4  Cantilever truss, method of sections
+   ok   N.GH                   book 80           ref 80
+   ok   N.DG                   book 300          ref 300
+   ok   N.CD                   book -320         ref -320
+== TR-5  Parker-type roof truss, method of sections
+   ok   R.A.Ry                 book 100          ref 100
+   ok   R.G.Ry                 book 100          ref 100
+   ok   N.IJ                   book -132         ref -131.939
+   ok   N.CJ                   book 14.42        ref 14.4222
+== TR-6  Roof truss (Hibbeler)
+   ok   R.A.Ry                 book 4            ref 4
+   ok   R.D.Ry                 book 4            ref 4
+   ok   N.AG                   book -8           ref -8
+   ok   N.AB                   book 6.928        ref 6.9282
+   ok   N.GB                   book -3           ref -3
+   ok   N.GF                   book -5           ref -5
+   ok   N.BF                   book 1.73         ref 1.73205
+   ok   N.BC                   book 3.46         ref 3.4641
+
+349 of 349 book values reproduced (0 differ).

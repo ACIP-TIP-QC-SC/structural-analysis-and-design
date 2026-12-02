@@ -1,0 +1,35 @@
+{
+ "id": "IN-1",
+ "module": "theory/indeterminate",
+ "name": "Propped cantilever, uniform load (force method)",
+ "source": "Kassimali Ex. 13.2, Fig. 13.4",
+ "input": {
+  "mode": "beam",
+  "method": "force",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 10,
+    "w1": 24
+   }
+  ]
+ },
+ "expect": {
+  "R.A.M": 300,
+  "R.A.Ry": 150,
+  "R.B.Ry": 90
+ }
+}

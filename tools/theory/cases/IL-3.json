@@ -1,0 +1,168 @@
+{
+ "id": "IL-3",
+ "module": "theory/influence",
+ "name": "Parker truss: member force influence lines",
+ "source": "Kassimali Ex. 8.12, Fig. 8.19",
+ "input": {
+  "mode": "truss",
+  "deckY": 0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 16,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "F",
+    "x": 4,
+    "y": 3,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 8,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "H",
+    "x": 12,
+    "y": 3,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "AF",
+    "i": "A",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HE",
+    "i": "H",
+    "j": "E"
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "CG",
+    "i": "C",
+    "j": "G"
+   },
+   {
+    "id": "DH",
+    "i": "D",
+    "j": "H"
+   },
+   {
+    "id": "FC",
+    "i": "F",
+    "j": "C"
+   },
+   {
+    "id": "CH",
+    "i": "C",
+    "j": "H"
+   }
+  ],
+  "functions": [
+   {
+    "label": "AF",
+    "kind": "N",
+    "member": "AF"
+   },
+   {
+    "label": "CF",
+    "kind": "N",
+    "member": "FC"
+   },
+   {
+    "label": "FG",
+    "kind": "N",
+    "member": "FG"
+   },
+   {
+    "label": "CG",
+    "kind": "N",
+    "member": "CG"
+   }
+  ],
+  "points": [
+   {
+    "label": "B",
+    "x": 4
+   },
+   {
+    "label": "C",
+    "x": 8
+   }
+  ]
+ },
+ "expect": {
+  "il.AF.B": -1.25,
+  "il.CF.B": -0.625,
+  "il.CF.C": 0.417,
+  "il.FG.B": -0.515,
+  "il.FG.C": -1.031,
+  "il.CG.C": 0.5
+ },
+ "bookTol": 0.005
+}

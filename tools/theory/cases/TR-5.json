@@ -1,0 +1,210 @@
+{
+ "id": "TR-5",
+ "module": "theory/truss",
+ "name": "Parker-type roof truss, method of sections",
+ "source": "Kassimali Ex. 4.8, Fig. 4.23",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free",
+    "FY": -40
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "y": 0,
+    "support": "free",
+    "FY": -40
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 0,
+    "support": "free",
+    "FY": -40
+   },
+   {
+    "id": "E",
+    "x": 16,
+    "y": 0,
+    "support": "free",
+    "FY": -40
+   },
+   {
+    "id": "F",
+    "x": 20,
+    "y": 0,
+    "support": "free",
+    "FY": -40
+   },
+   {
+    "id": "G",
+    "x": 24,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "H",
+    "x": 4,
+    "y": 3,
+    "support": "free"
+   },
+   {
+    "id": "I",
+    "x": 8,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "J",
+    "x": 12,
+    "y": 6,
+    "support": "free"
+   },
+   {
+    "id": "K",
+    "x": 16,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "L",
+    "x": 20,
+    "y": 3,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "AH",
+    "i": "A",
+    "j": "H"
+   },
+   {
+    "id": "HI",
+    "i": "H",
+    "j": "I"
+   },
+   {
+    "id": "IJ",
+    "i": "I",
+    "j": "J"
+   },
+   {
+    "id": "JK",
+    "i": "J",
+    "j": "K"
+   },
+   {
+    "id": "KL",
+    "i": "K",
+    "j": "L"
+   },
+   {
+    "id": "LG",
+    "i": "L",
+    "j": "G"
+   },
+   {
+    "id": "BH",
+    "i": "B",
+    "j": "H"
+   },
+   {
+    "id": "CI",
+    "i": "C",
+    "j": "I"
+   },
+   {
+    "id": "DJ",
+    "i": "D",
+    "j": "J"
+   },
+   {
+    "id": "EK",
+    "i": "E",
+    "j": "K"
+   },
+   {
+    "id": "FL",
+    "i": "F",
+    "j": "L"
+   },
+   {
+    "id": "BI",
+    "i": "B",
+    "j": "I"
+   },
+   {
+    "id": "CJ",
+    "i": "C",
+    "j": "J"
+   },
+   {
+    "id": "EJ",
+    "i": "E",
+    "j": "J"
+   },
+   {
+    "id": "FK",
+    "i": "F",
+    "j": "K"
+   }
+  ],
+  "sections": [
+   {
+    "cut": [
+     "IJ",
+     "CJ",
+     "CD"
+    ]
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 100,
+  "R.G.Ry": 100,
+  "N.IJ": -132,
+  "N.CJ": 14.42
+ }
+}

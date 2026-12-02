@@ -1,0 +1,36 @@
+{
+ "id": "DF-4",
+ "module": "theory/deflection",
+ "name": "Simple beam, maximum deflection",
+ "source": "Kassimali Ex. 6.5 and 6.11, Fig. 6.7",
+ "input": {
+  "mode": "beam",
+  "method": "moment-area",
+  "E": 200000000.0,
+  "I": 0.0007,
+  "max": true,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 15,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 10,
+    "P": 120
+   }
+  ]
+ },
+ "expect": {
+  "d.max.dy": -0.0517
+ },
+ "bookTol": 0.005
+}

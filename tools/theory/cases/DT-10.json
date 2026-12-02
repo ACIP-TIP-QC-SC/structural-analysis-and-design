@@ -1,0 +1,112 @@
+{
+ "id": "DT-10",
+ "module": "theory/determinacy",
+ "name": "Roof truss without the tie, both supports pinned",
+ "source": "Kassimali Ex. 4.2(h), Fig. 4.15(h)",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 3,
+    "y": 1,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 5,
+    "y": 1,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 8,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "E",
+    "x": 4,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "P",
+    "x": 2,
+    "y": 2.5,
+    "support": "free"
+   },
+   {
+    "id": "Q",
+    "x": 6,
+    "y": 2.5,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "AP",
+    "i": "A",
+    "j": "P"
+   },
+   {
+    "id": "PE",
+    "i": "P",
+    "j": "E"
+   },
+   {
+    "id": "EQ",
+    "i": "E",
+    "j": "Q"
+   },
+   {
+    "id": "QD",
+    "i": "Q",
+    "j": "D"
+   },
+   {
+    "id": "BP",
+    "i": "B",
+    "j": "P"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "CE",
+    "i": "C",
+    "j": "E"
+   },
+   {
+    "id": "CQ",
+    "i": "C",
+    "j": "Q"
+   }
+  ]
+ },
+ "expect": {
+  "det.m": 10,
+  "det.j": 7,
+  "det.r": 4,
+  "det.status": "determinate",
+  "det.degree": 0
+ }
+}

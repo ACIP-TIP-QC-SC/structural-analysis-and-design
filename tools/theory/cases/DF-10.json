@@ -1,0 +1,144 @@
+{
+ "id": "DF-10",
+ "module": "theory/deflection",
+ "name": "Roof truss, temperature changes",
+ "source": "Kassimali Ex. 7.4, Fig. 7.8",
+ "input": {
+  "mode": "truss",
+  "method": "virtual-work",
+  "alpha": 1.2e-05,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 3,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 6,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 9,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 12,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "F",
+    "x": 3,
+    "y": 2.25,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 6,
+    "y": 4.5,
+    "support": "free"
+   },
+   {
+    "id": "H",
+    "x": 9,
+    "y": 2.25,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "dT": -8
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C",
+    "dT": -8
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "AF",
+    "i": "A",
+    "j": "F",
+    "dT": 30
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G",
+    "dT": 30
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H",
+    "dT": 30
+   },
+   {
+    "id": "HE",
+    "i": "H",
+    "j": "E",
+    "dT": 30
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "CG",
+    "i": "C",
+    "j": "G"
+   },
+   {
+    "id": "DH",
+    "i": "D",
+    "j": "H"
+   },
+   {
+    "id": "FC",
+    "i": "F",
+    "j": "C"
+   },
+   {
+    "id": "CH",
+    "i": "C",
+    "j": "H"
+   }
+  ],
+  "points": [
+   {
+    "label": "C",
+    "joint": "C"
+   }
+  ]
+ },
+ "expect": {
+  "d.C.dy": 0.00488
+ },
+ "bookTol": 0.005
+}

@@ -1,0 +1,65 @@
+{
+ "id": "IN-5",
+ "module": "theory/indeterminate",
+ "name": "Three-span beam, fixed ends, triangular and uniform load (slope-deflection)",
+ "source": "Kassimali Ex. 15.2, Fig. 15.6",
+ "input": {
+  "mode": "beam",
+  "method": "slope-deflection",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "support": "fixed"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 6,
+    "w1": 0,
+    "w2": 27
+   },
+   {
+    "type": "dist",
+    "x1": 6,
+    "x2": 12,
+    "w1": 27
+   },
+   {
+    "type": "dist",
+    "x1": 12,
+    "x2": 18,
+    "w1": 27,
+    "w2": 0
+   }
+  ]
+ },
+ "expect": {
+  "Mend.AB": 21.6,
+  "Mend.BA": -70.2,
+  "Mend.BC": 70.2,
+  "Mend.CB": -70.2,
+  "Mend.CD": 70.2,
+  "Mend.DC": -21.6,
+  "R.B.Ry": 143.1,
+  "R.A.Ry": 18.9
+ },
+ "bookTol": 0.005
+}

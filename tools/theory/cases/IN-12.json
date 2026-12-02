@@ -1,0 +1,55 @@
+{
+ "id": "IN-12",
+ "module": "theory/indeterminate",
+ "name": "Three-span beam with settlements of all supports (three-moment equation)",
+ "source": "Kassimali App. D, Ex. D.2, Fig. D.4",
+ "input": {
+  "mode": "beam",
+  "method": "three-moment",
+  "E": 200000000.0,
+  "I": 0.0007,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin",
+    "dy": -0.01
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "support": "rollerY",
+    "dy": -0.05
+   },
+   {
+    "id": "C",
+    "x": 20,
+    "support": "rollerY",
+    "dy": -0.02
+   },
+   {
+    "id": "D",
+    "x": 30,
+    "support": "rollerY",
+    "dy": -0.04
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 30,
+    "w1": 30
+   }
+  ]
+ },
+ "expect": {
+  "Msup.B": -115.2,
+  "Msup.C": -451.2,
+  "R.A.Ry": 138.5,
+  "R.B.Ry": 277.9,
+  "R.C.Ry": 378.7,
+  "R.D.Ry": 104.9
+ },
+ "bookTol": 0.005
+}

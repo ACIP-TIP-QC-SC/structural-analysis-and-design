@@ -1,0 +1,70 @@
+{
+ "id": "FR-1",
+ "module": "theory/shear-moment",
+ "name": "Portal frame on a pin and a roller",
+ "source": "Kassimali Ex. 5.13, Fig. 5.23",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 7,
+    "support": "free",
+    "FX": 90
+   },
+   {
+    "id": "C",
+    "x": 9,
+    "y": 7,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 9,
+    "y": 2,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   }
+  ],
+  "loads": [
+   {
+    "member": "BC",
+    "type": "dist",
+    "w1": 30,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": -90,
+  "R.A.Ry": 65,
+  "R.D.Ry": 205,
+  "end.BC.Mi": 630,
+  "end.AB.Ni": -65,
+  "end.CD.Ni": -205,
+  "mem.BC.xMmax": 2.17
+ }
+}

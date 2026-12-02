@@ -1,0 +1,34 @@
+{
+ "id": "CA-4",
+ "module": "theory/cables-arches",
+ "name": "Parabolic three-hinged arch under a point load (reference values only)",
+ "source": "Constructed check, statics by hand",
+ "input": {
+  "mode": "arch",
+  "shape": "parabolic",
+  "L": 20,
+  "rise": 5,
+  "loads": [
+   {
+    "type": "point",
+    "x": 5,
+    "P": 100
+   }
+  ],
+  "sections": [
+   {
+    "label": "Q",
+    "x": 5
+   },
+   {
+    "label": "S",
+    "x": 15
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 75,
+  "R.C.Ry": 25,
+  "R.A.Rx": 50
+ }
+}

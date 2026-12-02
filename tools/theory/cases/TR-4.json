@@ -1,0 +1,160 @@
+{
+ "id": "TR-4",
+ "module": "theory/truss",
+ "name": "Cantilever truss, method of sections",
+ "source": "Kassimali Ex. 4.7, Fig. 4.22 (web members other than DG inferred from the figure; they do not change the answers)",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 0,
+    "y": 3,
+    "support": "rollerX"
+   },
+   {
+    "id": "F",
+    "x": 4,
+    "y": 3,
+    "support": "free",
+    "FY": -120
+   },
+   {
+    "id": "G",
+    "x": 8,
+    "y": 3,
+    "support": "free",
+    "FY": -120
+   },
+   {
+    "id": "H",
+    "x": 12,
+    "y": 3,
+    "support": "free",
+    "FY": -120
+   },
+   {
+    "id": "I",
+    "x": 16,
+    "y": 3,
+    "support": "free",
+    "FY": -60
+   }
+  ],
+  "members": [
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HI",
+    "i": "H",
+    "j": "I"
+   },
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "AE",
+    "i": "A",
+    "j": "E"
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "CG",
+    "i": "C",
+    "j": "G"
+   },
+   {
+    "id": "DH",
+    "i": "D",
+    "j": "H"
+   },
+   {
+    "id": "EB",
+    "i": "E",
+    "j": "B"
+   },
+   {
+    "id": "BG",
+    "i": "B",
+    "j": "G"
+   },
+   {
+    "id": "DG",
+    "i": "D",
+    "j": "G"
+   },
+   {
+    "id": "DI",
+    "i": "D",
+    "j": "I"
+   }
+  ],
+  "sections": [
+   {
+    "cut": [
+     "CD",
+     "DG",
+     "GH"
+    ]
+   }
+  ]
+ },
+ "expect": {
+  "N.GH": 80,
+  "N.DG": 300,
+  "N.CD": -320
+ }
+}

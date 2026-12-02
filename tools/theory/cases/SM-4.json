@@ -1,0 +1,61 @@
+{
+ "id": "SM-4",
+ "module": "theory/shear-moment",
+ "name": "Simple beam: uniform load, couple and inclined load",
+ "source": "Kassimali Ex. 5.7, Fig. 5.11",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "D",
+    "x": 27,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 15,
+    "w1": 10,
+    "angle": -90
+   },
+   {
+    "type": "couple",
+    "x": 15,
+    "C": -162
+   },
+   {
+    "type": "point",
+    "x": 21,
+    "P": 50,
+    "angle": 233.13010235415598
+   }
+  ],
+  "sections": [
+   {
+    "x": 15,
+    "side": "left",
+    "label": "B-"
+   },
+   {
+    "x": 21,
+    "label": "C"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 30,
+  "R.A.Ry": 111.22,
+  "R.D.Ry": 78.78,
+  "sec.B-.M": 543.15,
+  "sec.C.M": 472.47,
+  "beam.Mmax": 705.15,
+  "beam.xMmax": 15
+ }
+}

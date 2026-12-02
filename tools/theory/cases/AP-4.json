@@ -1,0 +1,129 @@
+{
+ "id": "AP-4",
+ "module": "theory/approximate",
+ "name": "Cantilever method, two-storey frame (equal column areas)",
+ "source": "Kassimali Ex. 12.4, Fig. 12.10",
+ "input": {
+  "mode": "frame",
+  "method": "cantilever",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 16,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "D",
+    "x": 0,
+    "y": 5,
+    "support": "free",
+    "FX": 90
+   },
+   {
+    "id": "E",
+    "x": 10,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 16,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 0,
+    "y": 9,
+    "support": "free",
+    "FX": 45
+   },
+   {
+    "id": "H",
+    "x": 10,
+    "y": 9,
+    "support": "free"
+   },
+   {
+    "id": "I",
+    "x": 16,
+    "y": 9,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "DG",
+    "i": "D",
+    "j": "G"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "EH",
+    "i": "E",
+    "j": "H"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "FI",
+    "i": "F",
+    "j": "I"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HI",
+    "i": "H",
+    "j": "I"
+   }
+  ]
+ },
+ "expect": {
+  "end.DG.Ni": 5.98,
+  "end.GH.Vi": 5.98,
+  "end.GH.Mi": 29.9,
+  "end.DG.Vj": 14.95,
+  "end.GH.Ni": 30.05
+ },
+ "bookAbs": true,
+ "bookTol": 0.01
+}

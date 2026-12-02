@@ -1,0 +1,61 @@
+{
+ "id": "DF-3",
+ "module": "theory/deflection",
+ "name": "Simple beam, two point loads: end slopes and deflections",
+ "source": "Kassimali Ex. 6.4 and 6.10, Fig. 6.6",
+ "input": {
+  "mode": "beam",
+  "method": "conjugate-beam",
+  "E": 12500000.0,
+  "I": 0.0192,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 6,
+    "P": 270
+   },
+   {
+    "type": "point",
+    "x": 9,
+    "P": 180
+   }
+  ],
+  "points": [
+   {
+    "label": "A",
+    "x": 0
+   },
+   {
+    "label": "D",
+    "x": 12
+   },
+   {
+    "label": "B",
+    "x": 6
+   },
+   {
+    "label": "C",
+    "x": 9
+   }
+  ]
+ },
+ "expect": {
+  "d.A.rot": -0.014,
+  "d.D.rot": 0.016,
+  "d.B.dy": -0.059,
+  "d.C.dy": -0.043
+ },
+ "bookTol": 0.03
+}

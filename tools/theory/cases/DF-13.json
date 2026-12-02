@@ -1,0 +1,92 @@
+{
+ "id": "DF-13",
+ "module": "theory/deflection",
+ "name": "Frame with a hinge, axial deformation included",
+ "source": "Kassimali Ex. 7.13, Fig. 7.18",
+ "input": {
+  "mode": "frame",
+  "method": "virtual-work",
+  "E": 200000000.0,
+  "I": 0.00039999999999999996,
+  "A": 0.0225,
+  "axial": true,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 4.5,
+    "support": "free",
+    "FX": 50
+   },
+   {
+    "id": "H",
+    "x": 3,
+    "y": 4.5,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 6,
+    "y": 4.5,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 6,
+    "y": 0,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BH",
+    "i": "B",
+    "j": "H"
+   },
+   {
+    "id": "HC",
+    "i": "H",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   }
+  ],
+  "loads": [
+   {
+    "member": "BH",
+    "type": "dist",
+    "w1": 30
+   },
+   {
+    "member": "HC",
+    "type": "dist",
+    "w1": 30
+   }
+  ],
+  "points": [
+   {
+    "label": "C",
+    "joint": "C"
+   }
+  ]
+ },
+ "expect": {
+  "d.C.dx": 0.01584
+ },
+ "bookTol": 0.005
+}

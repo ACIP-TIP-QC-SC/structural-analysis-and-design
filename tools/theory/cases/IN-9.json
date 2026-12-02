@@ -1,0 +1,50 @@
+{
+ "id": "IN-9",
+ "module": "theory/indeterminate",
+ "name": "Two-span beam, fixed ends (moment distribution)",
+ "source": "Kassimali Ex. 16.1, Fig. 16.7",
+ "input": {
+  "mode": "beam",
+  "method": "moment-distribution",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 5,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 11,
+    "support": "fixed"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 2,
+    "P": 90
+   },
+   {
+    "type": "dist",
+    "x1": 5,
+    "x2": 11,
+    "w1": 50
+   }
+  ]
+ },
+ "expect": {
+  "DF.BA": 0.545,
+  "DF.BC": 0.455,
+  "FEM.AB": 64.8,
+  "FEM.BA": -43.2,
+  "FEM.BC": 150,
+  "FEM.CB": -150,
+  "Mend.CB": -174.3
+ },
+ "bookTol": 0.005
+}

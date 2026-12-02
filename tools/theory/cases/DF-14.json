@@ -1,0 +1,73 @@
+{
+ "id": "DF-14",
+ "module": "theory/deflection",
+ "name": "Frame of DF-12 with E and I left blank: answer in 1/EI",
+ "source": "Kassimali Ex. 7.11 (rotation 4320/EI)",
+ "input": {
+  "mode": "frame",
+  "method": "virtual-work",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 4,
+    "support": "free",
+    "FX": 180
+   },
+   {
+    "id": "C",
+    "x": 0,
+    "y": 8,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 8,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   }
+  ],
+  "loads": [
+   {
+    "member": "CD",
+    "type": "dist",
+    "w1": 20
+   }
+  ],
+  "points": [
+   {
+    "label": "C",
+    "joint": "C"
+   }
+  ]
+ },
+ "expect": {
+  "d.C.rot": 4320
+ },
+ "bookTol": 0.002,
+ "bookAbs": true,
+ "note": "Blank E and I: the result is the coefficient of 1/EI (kN m2)."
+}

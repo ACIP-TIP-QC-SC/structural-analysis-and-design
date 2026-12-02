@@ -1,0 +1,48 @@
+{
+ "id": "SM-2",
+ "module": "theory/shear-moment",
+ "name": "Simple beam, two point loads",
+ "source": "Kassimali Ex. 5.5, Fig. 5.9",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "D",
+    "x": 9,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 3,
+    "P": 60,
+    "angle": -90
+   },
+   {
+    "type": "point",
+    "x": 6,
+    "P": 150,
+    "angle": -90
+   }
+  ],
+  "sections": [
+   {
+    "x": 3,
+    "label": "B"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 90,
+  "R.D.Ry": 120,
+  "sec.B.M": 270,
+  "beam.Mmax": 360,
+  "beam.xMmax": 6
+ }
+}

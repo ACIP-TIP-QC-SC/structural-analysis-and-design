@@ -1,0 +1,147 @@
+{
+ "id": "TR-1",
+ "module": "theory/truss",
+ "name": "Warren truss, method of joints",
+ "source": "Kassimali Ex. 4.4, Fig. 4.19",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 0,
+    "support": "free",
+    "FY": -100
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "y": 0,
+    "support": "free",
+    "FY": -125
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "y": 0,
+    "support": "free",
+    "FY": -50
+   },
+   {
+    "id": "E",
+    "x": 24,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "F",
+    "x": 6,
+    "y": 4.5,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 12,
+    "y": 4.5,
+    "support": "free"
+   },
+   {
+    "id": "H",
+    "x": 18,
+    "y": 4.5,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "AF",
+    "i": "A",
+    "j": "F"
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "CG",
+    "i": "C",
+    "j": "G"
+   },
+   {
+    "id": "CH",
+    "i": "C",
+    "j": "H"
+   },
+   {
+    "id": "DH",
+    "i": "D",
+    "j": "H"
+   },
+   {
+    "id": "EH",
+    "i": "E",
+    "j": "H"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 150,
+  "R.E.Ry": 125,
+  "N.AB": 200,
+  "N.BC": 200,
+  "N.CD": 166.7,
+  "N.DE": 166.7,
+  "N.FG": -266.7,
+  "N.GH": -266.7,
+  "N.AF": -250,
+  "N.BF": 100,
+  "N.CF": 83.4,
+  "N.CG": 0,
+  "N.CH": 125,
+  "N.DH": 50,
+  "N.EH": -208.4
+ },
+ "zeroFloor": 1
+}

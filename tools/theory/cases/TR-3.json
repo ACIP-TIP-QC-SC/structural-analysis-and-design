@@ -1,0 +1,126 @@
+{
+ "id": "TR-3",
+ "module": "theory/truss",
+ "name": "Three-hinged trussed arch",
+ "source": "Kassimali Ex. 4.6, Fig. 4.21",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "E",
+    "x": 0,
+    "y": 8,
+    "support": "free",
+    "FX": 15,
+    "FY": -10
+   },
+   {
+    "id": "F",
+    "x": 8,
+    "y": 8,
+    "support": "free",
+    "FY": -20
+   },
+   {
+    "id": "G",
+    "x": 16,
+    "y": 8,
+    "support": "free",
+    "FY": -10
+   },
+   {
+    "id": "B",
+    "x": 16,
+    "y": 2,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 4,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 5,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AE",
+    "i": "A",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   },
+   {
+    "id": "GB",
+    "i": "G",
+    "j": "B"
+   },
+   {
+    "id": "AC",
+    "i": "A",
+    "j": "C"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "CE",
+    "i": "C",
+    "j": "E"
+   },
+   {
+    "id": "FD",
+    "i": "F",
+    "j": "D"
+   },
+   {
+    "id": "DB",
+    "i": "D",
+    "j": "B"
+   },
+   {
+    "id": "DG",
+    "i": "D",
+    "j": "G"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 5,
+  "R.A.Ry": 15,
+  "R.B.Rx": -20,
+  "R.B.Ry": 25,
+  "N.AE": -10,
+  "N.EF": -15,
+  "N.FG": 0,
+  "N.GB": -10,
+  "N.AC": -7.07,
+  "N.CF": -7.07,
+  "N.CE": 0,
+  "N.FD": -25,
+  "N.DB": -25,
+  "N.DG": 0
+ },
+ "zeroFloor": 1
+}

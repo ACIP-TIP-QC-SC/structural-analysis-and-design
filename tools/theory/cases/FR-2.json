@@ -1,0 +1,68 @@
+{
+ "id": "FR-2",
+ "module": "theory/shear-moment",
+ "name": "Cantilever frame (fixed column, overhanging beam)",
+ "source": "Kassimali Ex. 5.14, Fig. 5.24",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "D",
+    "x": 0,
+    "y": 3,
+    "support": "free",
+    "FX": 100
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 6,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 5,
+    "y": 6,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "DB",
+    "i": "D",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   }
+  ],
+  "loads": [
+   {
+    "member": "BC",
+    "type": "dist",
+    "w1": 25,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": -100,
+  "R.A.Ry": 125,
+  "R.A.M": 612.5,
+  "end.BC.Mi": -312.5,
+  "end.AD.Ni": -125
+ }
+}
