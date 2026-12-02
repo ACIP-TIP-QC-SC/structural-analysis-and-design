@@ -664,7 +664,7 @@ export function createViewer(host) {
     const fq = opts.fq || ((v) => v.toFixed(1));
     const unit = esc(fq(1, st.q, true).replace(/^[-\d.,\s]+/, ''));
     const bars = has(range.rebar) && (!model.hasRebar || opts.rebar);
-    const note = '<div class="vz-lu">' + unit + (st.signed ? (st.signNote != null ? st.signNote : ' (+ tension, − compression)') : '') + (playing ? ', scale up to the failure load' : ', at the design load') + '</div>';
+    const note = '<div class="vz-lu">' + unit + (st.signed ? (st.signNote != null ? st.signNote : ' (+ tension, − compression)') : '') + (model.motion === 'cycle' ? '' : playing ? ', scale up to the failure load' : ', at the design load') + '</div>';
     if (lmode === 'compact') {
       const strip = (title, r) => '<div class="vz-cs">' + (title ? '<span class="vz-ct">' + esc(title) + '</span>' : '') +
         '<span class="vz-cb">' + Array.from({ length: BANDS }, (_, i) => '<i style="background:' + css(bandColor(i)) + '"></i>').join('') + '</span>' +
