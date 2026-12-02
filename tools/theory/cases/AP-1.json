@@ -1,0 +1,153 @@
+{
+ "id": "AP-1",
+ "module": "theory/approximate",
+ "name": "Girders under vertical load: inflection points at 0.1L",
+ "source": "Kassimali Ex. 12.1, Fig. 12.3",
+ "input": {
+  "mode": "frame",
+  "method": "vertical",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 20,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "D",
+    "x": 0,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 10,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 20,
+    "y": 5,
+    "support": "free"
+   },
+   {
+    "id": "G",
+    "x": 0,
+    "y": 10,
+    "support": "free"
+   },
+   {
+    "id": "H",
+    "x": 10,
+    "y": 10,
+    "support": "free"
+   },
+   {
+    "id": "I",
+    "x": 20,
+    "y": 10,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "DG",
+    "i": "D",
+    "j": "G"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "EH",
+    "i": "E",
+    "j": "H"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "FI",
+    "i": "F",
+    "j": "I"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "GH",
+    "i": "G",
+    "j": "H"
+   },
+   {
+    "id": "HI",
+    "i": "H",
+    "j": "I"
+   }
+  ],
+  "loads": [
+   {
+    "member": "DE",
+    "type": "dist",
+    "w1": 22
+   },
+   {
+    "member": "EF",
+    "type": "dist",
+    "w1": 22
+   },
+   {
+    "member": "GH",
+    "type": "dist",
+    "w1": 22
+   },
+   {
+    "member": "HI",
+    "type": "dist",
+    "w1": 22
+   }
+  ],
+  "girders": [
+   "DE",
+   "EF",
+   "GH",
+   "HI"
+  ]
+ },
+ "expect": {
+  "end.DE.Mi": -99,
+  "end.DE.Vi": 110,
+  "mem.DE.Mmax": 176,
+  "end.DE.Mj": -99,
+  "end.DE.Vj": -110
+ }
+}

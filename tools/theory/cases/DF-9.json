@@ -1,0 +1,78 @@
+{
+ "id": "DF-9",
+ "module": "theory/deflection",
+ "name": "Truss, horizontal and vertical deflection of a joint",
+ "source": "Kassimali Ex. 7.3 and 7.18, Fig. 7.7",
+ "input": {
+  "mode": "truss",
+  "method": "virtual-work",
+  "E": 200000000.0,
+  "A": 0.0012,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free",
+    "FY": -84
+   },
+   {
+    "id": "C",
+    "x": 7,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 4,
+    "y": 4,
+    "support": "free",
+    "FX": -35
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   }
+  ],
+  "points": [
+   {
+    "label": "B",
+    "joint": "B"
+   }
+  ]
+ },
+ "expect": {
+  "d.B.dx": 0.00035,
+  "d.B.dy": -0.00332
+ },
+ "bookTol": 0.01
+}

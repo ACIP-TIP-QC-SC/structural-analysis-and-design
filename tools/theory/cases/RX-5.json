@@ -1,0 +1,68 @@
+{
+ "id": "RX-5",
+ "module": "theory/shear-moment",
+ "name": "Frame with a sloping member under a normal trapezoidal load",
+ "source": "Kassimali Ex. 3.6, Fig. 3.22",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "B",
+    "x": 7.2,
+    "y": 3,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 10.8,
+    "y": 3,
+    "support": "free",
+    "FY": -222.5
+   },
+   {
+    "id": "C",
+    "x": 14.4,
+    "y": 3,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D"
+   },
+   {
+    "id": "DC",
+    "i": "D",
+    "j": "C"
+   }
+  ],
+  "loads": [
+   {
+    "member": "AB",
+    "type": "dist",
+    "w1": 43.8,
+    "w2": 29.2,
+    "angle": -90,
+    "dir": "local"
+   }
+  ]
+ },
+ "expect": {
+  "R.C.Rx": -109.5,
+  "R.C.Ry": 216.03,
+  "R.A.Ry": 269.27
+ }
+}

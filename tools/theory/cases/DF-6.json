@@ -1,0 +1,52 @@
+{
+ "id": "DF-6",
+ "module": "theory/deflection",
+ "name": "Overhanging beam, deflection at the free end",
+ "source": "Kassimali Ex. 6.7, 6.13 and 7.9, Fig. 6.11",
+ "input": {
+  "mode": "beam",
+  "method": "virtual-work",
+  "E": 200000000.0,
+  "I": 0.00083,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 9,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 9,
+    "w1": 30
+   },
+   {
+    "type": "point",
+    "x": 12,
+    "P": 55
+   }
+  ],
+  "points": [
+   {
+    "label": "C",
+    "x": 12
+   }
+  ]
+ },
+ "expect": {
+  "d.C.dy": 0.00454
+ },
+ "bookTol": 0.005
+}

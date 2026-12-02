@@ -1,0 +1,56 @@
+{
+ "id": "ML-2",
+ "module": "theory/influence",
+ "name": "Beam with hinges: largest reaction from a uniform live load",
+ "source": "Kassimali Ex. 9.2, Fig. 9.4",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "support": "rollerY"
+   },
+   {
+    "id": "E",
+    "x": 22,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "F",
+    "x": 26,
+    "support": "rollerY"
+   }
+  ],
+  "functions": [
+   {
+    "label": "Cy",
+    "kind": "Ry",
+    "joint": "C"
+   }
+  ],
+  "moving": {
+   "w": 15
+  }
+ },
+ "expect": {
+  "mv.Cy.max": 189
+ }
+}

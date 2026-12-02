@@ -1,0 +1,42 @@
+{
+ "id": "SM-7",
+ "module": "theory/shear-moment",
+ "name": "Beam with an overhang (Hibbeler)",
+ "source": "Hibbeler Ex. 4.11, Fig. 4-15",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 0.75,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 1.75,
+    "support": "pin"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 1.75,
+    "w1": 10,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.B.Ry": 15.31,
+  "R.C.Ry": 2.19,
+  "beam.Mmin": -2.81,
+  "beam.Mmax": 0.239,
+  "beam.xMmax": 1.531
+ }
+}

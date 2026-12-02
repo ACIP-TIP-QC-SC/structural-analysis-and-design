@@ -1,0 +1,66 @@
+{
+ "id": "RX-6",
+ "module": "theory/shear-moment",
+ "name": "Continuous beam with two internal hinges",
+ "source": "Kassimali Ex. 3.7, Fig. 3.23",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 20,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 40,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 90,
+    "support": "rollerY"
+   },
+   {
+    "id": "E",
+    "x": 110,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "F",
+    "x": 130,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 40,
+    "w1": 5,
+    "angle": -90
+   },
+   {
+    "type": "dist",
+    "x1": 40,
+    "x2": 130,
+    "w1": 3,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 0,
+  "R.A.Ry": 50,
+  "R.C.Ry": 241,
+  "R.D.Ry": 149,
+  "R.F.Ry": 30
+ }
+}

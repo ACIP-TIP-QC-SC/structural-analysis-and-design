@@ -1,0 +1,47 @@
+{
+ "id": "RX-2",
+ "module": "theory/shear-moment",
+ "name": "Cantilever with a couple, uniform and point loads",
+ "source": "Kassimali Ex. 3.3, Fig. 3.19",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 14,
+    "support": "fixed"
+   }
+  ],
+  "loads": [
+   {
+    "type": "couple",
+    "x": 0,
+    "C": -400
+   },
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 6,
+    "w1": 15,
+    "w2": 15,
+    "angle": -90
+   },
+   {
+    "type": "point",
+    "x": 10,
+    "P": 160,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.B.Rx": 0,
+  "R.B.Ry": 250,
+  "R.B.M": -1230
+ }
+}

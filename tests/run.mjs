@@ -40,7 +40,8 @@ for (const file of readdirSync(join(here, 'cases')).filter((f) => f.endsWith('.j
       add('result shape', 'exact', shapeOk ? 'exact' : 'differs', shapeOk);
       // Matrix Analysis suites: an expected 0 passes when |got| <= 1e-6 x the largest |value| of the
       // same kind (U, R, N or Q) in the case, and the reference values (expectRef) are compared too.
-      const matrix = suite.module.startsWith('matrix/');
+      // Structural Theory suites (hand-off THEORY 11.2) are compared the same way; book and bookAbs are ignored.
+      const matrix = suite.module.startsWith('matrix/') || suite.module.startsWith('theory/');
       const largest = {};
       if (matrix) Object.entries(Object.assign({}, c.expectRef, c.expect)).forEach(([p, x]) => { const k = p.split('.')[0]; if (typeof x === 'number') largest[k] = Math.max(largest[k] || 0, Math.abs(x)); });
       const zeroOk = (path, got) => (matrix ? Math.abs(got) <= 1e-6 * (largest[path.split('.')[0]] || 0) || Math.abs(got) < 1e-9 : Math.abs(got) < 1e-9);
@@ -88,6 +89,16 @@ if (!only || 'matrix/engine'.includes(only) || only.startsWith('matrix')) {
   const { engineTests } = await import(pathToFileURL(join(here, 'matrix-engine.mjs')));
   const rows = await engineTests();
   lines.push('', '== matrix/engine  (tests/matrix-engine.mjs)');
+  cases++;
+  let bad = 0;
+  rows.forEach((r) => { total++; if (!r.ok) { bad++; failed++; } lines.push('   ' + pad(r.name, 58) + (r.ok ? 'ok' : 'FAIL') + (r.detail ? '  ' + r.detail : '')); });
+  if (bad) casesFailed++;
+}
+// Structural Theory engine unit tests (tests/theory-engine.mjs)
+if (!only || 'theory/engine'.includes(only) || only.startsWith('theory')) {
+  const { theoryTests } = await import(pathToFileURL(join(here, 'theory-engine.mjs')));
+  const rows = await theoryTests();
+  lines.push('', '== theory/engine  (tests/theory-engine.mjs)');
   cases++;
   let bad = 0;
   rows.forEach((r) => { total++; if (!r.ok) { bad++; failed++; } lines.push('   ' + pad(r.name, 58) + (r.ok ? 'ok' : 'FAIL') + (r.detail ? '  ' + r.detail : '')); });

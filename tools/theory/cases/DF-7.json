@@ -1,0 +1,81 @@
+{
+ "id": "DF-7",
+ "module": "theory/deflection",
+ "name": "Simple beam with a stiffer middle part (virtual work)",
+ "source": "Kassimali Ex. 7.8, Fig. 7.13",
+ "input": {
+  "mode": "beam",
+  "method": "virtual-work",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 3,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 6,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 9,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 12,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "I": 0.0003
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C",
+    "I": 0.0006
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D",
+    "I": 0.0006
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E",
+    "I": 0.0003
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 6,
+    "P": 150
+   }
+  ],
+  "points": [
+   {
+    "label": "D",
+    "x": 9
+   }
+  ]
+ },
+ "expect": {
+  "d.D.dy": -0.0366
+ },
+ "bookTol": 0.005
+}

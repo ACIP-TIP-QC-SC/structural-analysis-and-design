@@ -1,0 +1,124 @@
+{
+ "id": "IN-3",
+ "module": "theory/indeterminate",
+ "name": "Truss with two pinned supports (force method)",
+ "source": "Kassimali Ex. 13.4, Fig. 13.6",
+ "input": {
+  "mode": "truss",
+  "method": "force",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 0,
+    "support": "free",
+    "FY": -100
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "y": 0,
+    "support": "free",
+    "FY": -100
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "E",
+    "x": 6,
+    "y": 4.5,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 12,
+    "y": 4.5,
+    "support": "free",
+    "FX": 120
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "A": 0.004
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C",
+    "A": 0.004
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D",
+    "A": 0.004
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F",
+    "A": 0.004
+   },
+   {
+    "id": "AE",
+    "i": "A",
+    "j": "E",
+    "A": 0.004
+   },
+   {
+    "id": "FD",
+    "i": "F",
+    "j": "D",
+    "A": 0.004
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E",
+    "A": 0.0025
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F",
+    "A": 0.0025
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F",
+    "A": 0.0025
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 66.67,
+  "R.A.Ry": 70,
+  "R.D.Rx": 186.67,
+  "R.D.Ry": 130,
+  "N.AB": 26.67,
+  "N.BC": 13.33,
+  "N.CD": 13.33,
+  "N.AE": 116.67,
+  "N.EF": 93.33,
+  "N.FD": 216.67,
+  "N.BE": 70,
+  "N.BF": 50,
+  "N.CF": 100
+ },
+ "bookAbs": true
+}

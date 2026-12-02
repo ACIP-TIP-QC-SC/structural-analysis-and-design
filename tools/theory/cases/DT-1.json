@@ -1,0 +1,31 @@
+{
+ "id": "DT-1",
+ "module": "theory/determinacy",
+ "name": "Beam, fixed end and two rollers",
+ "source": "Kassimali Ex. 3.1(a), Fig. 3.17(a)",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "support": "rollerY"
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "support": "rollerY"
+   }
+  ]
+ },
+ "expect": {
+  "det.r": 5,
+  "det.status": "indeterminate",
+  "det.degree": 2
+ }
+}

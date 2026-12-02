@@ -1,0 +1,55 @@
+{
+ "id": "SM-6",
+ "module": "theory/shear-moment",
+ "name": "Fixed-end beam with an internal hinge and an overhang",
+ "source": "Kassimali Ex. 5.9, Fig. 5.13",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 20,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 25,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 10,
+    "x2": 20,
+    "w1": 20,
+    "angle": -90
+   },
+   {
+    "type": "point",
+    "x": 25,
+    "P": 100,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 50,
+  "R.A.M": 500,
+  "R.C.Ry": 250,
+  "beam.Mmax": 62.5,
+  "beam.xMmax": 12.5,
+  "beam.Mmin": -500
+ }
+}

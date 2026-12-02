@@ -1,0 +1,85 @@
+{
+ "id": "RX-8",
+ "module": "theory/shear-moment",
+ "name": "Three-hinged frame with unequal columns",
+ "source": "Kassimali Ex. 3.11, Fig. 3.27",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "P",
+    "x": 0,
+    "y": 9,
+    "support": "free",
+    "FX": 111.25
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 9,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "Q",
+    "x": 12,
+    "y": 9,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "y": 3,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AP",
+    "i": "A",
+    "j": "P"
+   },
+   {
+    "id": "PB",
+    "i": "P",
+    "j": "B"
+   },
+   {
+    "id": "BQ",
+    "i": "B",
+    "j": "Q"
+   },
+   {
+    "id": "QC",
+    "i": "Q",
+    "j": "C"
+   }
+  ],
+  "loads": [
+   {
+    "member": "PB",
+    "type": "dist",
+    "w1": 43.8,
+    "angle": -90
+   },
+   {
+    "member": "BQ",
+    "type": "dist",
+    "w1": 43.8,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 60.62,
+  "R.A.Ry": 222.33,
+  "R.C.Rx": -171.87,
+  "R.C.Ry": 303.27
+ }
+}

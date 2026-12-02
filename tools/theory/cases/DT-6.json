@@ -1,0 +1,94 @@
+{
+ "id": "DT-6",
+ "module": "theory/determinacy",
+ "name": "Portal frame with three hinges, fixed bases",
+ "source": "Kassimali Ex. 3.1(g), Fig. 3.17(g) (dimensions chosen)",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 0,
+    "y": 3,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 0,
+    "y": 6,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 4,
+    "y": 6,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "E",
+    "x": 8,
+    "y": 6,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 8,
+    "y": 3,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "G",
+    "x": 8,
+    "y": 0,
+    "support": "fixed"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   },
+   {
+    "id": "FG",
+    "i": "F",
+    "j": "G"
+   }
+  ]
+ },
+ "expect": {
+  "det.r": 6,
+  "det.ec": 3,
+  "det.status": "determinate",
+  "det.degree": 0
+ }
+}

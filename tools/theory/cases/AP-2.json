@@ -1,0 +1,85 @@
+{
+ "id": "AP-2",
+ "module": "theory/approximate",
+ "name": "Portal method, one-storey two-bay frame",
+ "source": "Kassimali Ex. 12.2, Fig. 12.7",
+ "input": {
+  "mode": "frame",
+  "method": "portal",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 10,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 20,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "D",
+    "x": 0,
+    "y": 8,
+    "support": "free",
+    "FX": 60
+   },
+   {
+    "id": "E",
+    "x": 10,
+    "y": 8,
+    "support": "free"
+   },
+   {
+    "id": "F",
+    "x": 20,
+    "y": 8,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AD",
+    "i": "A",
+    "j": "D"
+   },
+   {
+    "id": "BE",
+    "i": "B",
+    "j": "E"
+   },
+   {
+    "id": "CF",
+    "i": "C",
+    "j": "F"
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E"
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F"
+   }
+  ]
+ },
+ "expect": {
+  "end.AD.Mi": 60,
+  "end.AD.Vi": 15,
+  "end.AD.Ni": 12,
+  "end.DE.Vi": 12,
+  "end.DE.Mi": 60,
+  "end.DE.Ni": 45
+ },
+ "bookAbs": true
+}

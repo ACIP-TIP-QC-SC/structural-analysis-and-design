@@ -1,0 +1,104 @@
+{
+ "id": "DF-5",
+ "module": "theory/deflection",
+ "name": "Beam with an internal hinge and two moments of inertia",
+ "source": "Kassimali Ex. 6.6 and 6.12, Fig. 6.8",
+ "input": {
+  "mode": "beam",
+  "method": "moment-area",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 3,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 6,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "D",
+    "x": 9,
+    "support": "rollerY"
+   },
+   {
+    "id": "E",
+    "x": 14,
+    "support": "rollerY"
+   },
+   {
+    "id": "F",
+    "x": 17,
+    "support": "free"
+   }
+  ],
+  "members": [
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B",
+    "I": 0.00208
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C",
+    "I": 0.00208
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D",
+    "I": 0.00104
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E",
+    "I": 0.00104
+   },
+   {
+    "id": "EF",
+    "i": "E",
+    "j": "F",
+    "I": 0.00104
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 3,
+    "P": 180
+   },
+   {
+    "type": "point",
+    "x": 17,
+    "P": 67.5
+   }
+  ],
+  "points": [
+   {
+    "label": "A",
+    "x": 0
+   },
+   {
+    "label": "C",
+    "x": 6
+   }
+  ]
+ },
+ "expect": {
+  "d.A.rot": -0.003,
+  "d.C.dy": -0.0128
+ },
+ "bookTol": 0.04,
+ "note": "The book prints the slope at A to one significant figure (0.003 rad)."
+}

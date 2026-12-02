@@ -1,0 +1,123 @@
+{
+ "id": "TR-6",
+ "module": "theory/truss",
+ "name": "Roof truss (Hibbeler)",
+ "source": "Hibbeler Ex. 3.2, Fig. 3-20",
+ "input": {
+  "mode": "truss",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "y": 0,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 12,
+    "y": 0,
+    "support": "rollerY"
+   },
+   {
+    "id": "G",
+    "x": 2,
+    "y": 1.1547005383792515,
+    "support": "free",
+    "FY": -3
+   },
+   {
+    "id": "F",
+    "x": 6,
+    "y": 3.4641016151377544,
+    "support": "free",
+    "FY": -2
+   },
+   {
+    "id": "E",
+    "x": 10,
+    "y": 1.1547005383792515,
+    "support": "free",
+    "FY": -3
+   }
+  ],
+  "members": [
+   {
+    "id": "AG",
+    "i": "A",
+    "j": "G"
+   },
+   {
+    "id": "GF",
+    "i": "G",
+    "j": "F"
+   },
+   {
+    "id": "FE",
+    "i": "F",
+    "j": "E"
+   },
+   {
+    "id": "ED",
+    "i": "E",
+    "j": "D"
+   },
+   {
+    "id": "AB",
+    "i": "A",
+    "j": "B"
+   },
+   {
+    "id": "BC",
+    "i": "B",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "GB",
+    "i": "G",
+    "j": "B"
+   },
+   {
+    "id": "BF",
+    "i": "B",
+    "j": "F"
+   },
+   {
+    "id": "FC",
+    "i": "F",
+    "j": "C"
+   },
+   {
+    "id": "CE",
+    "i": "C",
+    "j": "E"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 4,
+  "R.D.Ry": 4,
+  "N.AG": -8,
+  "N.AB": 6.928,
+  "N.GB": -3,
+  "N.GF": -5,
+  "N.BF": 1.73,
+  "N.BC": 3.46
+ }
+}

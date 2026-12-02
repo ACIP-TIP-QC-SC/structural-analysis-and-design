@@ -1,0 +1,68 @@
+{
+ "id": "ML-1",
+ "module": "theory/influence",
+ "name": "Beam with hinges: largest reaction from a concentrated live load",
+ "source": "Kassimali Ex. 9.1, Fig. 9.2",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "C",
+    "x": 8,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 18,
+    "support": "rollerY"
+   },
+   {
+    "id": "E",
+    "x": 22,
+    "support": "free",
+    "hinge": true
+   },
+   {
+    "id": "F",
+    "x": 26,
+    "support": "rollerY"
+   }
+  ],
+  "functions": [
+   {
+    "label": "Cy",
+    "kind": "Ry",
+    "joint": "C"
+   }
+  ],
+  "points": [
+   {
+    "label": "B",
+    "x": 4
+   },
+   {
+    "label": "E",
+    "x": 22
+   }
+  ],
+  "moving": {
+   "P": 50
+  }
+ },
+ "expect": {
+  "il.Cy.B": 1.4,
+  "il.Cy.E": -0.4,
+  "mv.Cy.max": 70
+ }
+}

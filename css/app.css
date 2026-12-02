@@ -371,6 +371,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .dg .mx-wall{stroke:var(--ink);stroke-width:3}
 .dg .mx-hatch{stroke:var(--muted);stroke-width:1}
 .dg .mx-clamp{fill:none;stroke:var(--mx-moment);stroke-width:1.5;stroke-dasharray:3 2}
+.dg .th-mech{stroke:var(--ng);stroke-width:1.8;stroke-dasharray:7 4;fill:none;stroke-linecap:round}
+.dg .th-bar{stroke:var(--mx-member);stroke-width:1.6;stroke-dasharray:none}
+.dg text.th-jl{font-family:var(--sans);font-weight:700;font-size:12px;fill:var(--ink)}
+.dg text.th-mlab{font-size:10.5px}
 .dg .mx-hinge{fill:var(--panel);stroke:var(--mx-member);stroke-width:1.6}
 .dg .mx-pt .mx-al{stroke:var(--mx-point);stroke-width:1.8;fill:none}
 .dg .mx-pt .mx-ah{fill:var(--mx-point)}
@@ -397,6 +401,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .dg text.mx-scale,.dg text.mx-hint{fill:var(--muted);font-family:var(--sans);font-size:12px}
 .dg .mx-bad{fill:none;stroke:var(--ng);stroke-width:2.4}
 .dg text.mx-badtx{fill:var(--ng);font-weight:600}
+.dg text.th-ok{fill:var(--ok);font-weight:600}
 .dg .mx-lead{stroke:var(--mx-point);stroke-width:1;stroke-dasharray:2 2}
 /* Matrix Analysis: drawings after the Excel programs (titles, tags, result diagrams, sign figures) */
 .dg text.mx-ttl{font-family:var(--sans);font-size:11px;fill:var(--muted)}

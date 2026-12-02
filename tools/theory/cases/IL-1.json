@@ -1,0 +1,62 @@
+{
+ "id": "IL-1",
+ "module": "theory/influence",
+ "name": "Simple beam: influence lines of reactions, shear and moment",
+ "source": "Kassimali Ex. 8.1, Fig. 8.3",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 5,
+    "support": "rollerY"
+   }
+  ],
+  "functions": [
+   {
+    "label": "Ay",
+    "kind": "Ry",
+    "joint": "A"
+   },
+   {
+    "label": "Cy",
+    "kind": "Ry",
+    "joint": "C"
+   },
+   {
+    "label": "SB",
+    "kind": "V",
+    "x": 3
+   },
+   {
+    "label": "MB",
+    "kind": "M",
+    "x": 3
+   }
+  ],
+  "points": [
+   {
+    "label": "Bl",
+    "x": 3,
+    "side": "left"
+   },
+   {
+    "label": "Br",
+    "x": 3,
+    "side": "right"
+   }
+  ]
+ },
+ "expect": {
+  "il.Ay.Br": 0.4,
+  "il.Cy.Br": 0.6,
+  "il.SB.Bl": -0.6,
+  "il.SB.Br": 0.4,
+  "il.MB.Br": 1.2
+ }
+}

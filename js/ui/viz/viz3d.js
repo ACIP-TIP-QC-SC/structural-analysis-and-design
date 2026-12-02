@@ -248,6 +248,11 @@ function partLines(part, mesh) {
 
 // ---- timeline: returns the load factor (fraction of the design load) and break progress
 export function timeline(t, lamEnd, fails) {
+  const st = timelineCore(t, lamEnd, fails);
+  st.t = ((((t % LOOP) + LOOP) % LOOP)) / LOOP;     // 0 to 1, linear over the loop (models with motion 'cycle')
+  return st;
+}
+function timelineCore(t, lamEnd, fails) {
   const tt = ((t % LOOP) + LOOP) % LOOP;
   if (tt < T_REST) return { lam: 0, brk: 0, phase: 'rest' };
   if (tt < T_LOAD) { const k = (tt - T_REST) / (T_LOAD - T_REST); return { lam: lamEnd * k, brk: 0, phase: 'load' }; }
@@ -534,7 +539,10 @@ export function createViewer(host) {
   function apply(state) {
     lastState = state;
     const lamEnd = model.lamEnd || 1;
-    const s = { lam: state.lam, lamEnd, r: lamEnd ? state.lam / lamEnd : 0, brk: state.brk };
+    const s = { lam: state.lam, lamEnd, r: lamEnd ? state.lam / lamEnd : 0, brk: state.brk, t: state.t == null ? 0 : state.t };
+    // Models with motion 'cycle' get s.t (0 to 1 over the loop) and an optional frame(s) hook for moving parts.
+    const cyc = model.motion === 'cycle';
+    const fr = playing && typeof model.frame === 'function' ? model.frame(s) || {} : null;
     const st = opts.view === 'stress' && stressNow();
     const sc = playing ? rangeEnd : range;
     const lamS = playing ? state.lam : 1;
@@ -588,9 +596,20 @@ export function createViewer(host) {
       obj.position.set(tip[0] + d[0], tip[1] + d[1], tip[2] + d[2]).addScaledVector(dir, -(l.len || 0.3));
       obj.visible = (!playing || state.lam > 0 || l.always) && !(model.layers && (opts.hide || []).includes('footing'));
     });
+    if (fr && fr.parts) fr.parts.forEach((q) => items.forEach((it) => {
+      if (it.part.id !== q.id) return;
+      if (q.translate) it.mesh.position.set(q.translate[0], q.translate[1], q.translate[2]);
+      if (q.visible != null) it.mesh.visible = q.visible;
+    }));
+    if (!playing) items.forEach((it) => { if (it.part.id != null) { it.mesh.position.set(0, 0, 0); it.mesh.visible = it.part.hidden !== true; } });
     // HUD
     const out = [];
-    if (playing) {
+    if (playing && cyc) {
+      const lines = typeof model.hud === 'function' ? model.hud(s) : null;
+      (lines || []).forEach((l) => out.push(esc(l)));
+      if (fr && fr.labels) fr.labels.forEach((l) => out.push(esc(l)));
+      if (model.ampText) out.push('<span class="muted">' + esc(model.ampText) + '</span>');
+    } else if (playing) {
       if (model.fails) {
         if (state.phase === 'break' || state.phase === 'broken') out.push('<b class="bad">' + esc(model.failText) + '</b>');
         else out.push('Load: ' + Math.round(state.lam * 100) + '% of the design load' + (state.lam >= 1 && lamEnd > 1 ? ' (design load passed)' : ''));

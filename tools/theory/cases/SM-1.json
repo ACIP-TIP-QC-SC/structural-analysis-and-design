@@ -1,0 +1,49 @@
+{
+ "id": "SM-1",
+ "module": "theory/shear-moment",
+ "name": "Internal forces at a point",
+ "source": "Kassimali Ex. 5.1, Fig. 5.3",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 12,
+    "support": "rollerY"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 4,
+    "P": 150,
+    "angle": -90
+   },
+   {
+    "type": "point",
+    "x": 8,
+    "P": 120,
+    "angle": 216.86989764584402
+   }
+  ],
+  "sections": [
+   {
+    "x": 6,
+    "label": "B"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": 96,
+  "R.A.Ry": 124,
+  "R.C.Ry": 98,
+  "sec.B.N": -96,
+  "sec.B.V": -26,
+  "sec.B.M": 444
+ }
+}

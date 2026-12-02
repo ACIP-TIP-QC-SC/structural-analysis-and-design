@@ -1,0 +1,74 @@
+{
+ "id": "SM-5",
+ "module": "theory/shear-moment",
+ "name": "Beam with two overhangs under a trapezoidal load",
+ "source": "Kassimali Ex. 5.8, Fig. 5.12",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "support": "pin"
+   },
+   {
+    "id": "C",
+    "x": 16,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 19,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "dist",
+    "x1": 0,
+    "x2": 6,
+    "w1": 0,
+    "w2": 45,
+    "angle": -90
+   },
+   {
+    "type": "dist",
+    "x1": 6,
+    "x2": 16,
+    "w1": 45,
+    "angle": -90
+   },
+   {
+    "type": "dist",
+    "x1": 16,
+    "x2": 19,
+    "w1": 45,
+    "w2": 0,
+    "angle": -90
+   }
+  ],
+  "sections": [
+   {
+    "x": 16,
+    "label": "C"
+   }
+  ]
+ },
+ "expect": {
+  "R.B.Ry": 380.25,
+  "R.C.Ry": 272.25,
+  "beam.Mmax": 398.31,
+  "beam.xMmax": 11.45,
+  "beam.Mmin": -270,
+  "sec.C.M": -67.5,
+  "beam.x0.1": 7.24,
+  "beam.x0.2": 15.66
+ },
+ "bookTol": 0.01,
+ "note": "Book gives the inflection points as 1.24 m right of B and 0.34 m left of C (two figures), so 1% here."
+}

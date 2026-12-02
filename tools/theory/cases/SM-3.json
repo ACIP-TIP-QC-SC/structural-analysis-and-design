@@ -1,0 +1,46 @@
+{
+ "id": "SM-3",
+ "module": "theory/shear-moment",
+ "name": "Cantilever with a point load and an end couple",
+ "source": "Kassimali Ex. 5.6, Fig. 5.10",
+ "input": {
+  "mode": "beam",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 10,
+    "support": "free"
+   }
+  ],
+  "loads": [
+   {
+    "type": "point",
+    "x": 6,
+    "P": 70,
+    "angle": -90
+   },
+   {
+    "type": "couple",
+    "x": 10,
+    "C": -200
+   }
+  ],
+  "sections": [
+   {
+    "x": 6,
+    "label": "B"
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Ry": 70,
+  "R.A.M": 620,
+  "beam.Mmin": -620,
+  "sec.B.M": -200
+ }
+}

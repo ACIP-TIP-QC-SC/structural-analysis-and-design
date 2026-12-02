@@ -1,0 +1,101 @@
+{
+ "id": "RX-4",
+ "module": "theory/shear-moment",
+ "name": "Frame with a triangular load on the column",
+ "source": "Kassimali Ex. 3.5, Fig. 3.21",
+ "input": {
+  "mode": "frame",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "pin"
+   },
+   {
+    "id": "T",
+    "x": 0,
+    "y": 5.4,
+    "support": "free"
+   },
+   {
+    "id": "C",
+    "x": 3.6,
+    "y": 5.4,
+    "support": "free"
+   },
+   {
+    "id": "E",
+    "x": 5.4,
+    "y": 5.4,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 3.6,
+    "y": 3.6,
+    "support": "free",
+    "FX": -67
+   },
+   {
+    "id": "B",
+    "x": 3.6,
+    "y": 1.8,
+    "support": "rollerY"
+   }
+  ],
+  "members": [
+   {
+    "id": "AT",
+    "i": "A",
+    "j": "T"
+   },
+   {
+    "id": "TC",
+    "i": "T",
+    "j": "C"
+   },
+   {
+    "id": "CE",
+    "i": "C",
+    "j": "E"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "DB",
+    "i": "D",
+    "j": "B"
+   }
+  ],
+  "loads": [
+   {
+    "member": "AT",
+    "type": "dist",
+    "w1": 37,
+    "w2": 0,
+    "angle": 0
+   },
+   {
+    "member": "TC",
+    "type": "dist",
+    "w1": 22,
+    "angle": -90
+   },
+   {
+    "member": "CE",
+    "type": "dist",
+    "w1": 22,
+    "angle": -90
+   }
+  ]
+ },
+ "expect": {
+  "R.A.Rx": -32.9,
+  "R.A.Ry": 46.75,
+  "R.B.Ry": 72.05
+ }
+}

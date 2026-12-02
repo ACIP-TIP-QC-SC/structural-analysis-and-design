@@ -1,0 +1,48 @@
+{
+ "id": "IN-10",
+ "module": "theory/indeterminate",
+ "name": "Three-span beam, settlement of an interior support (moment distribution)",
+ "source": "Kassimali Ex. 16.5, Fig. 16.11",
+ "input": {
+  "mode": "beam",
+  "method": "moment-distribution",
+  "E": 70000000.0,
+  "I": 0.0007999999999999999,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "B",
+    "x": 8,
+    "support": "rollerY",
+    "dy": -0.02
+   },
+   {
+    "id": "C",
+    "x": 16,
+    "support": "rollerY"
+   },
+   {
+    "id": "D",
+    "x": 24,
+    "support": "fixed"
+   }
+  ]
+ },
+ "expect": {
+  "FEM.AB": 105,
+  "FEM.BA": 105,
+  "FEM.BC": -105,
+  "FEM.CB": -105,
+  "Mend.AB": 98,
+  "Mend.BA": 91.1,
+  "Mend.BC": -91,
+  "Mend.CB": -56,
+  "Mend.CD": 56,
+  "Mend.DC": 28
+ },
+ "bookTol": 0.02
+}

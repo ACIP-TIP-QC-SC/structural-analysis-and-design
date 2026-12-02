@@ -1,0 +1,70 @@
+{
+ "id": "IN-8",
+ "module": "theory/indeterminate",
+ "name": "Frame with sidesway, columns of unequal height (slope-deflection)",
+ "source": "Kassimali Ex. 15.10, Fig. 15.17",
+ "input": {
+  "mode": "frame",
+  "method": "slope-deflection",
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 0,
+    "y": 7,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 7,
+    "y": 7,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 7,
+    "y": 2,
+    "support": "fixed"
+   }
+  ],
+  "members": [
+   {
+    "id": "AC",
+    "i": "A",
+    "j": "C"
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D"
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D"
+   }
+  ],
+  "loads": [
+   {
+    "member": "CD",
+    "type": "point",
+    "a": 3,
+    "P": 40
+   }
+  ]
+ },
+ "expect": {
+  "Mend.AC": -14.6,
+  "Mend.CA": -26,
+  "Mend.BD": 7.7,
+  "Mend.DB": 21.3,
+  "Mend.CD": 26,
+  "Mend.DC": -21.3
+ },
+ "bookTol": 0.02
+}

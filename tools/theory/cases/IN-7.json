@@ -1,0 +1,81 @@
+{
+ "id": "IN-7",
+ "module": "theory/indeterminate",
+ "name": "Frame of IN-6 under an 18 mm settlement of support B only",
+ "source": "Kassimali Ex. 15.9, Fig. 15.15",
+ "input": {
+  "mode": "frame",
+  "method": "slope-deflection",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 0,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 6,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 0,
+    "support": "fixed",
+    "dy": -0.018
+   },
+   {
+    "id": "E",
+    "x": 12,
+    "y": 4,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AC",
+    "i": "A",
+    "j": "C",
+    "I": 0.0003
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D",
+    "I": 0.0003
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D",
+    "I": 0.0006
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E",
+    "I": 0.0006
+   }
+  ],
+  "loads": []
+ },
+ "expect": {
+  "Mend.AC": -73.7,
+  "Mend.CA": -147.3,
+  "Mend.BD": -12.3,
+  "Mend.DB": -24.5,
+  "Mend.CD": 147.3,
+  "Mend.DC": 229,
+  "Mend.DE": -204.5
+ },
+ "bookTol": 0.01
+}

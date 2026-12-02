@@ -1,0 +1,39 @@
+{
+ "id": "CA-1",
+ "module": "theory/cables-arches",
+ "name": "Cable with two point loads and one known sag",
+ "source": "Hibbeler Ex. 5.1, Fig. 5-2",
+ "input": {
+  "mode": "cable-points",
+  "A": [
+   0,
+   0
+  ],
+  "B": [
+   5.5,
+   -2
+  ],
+  "labelA": "A",
+  "labelB": "D",
+  "points": [
+   {
+    "label": "B",
+    "x": 2,
+    "P": 3
+   },
+   {
+    "label": "C",
+    "x": 4,
+    "P": 8,
+    "y": -4
+   }
+  ]
+ },
+ "expect": {
+  "cab.T.CD": 6.79,
+  "cab.T.BC": 4.82,
+  "cab.T.AB": 6.9,
+  "cab.y.B": -2.74
+ },
+ "bookTol": 0.005
+}

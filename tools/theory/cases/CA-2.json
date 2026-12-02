@@ -1,0 +1,25 @@
+{
+ "id": "CA-2",
+ "module": "theory/cables-arches",
+ "name": "Cable under a uniform load per horizontal length, supports at different levels",
+ "source": "Hibbeler Ex. 5.2, Fig. 5-5 (converted to SI)",
+ "input": {
+  "mode": "cable-uniform",
+  "A": [
+   0,
+   12.192
+  ],
+  "B": [
+   30.48,
+   6.096
+  ],
+  "w": 12.40481745406824,
+  "ylow": 0
+ },
+ "expect": {
+  "cab.T.A": 274.45527272000004,
+  "cab.T.low": 162.3600884,
+  "cab.T.B": 225.52483512
+ },
+ "bookTol": 0.005
+}

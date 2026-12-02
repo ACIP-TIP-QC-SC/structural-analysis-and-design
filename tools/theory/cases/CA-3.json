@@ -1,0 +1,32 @@
+{
+ "id": "CA-3",
+ "module": "theory/cables-arches",
+ "name": "Parabolic three-hinged arch under a uniform load",
+ "source": "Hibbeler Ex. 5.4, Fig. 5-10 (converted to SI)",
+ "input": {
+  "mode": "arch",
+  "shape": "parabolic",
+  "L": 30.48,
+  "rise": 7.62,
+  "loads": [
+   {
+    "type": "uniform",
+    "w": 7.2969514435695535
+   }
+  ],
+  "sections": [
+   {
+    "label": "D",
+    "x": 7.62
+   }
+  ]
+ },
+ "expect": {
+  "sec.D.N": -124.5502048,
+  "sec.D.V": 0,
+  "sec.D.M": 0,
+  "R.A.Rx": 111.20554
+ },
+ "bookTol": 0.005,
+ "zeroFloor": 10
+}

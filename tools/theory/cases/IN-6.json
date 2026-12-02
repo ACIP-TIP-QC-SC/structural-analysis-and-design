@@ -1,0 +1,104 @@
+{
+ "id": "IN-6",
+ "module": "theory/indeterminate",
+ "name": "Frame without sidesway (slope-deflection)",
+ "source": "Kassimali Ex. 15.8, Fig. 15.13",
+ "input": {
+  "mode": "frame",
+  "method": "slope-deflection",
+  "E": 200000000.0,
+  "joints": [
+   {
+    "id": "A",
+    "x": 0,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "C",
+    "x": 0,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "D",
+    "x": 6,
+    "y": 4,
+    "support": "free"
+   },
+   {
+    "id": "B",
+    "x": 6,
+    "y": 0,
+    "support": "fixed"
+   },
+   {
+    "id": "E",
+    "x": 12,
+    "y": 4,
+    "support": "pin"
+   }
+  ],
+  "members": [
+   {
+    "id": "AC",
+    "i": "A",
+    "j": "C",
+    "I": 0.0003
+   },
+   {
+    "id": "BD",
+    "i": "B",
+    "j": "D",
+    "I": 0.0003
+   },
+   {
+    "id": "CD",
+    "i": "C",
+    "j": "D",
+    "I": 0.0006
+   },
+   {
+    "id": "DE",
+    "i": "D",
+    "j": "E",
+    "I": 0.0006
+   }
+  ],
+  "loads": [
+   {
+    "member": "AC",
+    "type": "point",
+    "a": 2,
+    "P": 200,
+    "angle": 0
+   },
+   {
+    "member": "CD",
+    "type": "dist",
+    "w1": 50
+   },
+   {
+    "member": "DE",
+    "type": "dist",
+    "w1": 50
+   }
+  ]
+ },
+ "expect": {
+  "Mend.AC": 92,
+  "Mend.CA": -115.9,
+  "Mend.BD": -9.7,
+  "Mend.DB": -19.3,
+  "Mend.CD": 115.9,
+  "Mend.DC": -186.4,
+  "Mend.DE": 205.7,
+  "R.A.Rx": -94.03,
+  "R.A.Ry": 138.25,
+  "R.B.Rx": 7.25,
+  "R.B.Ry": 346.03,
+  "R.E.Rx": -113.23,
+  "R.E.Ry": 115.72
+ },
+ "bookTol": 0.01
+}
