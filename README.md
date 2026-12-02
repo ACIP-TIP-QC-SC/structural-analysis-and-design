@@ -252,6 +252,10 @@ sections.js     N, V, M at any point, key points, exact extremes, zero-shear and
 sdiagrams.js    shear, moment and axial diagrams (beams stacked; frames drawn on the members) and the shape
 loadrows.js     the member-load table (directions in words) and its conversion to the calculation input
 trussShapes.js  standard truss shapes (Pratt, Howe, Warren, K, Fink ...) for quick input
+elastic.js      the group's own plane-frame stiffness solve (1/EI rule, releases, settlements, elongations) and the
+                exact elastic curves (polynomials per segment) with the maximum deflection
+deflmethods.js  double integration, moment-area, conjugate beam, virtual work, Castigliano: each by its own route
+ddiagrams.js    Deflections drawings (M/EI diagram, elastic curve, displaced shapes)
 viz.js          3D / Stress / Play model builders, registered in js/ui/viz/models.js (diagram ribbons with a
                 Show: selector; members coloured by N, V or M in the Stress view)
 <module>.calc.js and <module>.ui.js
@@ -267,6 +271,12 @@ reaction; a joint where all k member ends are hinged and nothing holds the rotat
 m + r with 2j. The rank of the equilibrium matrix (three equations per joint, unknowns the reactions and each member's
 N, Mi and Mj; moment rows that involve nothing are the equations of condition and are dropped) catches geometric
 instability the counts miss; a null vector of its transpose is the mechanism drawn dashed and played in 3D.
+
+**Deflections.** The stiffness solve gives the answers; the chosen method writes its own worked solution and
+reaches the same numbers by its own route (constants of integration, reference tangent and tangential deviations,
+the conjugate beam solved by the statics engine, unit-load integrals), and a check row compares them. A blank E, I
+or A counts as 1 and the answers are printed as coefficients of 1/EI (kN·m²/EI, kN·m³/EI; kN·m/EA for trusses).
+`tests/theory-engine.mjs` runs every Deflections preset through every method of its mode.
 
 **Tests.** The 77 book problems are transcribed in `tools/theory/make_cases.py` (cases in `tools/theory/cases/`).
 `python3 tools/theory/theory_reference.py` solves every one independently with numpy (equilibrium matrix and a

@@ -8,7 +8,7 @@ import { fmt } from '../../core/format.js';
 const fq = (o, x, q) => (o && o.fq ? o.fq(x, q, false) : fmt(x));
 
 // Panel of one quantity of a beam (k: 1 V, 2 V, 3 M, 0 N) on the x scale of the FBD layout.
-function beamPanel(D, o, L, k, title, opts = {}) {
+export function beamPanel(D, o, L, k, title, opts = {}) {
   const Hp = 190, svg = canvas(L.W, Hp, title, o);
   svg.classList.add('mxc', 'thc');
   svg.add(text(10, 17, title, 'start', 'mx-ttl'));
@@ -29,7 +29,7 @@ function beamPanel(D, o, L, k, title, opts = {}) {
     svg.add(pline(pts.map(([x, val]) => [X(x), Y(val)]), k === 3 ? 'mx-bmd' : 'mx-sfd'));
   });
   // values at the key points (both sides of a jump), zero-shear points, extremes and inflection points
-  const q = k === 3 ? 'moment' : 'force', marks = [];
+  const q = opts.q || (k === 3 ? 'moment' : 'force'), marks = [];
   D.mem.forEach((m, mi) => {
     const x0 = D.joints[D.members[mi].i].x;
     m.kp.forEach((x) => {
@@ -52,7 +52,7 @@ function beamPanel(D, o, L, k, title, opts = {}) {
     if (el) svg.add(el);
   });
   // areas of the shear diagram between key points, in parentheses
-  if (k === 2 && opts.areas !== false) D.mem.forEach((m, mi) => {
+  if (k === 2 && opts.areas !== false && !opts.q) D.mem.forEach((m, mi) => {
     const x0 = D.joints[D.members[mi].i].x;
     for (let n = 0; n + 1 < m.kp.length; n++) {
       const a = m.kp[n], b = m.kp[n + 1];

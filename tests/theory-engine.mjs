@@ -50,5 +50,18 @@ export async function theoryTests() {
     }
     t('V(x) = dM/dx at sample points of SM-4 and SM-5 (1e-6)', n > 0 && dmax < 1e-6, n + ' points, worst ' + dmax.toExponential(2));
   }
+  // T2: every deflection preset through every method of its mode gives the same final numbers (4.13, 11.2).
+  const defl = await imp('js/modules/theory/deflection.calc.js');
+  const dp = (await imp('presets/theory-deflection.js')).default;
+  dp.forEach((p) => {
+    const base = defl.run(Object.assign({ mode: p.mode }, p.inputs)).vals;
+    defl.METHODS[p.mode].forEach(([meth]) => {
+      const r = defl.run(Object.assign({ mode: p.mode }, p.inputs, { method: meth }));
+      const agree = r.result.checks.find((c) => /agrees with the stiffness method/.test(c.name));
+      const conj = meth === 'conjugate-beam' && r.result.warnings.some((w) => /conjugate beam/.test(w));
+      const same = JSON.stringify(r.vals.d) === JSON.stringify(base.d);
+      t(p.test + ' ' + meth + ': same answers, method agrees', same && (agree ? agree.dc < 1 : conj), agree ? 'D/C ' + agree.dc : r.result.warnings.join(' '));
+    });
+  });
   return out;
 }

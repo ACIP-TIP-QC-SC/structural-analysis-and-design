@@ -30,6 +30,14 @@ export const QUANTITIES = {
   // Matrix Analysis (direct stiffness method).
   disp:         { si: 'mm',       us: 'in',         f: 25.4 },
   rotation:     { si: 'rad',      us: 'rad',        f: 1 },
+  // Structural Theory: E in GPa, I in 10⁶ mm⁴, temperature changes and α, coefficients of 1/EI and 1/EA
+  modulus:      { si: 'GPa',      us: 'ksi',        f: 0.0068947573 },
+  inertia6:     { si: '10⁶ mm⁴',  us: 'in⁴',        f: 0.4162314256 },
+  tempdiff:     { si: '°C',       us: '°F',         f: 5 / 9 },
+  alpha:        { si: '/°C',      us: '/°F',        f: 1.8 },
+  coef_m:       { si: 'kN·m',     us: 'kip·ft',     f: 4.4482216 * 0.3048 },
+  coef_m2:      { si: 'kN·m²',    us: 'kip·ft²',    f: 4.4482216 * 0.3048 ** 2 },
+  coef_m3:      { si: 'kN·m³',    us: 'kip·ft³',    f: 4.4482216 * 0.3048 ** 3 },
   stiffness:    { si: 'kN/m',     us: 'kip/in',     f: 4.4482216 / 0.0254 },
   rotstiffness: { si: 'kN·m/rad', us: 'kip·ft/rad', f: 1.3558179 },
   text:         { si: '',       us: '',          f: 1 },

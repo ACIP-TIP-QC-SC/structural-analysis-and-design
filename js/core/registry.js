@@ -91,6 +91,7 @@ const LOADERS = {
   'theory/determinacy': () => import('../modules/theory/determinacy.ui.js'),
   'theory/shear-moment': () => import('../modules/theory/shear-moment.ui.js'),
   'theory/truss': () => import('../modules/theory/truss.ui.js'),
+  'theory/deflection': () => import('../modules/theory/deflection.ui.js'),
   'matrix/truss': () => import('../modules/matrix/truss.ui.js'),
   'matrix/beam': () => import('../modules/matrix/beam.ui.js'),
   'matrix/frame': () => import('../modules/matrix/frame.ui.js'),

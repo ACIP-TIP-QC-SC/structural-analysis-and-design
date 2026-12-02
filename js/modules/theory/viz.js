@@ -326,4 +326,40 @@ export function trussModel(inp, R) {
     note: solved ? 'Bars: red tension, blue compression, deeper colour for a larger force.' : ''
   });
 }
+
+
+// ---- module 5: deflections. Play: the elastic curve grows from straight to the computed shape (exaggerated),
+// with the movements at the points asked counting up.
+export function deflectionModel(inp, R) {
+  const D = R.diagram || {};
+  if (!D.joints || !D.members || !D.members.length || !D.solved) return null;
+  const S = sizes(D), parts = structureModel(D, S);
+  const xs = D.joints.map((j) => j.x), ys = D.joints.map((j) => j.y);
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), S.Lmax), amp = 0.08 * span;
+  // the deflected shape as a tube (Show: deflection) and the moment ribbons (Show: M)
+  if (D.shape) D.members.forEach((m, k) => {
+    const sh = D.shape[k]; if (!sh) return;
+    const A = D.joints[m.i], c = (D.joints[m.j].x - A.x) / m.L, s = (D.joints[m.j].y - A.y) / m.L;
+    parts.push(P(TUBE(sh.x.map((x, n) => [A.x + c * x + sh.dx[n] * amp, A.y + s * x + sh.dy[n] * amp, 0]), S.wid * 0.18, 8), 'plate', { role: 'diagram', show: 'defl', color: 0x2c6fb7, stress: false, shadow: false }));
+  });
+  const hasM = D.mem && D.mem.some((m) => m.st.some((r) => Math.abs(r[3]) > 1e-9));
+  if (hasM) {
+    const big = Math.max(1e-12, ...D.mem.flatMap((m) => m.st.map((r) => Math.abs(r[3]))));
+    D.mem.forEach((m, k) => parts.push(...ribbonParts(D, k, m.st.map((r) => [r[0], r[3]]), (0.15 * span) / big, S, 'M')));
+  }
+  if (D.truss && D.N) { const big = Math.max(1e-12, ...D.N.map(Math.abs)); D.members.forEach((m, k) => parts.push(...ribbonParts(D, k, [[0, D.N[k]], [m.L, D.N[k]]], (0.06 * span) / big, S, 'N'))); }
+  const shows = [{ id: 'none', label: 'none' }, { id: 'defl', label: 'deflection' }].concat(hasM ? [{ id: 'M', label: 'M (bending moment)' }] : [], D.truss ? [{ id: 'N', label: 'N (member force)' }] : []);
+  const fmtv = (x, comp) => (D.sym ? Number(x.toPrecision(4)) + '/' + D.sym : comp === 'rot' ? x.toFixed(5) + ' rad' : (x * 1000).toFixed(2) + ' mm');
+  return finishModel({
+    parts, hasRebar: false, cracks: [], loads: loadArrows(D, S, parts).concat(reactionArrows(D, S)),
+    view: D.beam ? [0.4, 0.35, 1.4] : [0.5, 0.42, 1.3], ground: true, shows, showDefault: 'defl', motion: 'cycle',
+    stresses: hasM ? [{ label: 'Bending moment (kN·m)', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', f: (x, y, z, part) => (part.role === 'member' ? stationValue(D.mem[part.member].st, along(D, part.member, x, y), 3) : null) }]
+      : D.truss && D.N ? [{ label: 'Member force (kN)', name: 'Member force N', q: 'force', signed: true, f: (x, y, z, part) => (part.role === 'member' ? D.N[part.member] : null) }] : [],
+    loadScale: (s) => ramp(s.t || 0),
+    hud: (s) => { const g = ramp(s.t || 0); return (D.P || []).map((p) => p.label + ': ' + (D.beam ? '' : 'Δx ' + fmtv(p.d.dx * g, 'dx') + ', ') + 'Δy ' + fmtv(p.d.dy * g, 'dy') + (D.truss || D.joints[p.joint].hinge ? '' : ', θ ' + fmtv(p.d.rot * g, 'rot'))); },
+    disp: (x, y, z, part, s) => (part.show === 'defl' ? [0, 0, 0] : shapeDisp(D, x, y, part, ramp(s.t || 0), amp)),
+    ampText: 'Displacements exaggerated.',
+    note: 'Show: deflection draws the elastic curve to an exaggerated scale; press Play to see it grow.'
+  });
+}
 export { TUBE };
