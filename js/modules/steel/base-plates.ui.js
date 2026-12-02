@@ -1,7 +1,7 @@
 // Base plates and anchor rods: module definition and live drawing.
 import { solve } from './base-plates.calc.js';
 import presets from '../../../presets/steel-base-plates.js';
-import { num, sel, prop, MEMBER_TASKS, isDesign } from './fields.js';
+import { num, sel, prop, MEMBER_TASKS, isDesign, I_TYPES } from './fields.js';
 import { canvas, fit, rect, text, cap, dimH, dimV, iShape, circle } from '../../ui/drawing.js';
 
 function fields(mode, method, val, ed) {
@@ -14,7 +14,7 @@ function fields(mode, method, val, ed) {
       num('T', 'total uplift (optional)', method === 'ASD' ? 'Ta' : 'Tu', 'force', 'Loads', null, { optional: true }), num('V', 'total shear (optional)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true })];
   }
   const f = [];
-  if (mode === 'thickness') f.push({ type: 'shape', key: 'shape', label: 'Column (W and S shapes)', step: 'Column', default: 'W250x73', types: ['W', 'S'],
+  if (mode === 'thickness') f.push({ type: 'shape', key: 'shape', label: 'Column (W, M, S and HP shapes)', step: 'Column', default: 'W250x73', types: I_TYPES,
     props: [prop('dsec', 'd', 'column depth', 'd', 'length_mm', 254), prop('bf', 'bf', 'column flange width', 'bf', 'length_mm', 254)] });
   const design = mode === 'thickness' && isDesign(val);
   if (!design) f.push(num('B', 'plate width', 'B', 'length_mm', 'Plate', 400), num('N', 'plate length', 'N', 'length_mm', 'Plate', 400));

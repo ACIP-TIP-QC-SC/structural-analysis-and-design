@@ -62,11 +62,11 @@ cases.append(('ST-CD1', lightest(['W', 'S'], safe(lambda s: (lambda c: c and c['
 # ST-CD2 compression ASD, A36, KLx 6 m, KLy 3 m, Pa 900, depth limit 310 mm
 cases.append(('ST-CD2', lightest(['W'], safe(lambda s: (lambda c: c and c['avail'] >= 900 and c['klr'] <= 200)(comp(s, 248, 6000, 3000, False))), 310)))
 # ST-BD1 beam flexure LRFD, A992, Lb 3 m, Cb 1.14, Mu 300, Vu 200
-cases.append(('ST-BD1', lightest(['W', 'S'], safe(lambda s: (lambda m: m and 0.9 * m >= 300)(flex(s, 345, 3000, 1.14)) and shear(s, 345) >= 200))))
+cases.append(('ST-BD1', lightest(['W', 'M', 'S', 'HP'], safe(lambda s: (lambda m: m and 0.9 * m >= 300)(flex(s, 345, 3000, 1.14)) and shear(s, 345) >= 200))))
 # ST-BD2 deflection: simple span 8 m, w 20 kN/m, L/360
-cases.append(('ST-BD2', lightest(['W', 'S'], safe(lambda s: 5 * 20 * 8000 ** 4 / (384 * E * g(s, 'Ix')) <= 8000 / 360))))
+cases.append(('ST-BD2', lightest(['W', 'M', 'S', 'HP'], safe(lambda s: 5 * 20 * 8000 ** 4 / (384 * E * g(s, 'Ix')) <= 8000 / 360))))
 # ST-BD3 shear only, LRFD, A36, Vu 600
-cases.append(('ST-BD3', lightest(['W', 'S'], safe(lambda s: shear(s, 248) >= 600))))
+cases.append(('ST-BD3', lightest(['W', 'M', 'S', 'HP'], safe(lambda s: shear(s, 248) >= 600))))
 # ST-BCD1 beam-column LRFD, A992, KL 4 m, Lb 4 m, Cb 1, Pu 800, Mux 120
 def bc(s):
     c = comp(s, 345, 4000, 4000); m = flex(s, 345, 4000, 1.0)
@@ -75,7 +75,7 @@ def bc(s):
     rr = 800 / Pc
     i = rr + 8 / 9 * (120 / Mc) if rr >= 0.2 else rr / 2 + 120 / Mc
     return i <= 1.0001
-cases.append(('ST-BCD1', lightest(['W', 'S'], safe(bc))))
+cases.append(('ST-BCD1', lightest(['W', 'M', 'S', 'HP'], safe(bc))))
 # ST-TD1 tension LRFD, A36 (Fy 248, Fu 400), W, 4 holes M20 in flanges (t = tf), case 7 flange, Pu 1500, L 6 m
 def ten(s, holes, P, U=None, t='tf', L=None):
     hw = 22 + 2
@@ -88,6 +88,11 @@ def ten(s, holes, P, U=None, t='tf', L=None):
 cases.append(('ST-TD1', lightest(['W'], safe(lambda s: ten(s, 4, 1500, L=6000)))))
 # ST-TD2 single angle, 1 hole M20 in the leg, U = 0.80 (Case 8, 4 or more per line), Pu 400, L 3 m
 cases.append(('ST-TD2', lightest(['L'], safe(lambda s: ten(s, 1, 400, U=0.80, t='t', L=3000)))))
+# ST-TD3 double angles (2L), 2 holes M20 (one in each angle, t = leg), Case 2 with x̄ = x of one angle (from the
+# back of the connected leg) and l = 150 mm, Pu 600, L 4 m. ST-TD4 tees (WT), 4 holes M20 in the flange (t = tf),
+# Case 2 with x̄ = y (flange face to centroid), l = 150 mm, Pu 800, L 4 m.
+cases.append(('ST-TD3', lightest(['2L'], safe(lambda s: ten(s, 2, 600, U=1 - g(s, 'x') / 150, t='t', L=4000)))))
+cases.append(('ST-TD4', lightest(['WT'], safe(lambda s: ten(s, 4, 800, U=1 - g(s, 'y') / 150, t='tf', L=4000)))))
 for name, (shape, n) in cases: print('%-8s %-14s %d pass' % (name, shape, n))
 
 # ---- connections: smallest count or size that passes

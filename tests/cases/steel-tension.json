@@ -202,7 +202,7 @@
    },
    "expect": {
     "shape": "W350x57",
-    "passing": 241
+    "passing": 247
    },
    "pass": true
   },
@@ -241,6 +241,126 @@
    "expect": {
     "shape": "L153x89x8",
     "passing": 77
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-T3",
+   "name": "Test: double angle 2L102x102x10x9 (2L4X4X3/8X3/8), 2 M20 holes, Case 2 with x̄ = 28.7 mm, ℓ = 150 mm (LRFD)",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "2L102x102x10x9",
+    "Ag": 3690,
+    "dsec": 102,
+    "bf": null,
+    "rmin": 31.2,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 2,
+    "t": 9.53,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "case2",
+    "Utyped": 0.85,
+    "xbar": 28.7,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 700,
+    "Lmem": null
+   },
+   "expect": {
+    "An": 3232.56,
+    "U": 0.80867,
+    "Ae": 2614.06,
+    "PnYield": 915.12,
+    "PnRupture": 1045.63,
+    "yLRFD": 823.61,
+    "rLRFD": 784.22,
+    "governing": "rupture",
+    "holeWidth": 24
+   },
+   "pass": true,
+   "governing": "Rupture"
+  },
+  {
+   "id": "ST-TD3",
+   "name": "Test: design, lightest double angle, 2 M20 holes (one per angle), Case 2 with x̄ from the table, ℓ = 150 mm, Pu = 600 kN, L = 4 m",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "W250x67",
+    "Ag": 8581,
+    "dsec": 257,
+    "bf": 204,
+    "rmin": 51.1,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 2,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "case2",
+    "Utyped": 0.85,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 600,
+    "Lmem": 4000,
+    "task": "design",
+    "searchType": "2L"
+   },
+   "expect": {
+    "shape": "2L89x64x10LLBB",
+    "passing": 441
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TD4",
+   "name": "Test: design, lightest WT, 4 M20 holes in the flange, Case 2 with x̄ = y from the table, ℓ = 150 mm, Pu = 800 kN, L = 4 m",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "W250x67",
+    "Ag": 8581,
+    "dsec": 257,
+    "bf": 204,
+    "rmin": 51.1,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "case2",
+    "Utyped": 0.85,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 800,
+    "Lmem": 4000,
+    "task": "design",
+    "searchType": "WT"
+   },
+   "expect": {
+    "shape": "WT125x36.5",
+    "passing": 187
    },
    "pass": true
   }

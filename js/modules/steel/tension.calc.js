@@ -4,6 +4,9 @@ import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } f
 import { gradeOf, available } from './common.js';
 import { designShape } from './shapeSearch.js';
 import { shapeValue } from '../../core/shapes.js';
+import { TENSION_TYPES } from './fields.js';
+
+const TEES = ['WT', 'MT', 'ST'];
 
 const L = 'length_mm', A = 'area', ST = 'stress', F = 'force';
 
@@ -43,17 +46,19 @@ export function compute(input, ctx) { return main(input, ctx).vals; }
 export function solve(input, ctx) { return main(input, ctx).result; }
 
 // Design (Yielding and rupture mode): the lightest shape of the chosen type. The holes are taken in the
-// flanges (W, S, C: t = tf) or in a leg (L: t = leg thickness); for Case 2 x̄ comes from the shape where the table gives it.
+// flanges (I-shapes, channels, tees: t = tf), in a leg (L and 2L: t = leg thickness) or in the wall (HSS, pipe).
+// For Case 2 x̄ comes from the table: x for channels and angles (2L: of one angle, from the back of the
+// connected leg), y for tees connected by the flange.
 function main(input, ctx) {
   if (input.task !== 'design' || input.mode === 'block') return run(input, ctx);
   const SE = ctx.edition.steel;
   const patch = (s) => {
-    const o = {}, t = s.type === 'L' ? shapeValue(s, 't') : shapeValue(s, 'tf'), x = shapeValue(s, 'x');
+    const o = {}, t = s.type === 'L' || s.type === '2L' ? shapeValue(s, 't') : shapeValue(s, 'tf'), x = shapeValue(s, TEES.includes(s.type) ? 'y' : 'x');
     if (t > 0) o.t = t;
     if (input.Ucase === 'case2' && x > 0) o.xbar = x;
     return o;
   };
-  return designShape({ input, ctx, run, types: input.searchType ? ['W', 'S', 'C', 'L', 'HSS', 'HSSR', 'PIPE'] : ['W', 'S', 'C', 'L'], patch, clause: 'steel.tension.yield',
+  return designShape({ input, ctx, run, types: input.searchType ? TENSION_TYPES : ['W', 'S', 'C', 'L'], patch, clause: 'steel.tension.yield',
     criteria: 'the required tensile strength (yielding and rupture)' + (input.Lmem > 0 ? ', with L/r ≤ ' + SE.tension.slenderness : ''),
     accept: (vals) => (vals.slenderness > SE.tension.slenderness ? 'slender' : '') });
 }

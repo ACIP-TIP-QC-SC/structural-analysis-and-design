@@ -1,7 +1,7 @@
 // Steel beams: module definition and live drawing.
 import { solve } from './beams.calc.js';
 import presets from '../../../presets/steel-beams.js';
-import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
+import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP, I_TYPES } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, rect, line, text, cap, path, iShape, arrow, lineChart, hatch, poly, dimH } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
@@ -13,7 +13,7 @@ function fields(mode, method, val, ed) {
   // k is needed by the web checks: required in Concentrated forces, optional in Flexure (support check).
   const extra = mode === 'deflection' ? ['Ag'] : mode === 'flexure' ? ['kdes'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
   const keys = PROPS[mode].concat(opt);
-  const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
+  const f = isDesign(val) ? searchFields(I_TYPES, 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W, M, S and HP shapes)', step: 'Section', default: 'W250x45', types: I_TYPES, props: iProps(keys, W250x45, opt) }];
   if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), keys) : null) });
   if (mode === 'deflection') {

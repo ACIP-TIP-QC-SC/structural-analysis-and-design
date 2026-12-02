@@ -246,13 +246,33 @@ python3 tools/validate_shapes.py data/steel-shapes.csv
 
 The shape list is used exactly as supplied. Nothing in the code depends on which shapes exist.
 
-The W, S, C and L rows are used exactly as supplied. The rectangular HSS (`HSS`), round HSS (`HSSR`) and pipe (`PIPE`)
-rows are computed from their dimensions by `tools/hollow-shapes.mjs` with the AISC Manual (Part 1) conventions: design
-wall thickness 0.93 × nominal, outside corner radius 2t and inside radius t for rectangular HSS, flat widths b = B − 3t
-and h = H − 3t, J by Bredt's formula on the wall midline, and mass from the nominal wall. `node tools/hollow-shapes.mjs
---check` compares the generator with printed AISC values (within 0.6%). For these rows `bf_2tf` and `h_tw` hold b/t and
-h/t (D/t for round sections). They are used by Tension members and Compression members (local buckling limits of
-Table 502.4.1 cases for HSS walls and round sections).
+Source: the AISC Shapes Database v16.0 (August 2023, metric columns), 2,300 shapes in 14 families:
+W 289, M 16, S 28, HP 22, C 32, MC 40, L 137, WT 289, MT 14, ST 28, 2L 639 (each back-to-back spacing a row),
+rectangular and square HSS 525 (`HSS`), round HSS 190 (`HSSR`) and pipe 51 (`PIPE`). The CSV is rebuilt with
+
+```bash
+python3 -I tools/aisc_shapes.py SHAPE160.xlsx data/steel-shapes.csv > new.csv   # needs openpyxl
+```
+
+- The W, S, C and L rows keep the values and names of the Gillesania appendix (they agree with v16.0 within 2 %,
+  rounding only); the six W shapes new in v16.0 are named by the same rule (depth in inches × 25, mass =
+  ceil(lb/ft × 1.488)). HSS and pipe take the AISC values with the names of the old generator
+  (`tools/hollow-shapes.mjs`, kept for reference); HSS273.1x9.3, no longer in v16.0, is kept. M, HP, MC, tees and
+  double angles use the AISC metric label with a lower-case x. Column `aisc_si` holds the AISC metric label of every
+  row, and the shape picker searches it too (W1100x432 and W1100x433 find the same shape).
+- `bf_2tf` holds bf/2tf for I-shapes and tees, b/t for channels, angles and HSS walls, D/t for round HSS and pipe;
+  `h_tw` holds h/tw for I-shapes and channels, h/t for HSS walls, D/t for round sections and d/tw (stem) for tees.
+  `t` is the design wall of HSS and pipe (0.93 × nominal).
+- Double angles: `d` is the connected (back-to-back) leg, `b` the outstanding leg, `x` the centroid of one angle
+  from the back of the connected leg (x̄ for shear lag, Case 2), `gap` the spacing in mm, `legs` LLBB, SLBB or EQ.
+  `ry` is for that spacing. Tees: `y` is the flange face to the centroid (x̄ for Case 2, flange connected).
+- `ro` and `H` (flexural-torsional buckling constants) are stored for every shape that has them.
+- `python3 tools/validate_shapes.py` skips five rows whose published values do not satisfy its relations
+  (large pipes and M4X3.2, see the list in the file).
+
+Use in the modules: compression, beams, beam-columns and base plates take the I-shapes W, M, S and HP (compression also
+HSS and pipe); tension members take every family. Channels, tees and angles in compression or bending need the
+flexural-torsional checks of Sec. 505.4 / 505.5 and 506.9 / 506.10, which are not built yet.
 
 ## Disclaimer
 

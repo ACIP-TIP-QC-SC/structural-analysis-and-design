@@ -632,7 +632,7 @@
    },
    "expect": {
     "shape": "W400x54",
-    "passing": 249
+    "passing": 275
    },
    "pass": true
   },
@@ -671,7 +671,7 @@
    },
    "expect": {
     "shape": "W450x60",
-    "passing": 229
+    "passing": 251
    },
    "pass": true
   },
@@ -707,7 +707,7 @@
    },
    "expect": {
     "shape": "W525x66",
-    "passing": 224
+    "passing": 247
    },
    "pass": true
   }

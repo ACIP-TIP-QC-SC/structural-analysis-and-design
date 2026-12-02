@@ -67,11 +67,29 @@ export function rect(p0, q0, p1, q1) { return [[p0, q0], [p1, q0], [p1, q1], [p0
 
 // ---- steel cross-sections. Dimensions in mm; outline in metres with q from 0 (bottom) to d, p centred on the web
 // (for C and L, p = 0 at the back of the web or the heel; the centroid offset is returned as pc, qc).
-// type: 'W', 'S', 'C', 'L', 'HSS', 'HSSR', 'PIPE' or 'I' (custom, no fillets).
+// type: 'W', 'M', 'S', 'HP', 'C', 'MC', 'L', '2L', 'WT', 'MT', 'ST', 'HSS', 'HSSR', 'PIPE' or 'I' (custom, no fillets).
+// Tees lie on their side (flange back at p = 0, stem toward +p) so a gusset meets the flange as it does a channel web.
+// Double angles: the connected legs back to back at p = ±gap/2 with the outstanding legs outward; the second angle
+// is returned in twin (a separate outline).
 export function steelSection(type, dm) {
-  const k = 1 / 1000;
+  const k = 1 / 1000, n = 4;
+  if (type === 'M' || type === 'HP') type = 'W';
+  if (type === 'MC') type = 'C';
+  if (type === 'WT' || type === 'MT' || type === 'ST') {
+    const D = dm.d * k, B = (dm.bf || dm.d) * k, tF = (dm.tf || 10) * k, tW = (dm.tw || 10) * k;
+    const r = clamp(((dm.kdes || 0) * k - tF) || tW, 0.3 * tW, 2 * tW);
+    const o = rounded([[0, 0, 0], [tF, 0, 0], [tF, B / 2 - tW / 2, r], [D, B / 2 - tW / 2, 0], [D, B / 2 + tW / 2, 0], [tF, B / 2 + tW / 2, r], [tF, B, 0], [0, B, 0]], n);
+    const A = B * tF + (D - tF) * tW, pc = (B * tF * tF / 2 + (D - tF) * tW * (tF + (D - tF) / 2)) / A;
+    return { kind: 'T', loops: [refine(o, Math.max(D, B) / 10)], d: B, b: D, tw: tW, tf: tF, pc, qc: B / 2 };
+  }
+  if (type === '2L') {
+    const a = dm.d * k, b = (dm.b || dm.d) * k, t = (dm.t || 10) * k, g = (dm.gap || 0) * k, rt = 0.5 * t, r = 0.8 * t;
+    const one = (sg) => rounded([[sg * g / 2, 0, 0], [sg * (g / 2 + b), 0, 0], [sg * (g / 2 + b), t, rt], [sg * (g / 2 + t), t, r], [sg * (g / 2 + t), a, rt], [sg * g / 2, a, 0]].map(([p, q, rr]) => [p, q, rr]), n);
+    const A = (a + b - t) * t, qc = (a * t * (a / 2) + (b - t) * t * (t / 2)) / A;
+    const right = one(1), left = one(-1).reverse();
+    return { kind: '2L', loops: [refine(right, Math.max(a, b) / 10)], twin: [refine(left, Math.max(a, b) / 10)], d: a, b: 2 * b + g, t, gap: g, pc: 0, qc };
+  }
   const d = dm.d * k, bf = (dm.bf || dm.d) * k, tw = (dm.tw || dm.t || 10) * k, tf = (dm.tf || dm.t || 10) * k;
-  const n = 4;
   if (type === 'HSS') {
     const t = (dm.t || dm.tw || tf / k) * k, ro = Math.min(2 * t, 0.45 * Math.min(bf, d)), ri = Math.max(ro - t, 0.0005);
     const o = rounded([[-bf / 2, 0, ro], [bf / 2, 0, ro], [bf / 2, d, ro], [-bf / 2, d, ro]], 5);
@@ -121,7 +139,7 @@ export function shapeType(row, name) {
   if (/^PIPE/i.test(s)) return 'PIPE';
   if (/^HSS[\d.]+x[\d.]+$/i.test(s)) return 'HSSR';
   if (/^HSS/i.test(s)) return 'HSS';
-  const m = /^(W|S|C|L)\d/i.exec(s);
+  const m = /^(HP|MC|MT|ST|WT|2L|W|M|S|C|L)\d/i.exec(s);
   return m ? m[1].toUpperCase() : 'I';
 }
 

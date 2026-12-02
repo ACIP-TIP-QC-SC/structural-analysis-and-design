@@ -1,14 +1,14 @@
 // Compression members: module definition and live drawing.
 import { solve } from './compression.calc.js';
 import presets from '../../../presets/steel-compression.js';
-import { num, gradeFields, iProps, estimatePatch, W250x73, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
+import { num, gradeFields, iProps, estimatePatch, W250x73, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP, I_TYPES, HOLLOW_TYPES } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, line, text, cap, path, iShape, hatch, arrow } from '../../ui/drawing.js';
 
 const KEYS = ['Ag', 'rx', 'ry', 'bf2tf', 'htw', 'dsec', 'bf', 'tf', 'tw'];
 
 function fields(mode, method, val, ed) {
-  const f = isDesign(val) ? searchFields(['W', 'S', 'HSS', 'HSSR', 'PIPE'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W, S, HSS and pipe)', step: 'Section', default: 'W250x73', types: ['W', 'S', 'HSS', 'HSSR', 'PIPE'], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
+  const f = isDesign(val) ? searchFields([...I_TYPES, ...HOLLOW_TYPES], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W, M, S, HP, HSS and pipe)', step: 'Section', default: 'W250x73', types: [...I_TYPES, ...HOLLOW_TYPES], props: iProps(KEYS, W250x73, ['dsec', 'bf', 'tf', 'tw']) }];
   if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), KEYS) : null) });
   f.push(...gradeFields(ed, val, 'Material', 'A992', false));

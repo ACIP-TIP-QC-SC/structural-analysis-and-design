@@ -632,11 +632,12 @@ function twoWaySlab(I, R, mode) {
 function memberSec(I, D) {
   const row = I.__row, sd = shapeDims(I, D || {});
   const named = row ? row.type : shapeType(null, I.shape && I.shape !== 'custom' ? I.shape : '');
-  const dims = row ? { d: row.d, bf: row.bf, tw: row.tw, tf: row.tf, kdes: row.kdes, b: row.b, t: row.t } : { d: sd.dsec, bf: sd.bf, tw: sd.tw, tf: sd.tf };
+  const dims = row ? { d: row.d, bf: row.bf, tw: row.tw, tf: row.tf, kdes: row.kdes, b: row.b, t: row.t, gap: row.gap } : { d: sd.dsec, bf: sd.bf, tw: sd.tw, tf: sd.tf };
   const type = row ? named : named === 'W' || named === 'S' ? named : 'I';
   const sec = steelSection(type, dims);
   sec.type = type;
   sec.loops = sec.loops.map((lp) => lp.map(([p, q]) => [p - sec.pc, q]));   // centred on the centroid across the section
+  if (sec.twin) sec.twin = sec.twin.map((lp) => lp.map(([p, q]) => [p - sec.pc, q]));
   sec.label = row ? row.designation + (row.us_name ? ' (' + row.us_name + ')' : '') : 'custom section';
   return sec;
 }
@@ -654,7 +655,7 @@ function secIx(I, sec) {
 function steelBeamParts(L, S, splitX, extra) {
   const iv = splitX ? [[0, splitX, 'A'], [splitX, L, 'B']] : [[0, L, 'A']];
   const parts = [];
-  iv.forEach(([a, b, pc]) => parts.push(P(extX(S.loops, a, b, sg(b - a, L / 48, 2, 48)), 'steel', { piece: pc, role: 'sec' })));
+  iv.forEach(([a, b, pc]) => [S.loops, S.twin].forEach((lp) => { if (lp) parts.push(P(extX(lp, a, b, sg(b - a, L / 48, 2, 48)), 'steel', { piece: pc, role: 'sec' })); }));
   if (!extra || !extra.noSupports) parts.push(P([BX(-0.1, 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03), BX(L - 0.1, L + 0.1, -0.08, 0, -S.b / 2 - 0.03, S.b / 2 + 0.03)], 'support', { piece: 'S', stress: false }));
   ((extra && extra.bearing) || []).forEach((bp) => { const t = 0.02; parts.push(P(BX(bp.x0, bp.x1, bp.top ? S.d : -t, bp.top ? S.d + t : 0, -S.b / 2 - 0.02, S.b / 2 + 0.02, [4, 1, 4]), 'plate', { piece: bp.piece || 'A', role: 'bplate', stress: false })); });
   if (S.kind === 'I') ((extra && extra.stiffAt) || []).forEach((x) => parts.push(...stiffenerPair(S, x, splitX && x > splitX ? 'B' : 'A')));
@@ -778,7 +779,7 @@ function steelBeams(I, R, mode) {
 // Vertical member: flange width along x, depth along z (strong-axis bending moves it along z).
 function wColumn(S, Hc) {
   const ny = sg(Hc, 0.08, 10, 60), parts = [];
-  parts.push(P(extY(S.loops, 0, Hc, ny, 0, -S.qc), 'steel', { role: 'sec' }));
+  [S.loops, S.twin].forEach((lp) => { if (lp) parts.push(P(extY(lp, 0, Hc, ny, 0, -S.qc), 'steel', { role: 'sec' })); });
   const w = Math.max(S.b, S.d) / 2 + 0.06, tp = clamp(S.d / 12, 0.016, 0.04);
   parts.push(P(BX(-w, w, Hc, Hc + tp, -w, w, [2, 1, 2]), 'plate', { role: 'cap', stress: false }));
   parts.push(P(BX(-w - 0.08, w + 0.08, -0.06, 0, -w - 0.08, w + 0.08), 'support', { piece: 'S', stress: false }));
@@ -865,12 +866,18 @@ function tension(I, R, mode) {
       const gz = Math.max(S.b / 4, S.tw / 2 + db * 1.6);
       plates[pc].push(BX(xa, xb, S.d, S.d + tp, -S.b / 2, S.b / 2, [6, 1, 4]), BX(xa, xb, -tp, 0, -S.b / 2, S.b / 2, [6, 1, 4]));
       if (!welded) xsB.forEach((x) => [-gz, gz].forEach((z) => { add[pc].push(...bolt([x, S.d + tp, z], [x, S.d - S.tf, z], db, { washerHead: true }), ...bolt([x, -tp, z], [x, S.tf, z], db, { washerHead: true })); }));
-    } else if (S.kind === 'L' || S.kind === 'C') {
-      // Gusset plate against the back of the connected leg or web, bolted through it.
-      const back = S.loops[0].reduce((a, p) => Math.min(a, p[0]), Infinity), h0 = S.kind === 'L' ? S.d : S.d;
+    } else if (S.kind === '2L') {
+      // Gusset plate between the connected legs (as thick as the gap, at least 6 mm), bolted through both angles.
+      const zg = Math.max(S.gap, 0.006) / 2, h0 = S.d, yb = S.t + (S.d - S.t) * 0.55;
+      plates[pc].push(BX(xa, xb, -0.08, h0 + 0.08, -zg, zg, [6, 4, 1]));
+      if (!welded) xsB.forEach((x) => add[pc].push(...bolt([x, yb, -S.gap / 2 - S.t], [x, yb, S.gap / 2 + S.t], db, { washerHead: true })));
+      else [-1, 1].forEach((sd) => welds[pc].push(filletWeld([x0, h0, sd * zg], [x0 + Lc, h0, sd * zg], [0, 1, 0], [0, 0, sd], 0.008, 4)));
+    } else if (S.kind === 'L' || S.kind === 'C' || S.kind === 'T') {
+      // Gusset plate against the back of the connected leg, web or tee flange, bolted through it.
+      const back = S.loops[0].reduce((a, p) => Math.min(a, p[0]), Infinity), h0 = S.d;
       plates[pc].push(BX(xa, xb, -0.08, h0 + 0.08, back - tp, back, [6, 4, 1]));
-      const ys = S.kind === 'L' ? [S.t + (S.d - S.t) * 0.55] : S.d > 0.2 ? [S.d * 0.3, S.d * 0.7] : [S.d / 2];
-      const th = S.kind === 'L' ? S.t : S.tw;
+      const ys = S.kind === 'L' ? [S.t + (S.d - S.t) * 0.55] : S.kind === 'T' ? [S.d * 0.22, S.d * 0.78] : S.d > 0.2 ? [S.d * 0.3, S.d * 0.7] : [S.d / 2];
+      const th = S.kind === 'L' ? S.t : S.kind === 'T' ? S.tf : S.tw;
       if (!welded) xsB.forEach((x) => ys.forEach((y) => add[pc].push(...bolt([x, y, back - tp], [x, y, back + th], db, { washerHead: true }))));
       else welds[pc].push(filletWeld([x0, h0, back], [x0 + Lc, h0, back], [0, 1, 0], [0, 0, -1], 0.008, 4));
     } else {

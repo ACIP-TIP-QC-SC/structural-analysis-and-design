@@ -8,7 +8,7 @@ const COLS = {
   Ag: 'A', dsec: 'd', bf: 'bf', tf: 'tf', tw: 'tw', bf2tf: 'bf_2tf', htw: 'h_tw', Ix: 'Ix', Zx: 'Zx', Sx: 'Sx', rx: 'rx',
   Iy: 'Iy', Zy: 'Zy', Sy: 'Sy', ry: 'ry', J: 'J', rts: 'rts', ho: 'ho', kdes: 'kdes'
 };
-export const TYPE_NAMES = { W: 'W', S: 'S', C: 'C', L: 'L', HSS: 'HSS', HSSR: 'round HSS', PIPE: 'pipe' };
+export const TYPE_NAMES = { W: 'W', M: 'M', S: 'S', HP: 'HP', C: 'C', MC: 'MC', L: 'L', '2L': '2L', WT: 'WT', MT: 'MT', ST: 'ST', HSS: 'HSS', HSSR: 'round HSS', PIPE: 'pipe' };
 
 // Section properties of one table row in mm-based SI, keyed as the calc files expect.
 export function shapePatch(shape) {

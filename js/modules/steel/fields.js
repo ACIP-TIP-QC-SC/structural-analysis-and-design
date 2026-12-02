@@ -41,11 +41,19 @@ export const W250x45 = { Ag: 5703, dsec: 267, bf: 148, tf: 13.0, tw: 7.6, bf2tf:
 // Analyze / Design switch of the member modules. In Design the shape is an answer, not an input.
 export const MEMBER_TASKS = [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }];
 export const isDesign = (val) => val.task === 'design';
-const TYPE_LABEL = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)', HSS: 'Rectangular HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
+const TYPE_LABEL = { W: 'W shapes', M: 'M shapes', S: 'S shapes', HP: 'HP shapes (bearing piles)', C: 'C shapes (channels)', MC: 'MC shapes (miscellaneous channels)', L: 'L shapes (angles)',
+  '2L': '2L (double angles)', WT: 'WT shapes (tees cut from W)', MT: 'MT shapes (tees cut from M)', ST: 'ST shapes (tees cut from S)', HSS: 'Rectangular HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
+// Shape families of the member modules. I: doubly symmetric I-shapes (the checks of the W shapes apply).
+export const I_TYPES = ['W', 'M', 'S', 'HP'];
+export const HOLLOW_TYPES = ['HSS', 'HSSR', 'PIPE'];
+export const TENSION_TYPES = ['W', 'M', 'S', 'HP', 'C', 'MC', 'L', '2L', 'WT', 'MT', 'ST', 'HSS', 'HSSR', 'PIPE'];
 // Section family from a shape designation: 'box' (rectangular HSS), 'round' (round HSS, pipe) or 'I' (W, S, custom).
 export const family = (name) => (/^PIPE/i.test(name || '') || /^HSS[\d.]+x[\d.]+$/i.test(name || '') ? 'round' : /^HSS/i.test(name || '') ? 'box' : 'I');
 export function searchFields(types, step, def) {
-  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] })).concat(types.includes('HSS') && types.includes('W') && types.includes('S') ? [{ value: 'W+S', label: 'W and S shapes' }] : [], types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
+  const allI = I_TYPES.every((t) => types.includes(t));
+  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] }))
+    .concat(types.includes('W') && types.includes('S') && types.length > 2 ? [{ value: 'W+S', label: 'W and S shapes' }] : [], allI && types.length > 4 ? [{ value: I_TYPES.join('+'), label: 'All I-shapes (' + I_TYPES.join(', ') + ')' }] : [],
+      types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
   return [sel('searchType', 'Shapes to search', step, def || types[0], opts, { wide: true }),
     num('maxDepth', 'depth limit (optional)', 'd max', 'length_mm', step, null, { optional: true })];
 }

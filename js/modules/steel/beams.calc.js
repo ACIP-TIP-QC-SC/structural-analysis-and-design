@@ -3,6 +3,7 @@
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
 import { designShape, combine } from './shapeSearch.js';
+import { I_TYPES } from './fields.js';
 
 const L = 'length_mm', ST = 'stress', F = 'force', M = 'moment', Z = 'modulus3';
 export const WEB_OUT = 'Sections with noncompact or slender webs are outside this calculator.';
@@ -66,7 +67,7 @@ export function webStrength(p, ed) {
 export function compute(input, ctx) { return main(input, ctx).vals; }
 export function solve(input, ctx) { return main(input, ctx).result; }
 
-// Design: the lightest W or S shape for the mode's check. In Flexure an optional required shear is checked too.
+// Design: the lightest I-shape (W, M, S or HP) for the mode's check. In Flexure an optional required shear is checked too.
 // In Flexure an optional required shear (the end reaction) is checked too, and with a bearing length at the supports
 // the webs over the supports are checked for local yielding and crippling (Section 510.10).
 function main(input, ctx) {
@@ -84,7 +85,7 @@ function main(input, ctx) {
     : input.mode === 'concentrated' ? 'web local yielding and web crippling under the concentrated force, without stiffeners'
       : 'the required flexural strength' + (withShear ? ' and shear strength' : '') + (withSup ? ', with the webs over the supports unstiffened' : '');
   const clause = input.mode === 'deflection' ? 'steel.deflection' : input.mode === 'shear' ? 'steel.shear' : input.mode === 'concentrated' ? 'steel.webYield' : 'steel.flex.yield';
-  return designShape({ input, ctx, run: both, types: ['W', 'S'], criteria: what, clause });
+  return designShape({ input, ctx, run: both, types: I_TYPES, criteria: what, clause });
 }
 
 function run(input, ctx) {

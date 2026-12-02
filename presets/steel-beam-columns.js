@@ -17,5 +17,5 @@ export default [
   { id: 'b1c', test: 'BC-2c', name: 'Test: B1 with Cm 1.0, Pr 530 (ASD)', mode: 'amplify', method: 'ASD', inputs: A({ Pnt: 530 }), expect: { B1: 1.0646 }, pass: null },
   { id: 'b2', test: 'BC-3', name: 'Test: B2 in a moment frame, Mnt 100, Mlt 60 (LRFD)', mode: 'amplify', method: 'LRFD', inputs: A({ sway: true, b1From: 'typed', B1: 1.0 }), expect: { SPe2: 85000, B2: 1.0759, Mr: 164.56 }, pass: null },
   { id: 'b2a', test: 'BC-3a', name: 'Test: B2 with ΣPnt 4000 (ASD)', mode: 'amplify', method: 'ASD', inputs: A({ sway: true, b1From: 'typed', B1: 1.0, SPnt: 4000 }), expect: { SPe2: 85000, B2: 1.0814 }, pass: null },
-  { id: 'bcd1', test: 'ST-BCD1', name: 'Test: design, lightest W or S beam-column for Pu = 800 kN, Mux = 120 kN·m, L = 4 m', mode: 'interaction', method: 'LRFD', inputs: I({ task: 'design', searchType: 'all' }), expect: { shape: 'W300x60', passing: 167 }, pass: true }
+  { id: 'bcd1', test: 'ST-BCD1', name: 'Test: design, lightest I-shape beam-column (W, M, S, HP) for Pu = 800 kN, Mux = 120 kN·m, L = 4 m', mode: 'interaction', method: 'LRFD', inputs: I({ task: 'design', searchType: 'all' }), expect: { shape: 'W300x60', passing: 191 }, pass: true }
 ];
