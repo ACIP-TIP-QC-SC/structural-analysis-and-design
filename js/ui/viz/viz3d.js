@@ -450,6 +450,8 @@ export function createViewer(host) {
     range = { main: [0, 0], rebar: [0, 0] }; rangeEnd = { main: [0, 0], rebar: [0, 0] };
     const st = stressNow();
     if (!st) return;
+    // a model may fix the colour scale (a field that changes in Play, such as forces under a moving vehicle)
+    if (Array.isArray(st.range)) { range.main = st.range.slice(); rangeEnd.main = st.range.slice(); return; }
     const lamTop = Math.max(1, model.lamEnd || 1);
     items.forEach(({ part, base }) => {
       if (part.stress === false) return;
@@ -476,7 +478,7 @@ export function createViewer(host) {
     const showRebar = !model.hasRebar || opts.rebar;
     const hide = new Set(opts.hide || []), layerOf = (p) => p.layer || (p.mat === 'soil' || p.mat === 'soil2' ? 'ground' : 'footing');
     if (model.shows && model.shows.length && !model.shows.some((x) => x.id === showSel)) showSel = model.showDefault || model.shows[0].id;
-    const shown = model.parts.filter((p) => !(p.inner && !showRebar) && !(model.layers && hide.has(layerOf(p))) && (p.show == null || (opts.view !== 'stress' && p.show === showSel)));
+    const shown = model.parts.filter((p) => !(p.inner && !showRebar) && !(model.layers && hide.has(layerOf(p))) && (p.show == null || (opts.view !== 'stress' && p.show === showSel)) && !(opts.view === 'stress' && p.stressHide));
     findSkips(shown);
     shown.forEach((part) => {
       const geo = partGeom(part);
@@ -586,7 +588,7 @@ export function createViewer(host) {
       if (st && part.stress !== false) {
         const uv = geo.attributes.uv.array, r = sc[grp(part)] || [0, 1], lo = r[0], hi = r[1];
         for (let i = 0, j = 0; i < base.length; i += 3, j += 2) {
-          const v = st.f(base[i], base[i + 1], base[i + 2], part, lamS);
+          const v = st.f(base[i], base[i + 1], base[i + 2], part, lamS, playing ? s : null);   // s: the loop state (cycle models use s.t)
           uv[j] = v == null || !isFinite(v) ? UV_NA : Math.max(0.0005, Math.min(0.9995, (v - lo) / ((hi - lo) || 1))) * UV_TOP; uv[j + 1] = 0.5;
         }
         geo.attributes.uv.needsUpdate = true;

@@ -228,6 +228,17 @@ function travel(inp, md, W, mv, IL) {
     const s2 = S.solveWith(plm);
     if (!s2.error) mid = s2.md.members.map((m, k) => { const q = s2.st.ends[k], st = []; for (let n = 0; n <= 40; n++) { const x = (m.L * n) / 40, f = internal(m, q, x, n === 40 ? 'left' : 'right'); st.push([x, f.N, f.V, f.M]); } return st; });
   }
-  return { kind, axles, len, loaded, xs, shapes, big, x0: dk.x0, x1: dk.x1, members: md.members.length, mid };
+  // member forces along the whole trip (72 positions, the same parameter u as the shapes) for the Stress view in
+  // Play: per position, per member, [x, N, V, M] at 21 stations; and the largest magnitudes for a fixed colour scale
+  const nF = 72, forces = [], fmax = [0, 0, 0, 0];
+  for (let k = 0; k <= nF; k++) {
+    const front = dk.x0 + ((dk.x1 - dk.x0 + len) * k) / nF;
+    const pl = axles.map((a) => [front - a.off, a.P]).filter(([x]) => x >= dk.x0 - 1e-9 && x <= dk.x1 + 1e-9);
+    if (!pl.length) { forces.push(null); continue; }
+    const s3 = S.solveWith(pl);
+    if (s3.error) { forces.push(null); continue; }
+    forces.push(s3.md.members.map((m, q) => { const e = s3.st.ends[q], st = []; for (let n = 0; n <= 20; n++) { const x = (m.L * n) / 20, f = internal(m, e, x, n === 20 ? 'left' : 'right'); st.push([x, f.N, f.V, f.M]); [1, 2, 3].forEach((c) => { fmax[c] = Math.max(fmax[c], Math.abs([0, f.N, f.V, f.M][c])); }); } return st; }));
+  }
+  return { kind, axles, len, loaded, xs, shapes, big, x0: dk.x0, x1: dk.x1, members: md.members.length, mid, forces, fmax };
 }
 export { v };

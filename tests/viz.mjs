@@ -41,6 +41,11 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
     for (const c of model.cracks || []) for (const q of c.pts) q.forEach((v) => check(v, 'crack point'));
     // Play frames of models that move parts (motion 'cycle'): finite at t = 0, 0.5, 1 (hand-off THEORY 7.5)
     if (typeof model.frame === 'function') for (const t of [0, 0.5, 1]) { const fr = model.frame({ lam: 1, lamEnd: 1, r: 1, brk: 0, t }) || {}; (fr.parts || []).forEach((p) => (p.translate || []).forEach((v) => check(v, 'frame'))); }
+    // stress fields of cycle models: finite (or null) at the part points, static and in Play (s.t = 0.5)
+    if (model.motion === 'cycle') (model.stresses || []).forEach((st) => model.parts.forEach((q) => q.geoms.forEach((g) => geomPoints(g).forEach((pt) => [null, { lam: 1, lamEnd: 1, r: 1, brk: 0, t: 0.5 }].forEach((sv) => {
+      const v = st.f(pt[0], pt[1], pt[2], q, 1, sv); n++;
+      if (v != null && !isFinite(v)) { bad++; problems.push(P.meta.module + ' ' + p.id + ': stress ' + st.label + ' not finite'); }
+    })))));
     // the moving vehicle (theory/influence): inside the structure's x range at t = 0.5, with a sane triangle count
     const veh = model.parts.filter((q) => q.piece === 'veh');
     if (veh.length) {
