@@ -71,7 +71,13 @@ export function run(input) {
   ];
   if (det.status === 'unstable') out.notes.push(verdictLine);
   out.steps = rec.steps;
-  out.diagram = Object.assign(structureDiagram(md), { det: { m: det.m, j: det.j, r: det.r, ec: det.ec, lhs, rhs, status: det.status, degree: det.degree, geometric: !!det.geometric, rank: det.rank, equations: det.equations, reason: det.reason || '' }, mechanism: det.mechanism || null,
+  // for the Stress view of a stable structure: is each member needed for stability (removing it makes the structure
+  // unstable) or redundant?
+  const needed = det.status === 'unstable' ? null : md.members.map((mm, k) => {
+    const md2 = Object.assign({}, md, { members: md.members.filter((q, n) => n !== k) });
+    try { return determinacy(md2).status === 'unstable'; } catch (e) { return true; }
+  });
+  out.diagram = Object.assign(structureDiagram(md), { needed, det: { m: det.m, j: det.j, r: det.r, ec: det.ec, lhs, rhs, status: det.status, degree: det.degree, geometric: !!det.geometric, rank: det.rank, equations: det.equations, reason: det.reason || '' }, mechanism: det.mechanism || null,
     chips: [[md.truss ? 'm + r = ' + lhs + ', 2j = ' + rhs : '3m + r = ' + lhs + ', 3j + ec = ' + rhs], [verdictLine.split(':')[0].replace(/\.$/, '')]] });
   return { vals, result: out };
 }

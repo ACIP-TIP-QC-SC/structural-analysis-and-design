@@ -9,6 +9,7 @@ import { structureDiagram } from './determinacy.calc.js';
 import { INDETERMINATE } from './common.js';
 import { influenceLines, ordinate, wheelSeries, absoluteMax, axleOffsets, makeSolver, deck } from './influence.js';
 import { elasticSolve, memberCurve, stationsOf } from './elastic.js';
+import { internal } from './sections.js';
 
 export const FIND = [
   { value: 'lines', label: 'Influence lines' }, { value: 'single', label: 'Single moving load' }, { value: 'uniform', label: 'Uniform live load' },
@@ -220,6 +221,13 @@ function travel(inp, md, W, mv, IL) {
     st.forEach((sh) => sh.dy.forEach((d, i) => { big = Math.max(big, Math.hypot(d, sh.dx[i])); }));
     shapes.push(st);
   }
-  return { kind, axles, len, loaded, xs, shapes, big, x0: dk.x0, x1: dk.x1, members: md.members.length };
+  // member forces with the vehicle at the middle of its trip (the static 3D view) for the Stress view
+  let mid = null;
+  const fMid = dk.x0 + (dk.x1 - dk.x0 + len) * 0.5, plm = axles.map((a) => [fMid - a.off, a.P]).filter(([x]) => x >= dk.x0 - 1e-9 && x <= dk.x1 + 1e-9);
+  if (plm.length) {
+    const s2 = S.solveWith(plm);
+    if (!s2.error) mid = s2.md.members.map((m, k) => { const q = s2.st.ends[k], st = []; for (let n = 0; n <= 40; n++) { const x = (m.L * n) / 40, f = internal(m, q, x, n === 40 ? 'left' : 'right'); st.push([x, f.N, f.V, f.M]); } return st; });
+  }
+  return { kind, axles, len, loaded, xs, shapes, big, x0: dk.x0, x1: dk.x1, members: md.members.length, mid };
 }
 export { v };

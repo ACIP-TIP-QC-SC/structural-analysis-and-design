@@ -436,6 +436,10 @@ export function determinacyModel(inp, R) {
     parts, hasRebar: false, cracks: [], loads: [], view: D.beam ? [0.4, 0.35, 1.4] : [0.55, 0.45, 1.3], ground: true,
     noAnim: !U, motion: 'cycle',
     labels: D.joints.map((j) => ({ p: [j.x, j.y + S.d * 0.9 + 0.1, 0], text: j.id, kind: 'name' })),
+    stresses: U ? [{ label: 'Mechanism movement (relative)', name: 'Mechanism movement', q: 'ratio', signed: false, note: 'How far each part moves in the mechanism (no forces: the structure cannot carry load).',
+        f: (x, y, z, part) => (part.role === 'member' ? Math.hypot(...memW(part.member, along(D, part.member, x, y))) / amp : null) }]
+      : D.needed ? [{ label: 'Needed for stability (1) or redundant (0)', name: 'Needed for stability', q: 'ratio', signed: false, note: 'Red: removing the member makes the structure unstable; blue: a redundant member (removing it leaves a stable structure).',
+        f: (x, y, z, part) => (part.role === 'member' ? (D.needed[part.member] ? 1 : 0) : null) }] : [],
     hud: () => ['Mechanism: the structure moves without resistance (rigid parts turning about the hinges)'],
     disp(x, y, z, part, s) {
       if (!U || part.piece === 'S' || part.role === 'support') return [0, 0, 0];
@@ -833,6 +837,9 @@ export function influenceModel(inp, R) {
     labels,
     view: [0.42, 0.42, 1.25], ground: true, motion: 'cycle',
     fitKey: 'il|' + D.joints.length + '|' + T.x0 + '|' + T.x1,
+    stresses: T.mid ? (truss ? [{ label: 'Member force under the truck (kN)', name: 'Member force N', q: 'force', signed: true, note: 'Bar forces with the vehicle where the 3D view shows it (the middle of its trip).', f: (x, y, z, part) => (part.role === 'member' && T.mid[part.member] ? T.mid[part.member][0][1] : null) }]
+      : [{ label: 'Bending moment under the truck (kN·m)', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', note: 'Girder moments with the vehicle where the 3D view shows it (the middle of its trip).', f: (x, y, z, part) => (part.role === 'member' && T.mid[part.member] ? stationValue(T.mid[part.member], along(D, part.member, x, y), 3) : null) },
+        { label: 'Shear under the truck (kN)', name: 'Shear V', q: 'force', signed: true, signNote: ' (beam convention)', note: 'Girder shear with the vehicle where the 3D view shows it.', f: (x, y, z, part) => (part.role === 'member' && T.mid[part.member] ? stationValue(T.mid[part.member], along(D, part.member, x, y), 2) : null) }]) : [],
     hud: (s) => {
       const u = uOf(s.t || 0), front = frontAt(u);
       if (!F) return ['Truck at x = ' + f4(front) + ' m (front axle)'];
@@ -936,7 +943,14 @@ export function cablesArchesModel(inp, R) {
         const a = grow(part, x, y, z, Math.max(g, 0.04));
         return [a[0], a[1] - (1 - g) * (yc - chord(x)), a[2]];
       },
-      ampText: 'The cable takes its shape as the loads rise (illustrative).', note: 'Wire rope between pinned anchors; tensions labelled on the segments.'
+      ampText: 'The cable takes its shape as the loads rise (illustrative).', note: 'Wire rope between pinned anchors; tensions labelled on the segments.',
+      stresses: [{ label: 'Cable tension (kN)', name: 'Tension T', q: 'force', signed: false, note: 'Tension along the cable: H √(1 + slope²); largest where the cable is steepest.',
+        f: (x, y, z, part) => {
+          if (part.role !== 'cable') return null;
+          if (D.kind === 'uniform') return Math.hypot(D.H, D.w * (x - D.x0));
+          const k = D.nodes.findIndex((nd, n) => n + 1 < D.nodes.length && x <= D.nodes[n + 1].x + 1e-9);
+          return D.segs[Math.max(0, Math.min(D.segs.length - 1, k))].T;
+        } }]
     });
   }
   // arch: a W section along the curve
@@ -959,7 +973,10 @@ export function cablesArchesModel(inp, R) {
     parts, hasRebar: false, cracks: [], loads: [], labels: labels.map((l) => Object.assign(l, { hideInPlay: true })), view: [0.35, 0.3, 1.35], ground: true, motion: 'cycle',
     hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Thrust H = ' + f4(D.H) + ' kN; orange: the thrust line'],
     disp: (x, y, z, part, s) => grow(part, x, y, z, Math.max(ramp(s.t || 0), 0.04)),
-    ampText: '', note: 'Arch: ' + S.wName + ' bent to the arch; pins at A, B and C; the orange tube is the thrust line.'
+    ampText: '', note: 'Arch: ' + S.wName + ' bent to the arch; pins at A, B and C; the orange tube is the thrust line.',
+    stresses: [[3, 'Bending moment', 'kN·m', 'moment', ' (+ sagging)'], [1, 'Normal force', 'kN', 'force', ' (+ tension, − compression)'], [2, 'Shear', 'kN', 'force', '']].map(([q, name, unit, qq, sn]) => ({
+      label: name + ' (' + unit + ')', name, q: qq, signed: true, signNote: sn, note: name + ' along the arch.',
+      f: (x, y, z, part) => (part.role === 'arch' ? stationValue(D.st, x, q) : null) }))
   });
 }
 export { TUBE };
