@@ -287,6 +287,16 @@ from boxes and cylinders (axles at the spacings typed, dual wheels above 100 kN)
 deflects under it from stiffness solves precomputed along the trip, and the influence line stands behind the
 structure with a marker under each axle.
 
+**3D views.** Members are real AISC sections drawn to scale (a W shape about L/20 deep with its web in the plane of
+bending; truss bars double angles back to back on gusset plates with bolts), supports are drawn as their boundary
+condition (pedestal, base plate, clevis and pin; rollers under a bearing plate; members built into a concrete block),
+diagrams are translucent closed prisms standing on the members in the plane of bending (blue +, red −) with their
+peak values labelled, and axial forces are sleeves (red tension, blue compression). Deformed members are cut into
+120 or more segments and keep their sections square to the bent axis. Moving loads cross a bridge (girders or a
+through truss with floor beams, stringers, slab, wearing surface and barriers) in a tractor-trailer or rigid truck
+built from the typed axle loads and spacings; its wheels roll. The viewer gained three optional features for this:
+text labels (`model.labels`), parts without outlines (`lines: false`) and emissive or roughness overrides.
+
 **Tests.** The 77 book problems are transcribed in `tools/theory/make_cases.py` (cases in `tools/theory/cases/`).
 `python3 tools/theory/theory_reference.py` solves every one independently with numpy (equilibrium matrix and a
 separate stiffness solve) and must print `349 of 349 book values reproduced (0 differ).`

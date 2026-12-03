@@ -266,6 +266,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .vz-none{border-color:transparent}
 .vz-hud{position:absolute;left:8px;right:8px;bottom:8px;font-size:12px;line-height:1.4;background:var(--panel);padding:6px 8px;border-radius:var(--r-ctl);border:1px solid var(--rule);opacity:.95;pointer-events:none}
 .vz-hud .bad{color:var(--ng)}
+.vz-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vz-lab{position:absolute;transform:translate(-50%,-120%);font-size:11px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.86);color:#1b1f24;border:1px solid rgba(0,0,0,.12)}
+.vz-lab-pos{color:#1d4f9a}.vz-lab-neg{color:#a3302a}.vz-lab-load{color:#6a2fa0}.vz-lab-reac{color:#17733f}.vz-lab-name{background:rgba(255,255,255,.7);font-weight:600}
 .vz-note{margin:6px 0 0}
 .req{color:var(--ng);font-weight:700}
 /* Detailing view: strict black on white, also in dark mode and for the module drawing shown under it. */

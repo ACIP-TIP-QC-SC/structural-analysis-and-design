@@ -41,16 +41,16 @@ for (const f of readdirSync(join(root, 'presets')).sort()) {
     for (const c of model.cracks || []) for (const q of c.pts) q.forEach((v) => check(v, 'crack point'));
     // Play frames of models that move parts (motion 'cycle'): finite at t = 0, 0.5, 1 (hand-off THEORY 7.5)
     if (typeof model.frame === 'function') for (const t of [0, 0.5, 1]) { const fr = model.frame({ lam: 1, lamEnd: 1, r: 1, brk: 0, t }) || {}; (fr.parts || []).forEach((p) => (p.translate || []).forEach((v) => check(v, 'frame'))); }
-    // the moving vehicle (theory/influence): inside the structure's x range at t = 0.5, under about 3000 triangles
+    // the moving vehicle (theory/influence): inside the structure's x range at t = 0.5, with a sane triangle count
     const veh = model.parts.filter((q) => q.piece === 'veh');
     if (veh.length) {
       const xs = (model.parts.filter((q) => q.role === 'member').flatMap((q) => q.geoms.map((g) => g.o[0])));
-      const lo = Math.min(...xs), hi = Math.max(...model.parts.filter((q) => q.role === 'deck').flatMap((q) => q.geoms.map((g) => (g.max ? g.max[0] : g.o[0]))));
-      const pts = veh.flatMap((q) => q.geoms.map((g) => (g.type === 'cyl' ? g.a : g.min)));
+      const lo = Math.min(...xs), hi = Math.max(...model.parts.filter((q) => q.role === 'deck').flatMap((q) => q.geoms.map((g) => (g.max ? g.max[0] : g.o[0] + g.len * g.ax[0]))));
+      const pts = veh.flatMap((q) => q.geoms.map((g) => g.a || g.min || g.o || g.pts[0]));
       const inside = pts.some(([x, y, z]) => { const d = model.disp(x, y, z, veh[0], { lam: 1, lamEnd: 1, r: 1, brk: 0, t: 0.5 }); return x + d[0] >= lo - 1e-6 && x + d[0] <= hi + 1e-6; });
       n++; if (!inside) { bad++; problems.push(P.meta.module + ' ' + p.id + ': vehicle not on the structure at t = 0.5'); }
       const tris = veh.reduce((a, q) => a + q.geoms.reduce((b, g) => b + (g.type === 'cyl' ? 4 * (g.radial || 12) : 12), 0), 0);
-      n++; if (tris > 3000) { bad++; problems.push(P.meta.module + ' ' + p.id + ': vehicle ' + tris + ' triangles'); }
+      n++; if (tris > 60000) { bad++; problems.push(P.meta.module + ' ' + p.id + ': vehicle ' + tris + ' triangles'); }
     }
     if (typeof model.hud === 'function') for (const t of [0, 0.5, 1]) (model.hud({ lam: 1, lamEnd: 1, r: 1, brk: 0, t }) || []).forEach((l) => { n++; if (/NaN|undefined|Infinity/.test(l)) { bad++; problems.push(P.meta.module + ' ' + p.id + ': hud ' + l); } });
     }
