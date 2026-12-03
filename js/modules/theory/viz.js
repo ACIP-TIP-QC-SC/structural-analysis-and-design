@@ -55,7 +55,7 @@ export function memberParts(D, m, k, S, extra) {
   const a = D.joints[m.i], b = D.joints[m.j], c = (b.x - a.x) / m.L, s = (b.y - a.y) / m.L;
   const seg = m.type === 'truss' ? 24 : clamp(Math.round(m.L / 0.05), 120, 240);
   return memberLoops(S, m).map((loops, n) => P(EXT(loops, [a.x, a.y, 0], [c, s, 0], [0, 0, 1], [-s, c, 0], m.L, seg), 'steel',
-    Object.assign({ role: 'member', member: k, half: n, color: m.type === 'truss' ? 0x8d99a6 : 0x9aa7b4 }, extra || {})));
+    Object.assign({ role: 'member', member: k, half: n, color: m.type === 'truss' ? 0x8d99a6 : 0x9aa7b4, lines: false }, extra || {})));
 }
 // Gusset plate with bolts at a truss joint (all its truss members), or a pinned connection at a hinge.
 function connectionParts(D, S, n) {
@@ -293,6 +293,43 @@ function sleeveParts(D, k, N, Nmax, S, show) {
   return [P(EXT([o, h], [A.x + c * L0, A.y + s * L0, 0], [c, s, 0], [0, 0, 1], [-s, c, 0], len, 1), 'plate', { role: 'diagram', member: k, show, color: N > 0 ? RED : BLUE, opacity: 0.5, stress: false, shadow: false })];
 }
 
+// ---- where diagrams go: never on the members ------------------------------------------------------------------
+// Beams (every member horizontal): below the beam, clear of the supports, on a datum line with drop lines at the
+// joints. Frames and trusses: on a ghost copy of the member axes in a parallel plane behind the structure, with
+// connectors at the joints. Returns { off: [dx, dy, dz], guides(show) -> parts }.
+const movePart = (pt, d) => Object.assign({}, pt, { geoms: pt.geoms.map((g) => {
+  const q = Object.assign({}, g), m3 = (v) => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
+  if (g.o) q.o = m3(g.o);
+  if (g.min) { q.min = m3(g.min); q.max = m3(g.max); }
+  if (g.a) { q.a = m3(g.a); q.b = m3(g.b); }
+  if (g.pts) q.pts = g.pts.map(m3);
+  return q;
+}) });
+function placement(D, S, span, extent) {
+  const beam = D.beam || D.members.every((m) => Math.abs(D.joints[m.i].y - D.joints[m.j].y) < 1e-9);
+  const ys = D.joints.map((j) => j.y), xs = D.joints.map((j) => j.x);
+  const gap = Math.max(0.1 * span, 0.6), r = Math.max(0.012, S.d * 0.05), guide = (geoms, show) => P(geoms, 'plate', { role: 'guide', show, color: 0x6f7882, opacity: 0.8, stress: false, shadow: false, lines: false });
+  if (beam) {
+    // lowest point of the supports (pedestals hang about 0.9 m below a W shape's axis), then the gap, then room
+    // for the negative part of the diagram
+    const low = Math.min(...ys) - (S.d / 2 + 0.2 + Math.max(0.35, 0.8 * S.d) + 0.1);
+    const y0 = low - gap - (extent ? extent.neg : 0);
+    return {
+      off: [0, y0 - Math.min(...ys), 0], kind: 'below',
+      guides: (show) => [guide([CY([Math.min(...xs), y0, 0], [Math.max(...xs), y0, 0], r, 1, 12)].concat(D.joints.filter((j) => j.support !== 'free' || j.hinge || D.joints.indexOf(j) === 0 || D.joints.indexOf(j) === D.joints.length - 1).map((j) => CY([j.x, low, 0], [j.x, y0, 0], r * 0.6, 1, 8))), show)]
+    };
+  }
+  // frames and trusses: a ghost of the member axes below the supports (its top, with the diagram, clears them)
+  const low = Math.min(...ys) - (S.d / 2 + 0.2 + Math.max(0.35, 0.8 * S.d) + 0.1);
+  const top = Math.max(...ys) + (extent ? extent.all : 0);
+  const dy = low - gap - top;
+  return {
+    off: [0, dy, 0], kind: 'below',
+    guides: (show) => [guide(D.members.map((m) => { const a = D.joints[m.i], b = D.joints[m.j]; return CY([a.x, a.y + dy, 0], [b.x, b.y + dy, 0], r, 1, 12); })
+      .concat(D.joints.filter((j) => j.support !== 'free').map((j) => CY([j.x, low, 0], [j.x, j.y + dy, 0], r * 0.6, 1, 8))), show)]
+  };
+}
+
 // ---- shared helpers -----------------------------------------------------------------------------------------
 function along(D, k, x, y) {
   const m = D.members[k], a = D.joints[m.i], b = D.joints[m.j];
@@ -337,6 +374,8 @@ export function finishModel(model) {
   if (model.stresses && model.stresses.length) model.stress = model.stresses[0];
   else if (model.stress) model.stresses = [model.stress];
   model.bounds = bounds(model.parts);
+  // the stress view hides the diagrams (parts with a show): fit the camera to the rest
+  if (model.parts.some((pt) => pt.show != null)) model.stressBounds = bounds(model.parts.filter((pt) => pt.show == null));
   model.lamEnd = model.lamEnd || 1;
   model.fails = !!model.fails;
   model.failText = model.failText || '';
@@ -370,7 +409,7 @@ function shapeDispFn(D, shape, amp) {
   return (x, y, z, part, g) => {
     if (part.role === 'support' || part.piece === 'S') return [0, 0, 0];
     if (part.role === 'member' && shape[part.member]) { const d = bentDisp(D, part.member, x, y, wAt); return [d[0] * g, d[1] * g, 0]; }
-    if (part.role === 'diagram' && part.member != null && shape[part.member]) { const d = wAt(part.member, along(D, part.member, x, y)); return [d[0] * g, d[1] * g, 0]; }
+    if (part.role === 'diagram' || part.role === 'guide') return [0, 0, 0];
     if (part.joint != null) { const d = jointW(part.joint); return [d[0] * g, d[1] * g, 0]; }
     if (part.member != null && shape[part.member]) { const d = wAt(part.member, along(D, part.member, x, y)); return [d[0] * g, d[1] * g, 0]; }
     if (part.piece === 'load') {
@@ -420,6 +459,9 @@ export function shearMomentModel(inp, R) {
   QS.forEach(([q, id, , unit]) => {
     if (!has(q)) return;
     const big = Math.max(1e-12, ...D.mem.flatMap((m) => m.st.map((r) => Math.abs(r[q])))), sc = (0.16 * span) / big;
+    const neg = Math.max(0, ...D.mem.flatMap((m) => m.st.map((r) => -r[q]))) * sc;
+    const pl = placement(D, S, span, { neg: q === 1 ? 0 : neg, all: q === 1 ? 0.3 : 0.16 * span }), at = parts.length, at2 = labels.length;
+    parts.push(...pl.guides(id));
     D.mem.forEach((m, k) => {
       if (q === 1 && D.members[k].type === 'truss') { parts.push(...sleeveParts(D, k, m.st[0][1], big, S, id)); return; }
       const pts = m.st.map((r) => [r[0], r[q]]);
@@ -427,6 +469,9 @@ export function shearMomentModel(inp, R) {
       parts.push(...diagramParts(D, k, pts, sc, S.bf, id));
       labels.push(...diagramLabels(D, k, pts, sc, unit, id));
     });
+    // move this quantity's diagrams (not the guides) to their place away from the members
+    for (let n = at; n < parts.length; n++) if (parts[n].role === 'diagram') parts[n] = movePart(parts[n], pl.off);
+    for (let n = at2; n < labels.length; n++) labels[n].p = labels[n].p.map((v, i) => v + pl.off[i]);
   });
   const amp = 0.08 * span;
   const L = loadParts(D, S, span);
@@ -444,7 +489,7 @@ export function shearMomentModel(inp, R) {
     hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Qualitative deflected shape (EI constant), not to scale'],
     disp: (x, y, z, part, s) => { const g = ramp(s.t || 0); const a = grow(part, x, y, z, Math.max(g, 0.04)), b = part.piece === 'load' && part.role === 'arrow' ? [0, 0, 0] : disp(x, y, z, part, g); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
     ampText: 'The shape is qualitative: drawn to a fixed size, not to scale.',
-    note: 'Diagram solids stand on the members in the plane of bending: blue +, red −. Sections (illustrative): ' + sectionNote(D, S) + ', AISC dimensions.'
+    note: (D.beam || D.members.every((m) => Math.abs(D.joints[m.i].y - D.joints[m.j].y) < 1e-9) ? 'Diagrams below the beam on a datum line' : 'Diagrams below the structure on a ghost of its axes') + ' (blue +, red −). Sections (illustrative): ' + sectionNote(D, S) + ', AISC dimensions.'
   });
 }
 
@@ -457,10 +502,12 @@ export function trussModel(inp, R) {
   const mix = (a, b, t) => { const c = (x, sh) => (x >> sh) & 255, r = (sh) => Math.round(c(a, sh) + (c(b, sh) - c(a, sh)) * t); return (r(16) << 16) | (r(8) << 8) | r(0); };
   const colorOf = (k) => { if (!solved) return 0x8d99a6; const t = Math.abs(D.N[k]) / big; return t <= 1e-9 ? 0x8d99a6 : mix(0x8d99a6, D.N[k] > 0 ? RED : BLUE, 0.3 + 0.7 * t); };
   const parts = structureParts(D, S, colorOf), labels = [];
+  const plT = placement(D, S, span);
+  if (solved) parts.push(...plT.guides('N'));
   if (solved) D.members.forEach((m, k) => {
-    parts.push(...sleeveParts(D, k, D.N[k], big, S, 'N'));
+    parts.push(...sleeveParts(D, k, D.N[k], big, S, 'N').map((pt) => movePart(pt, plT.off)));
     const a = D.joints[m.i], b = D.joints[m.j];
-    labels.push({ p: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.6 * S.a, S.tg / 2 + S.a], text: m.id + ' ' + (Math.abs(D.N[k]) < 1e-9 * big ? '0' : f4(Math.abs(D.N[k])) + (D.N[k] > 0 ? ' T' : ' C')), kind: D.N[k] > 0 ? 'neg' : 'pos', show: 'N' });
+    labels.push({ p: [(a.x + b.x) / 2 + plT.off[0], (a.y + b.y) / 2 + 0.6 * S.a + plT.off[1], plT.off[2]], text: m.id + ' ' + (Math.abs(D.N[k]) < 1e-9 * big ? '0' : f4(Math.abs(D.N[k])) + (D.N[k] > 0 ? ' T' : ' C')), kind: D.N[k] > 0 ? 'neg' : 'pos', show: 'N' });
   });
   const L = loadParts(D, S, span, { reac: solved });
   parts.push(...L.parts);
@@ -473,7 +520,7 @@ export function trussModel(inp, R) {
     hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Red: tension, blue: compression (deeper colour, larger force)'],
     disp: (x, y, z, part, s) => { const g = ramp(s.t || 0); const a = grow(part, x, y, z, Math.max(g, 0.04)), b = part.piece === 'load' && part.role === 'arrow' ? [0, 0, 0] : disp(x, y, z, part, g); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
     ampText: 'Joint movements by the elastic solve with EA constant, drawn to a fixed size (not to scale).',
-    note: solved ? 'Sleeves show the member forces (red tension, blue compression). Bars: ' + S.lName + ' on gusset plates, AISC dimensions.' : 'Bars: ' + S.lName + '.'
+    note: solved ? 'Below the truss: sleeves on a ghost of its axes show the member forces (red tension, blue compression). Bars: ' + S.lName + ' on gusset plates, AISC dimensions.' : 'Bars: ' + S.lName + '.'
   });
 }
 
@@ -486,9 +533,11 @@ export function deflectionModel(inp, R) {
   const hasM = D.mem && D.mem.some((m) => m.st.some((r) => Math.abs(r[3]) > 1e-9));
   if (hasM) {
     const big = Math.max(1e-12, ...D.mem.flatMap((m) => m.st.map((r) => Math.abs(r[3])))), sc = (0.16 * span) / big;
-    D.mem.forEach((m, k) => { if (D.members[k].type === 'truss') return; const pts = m.st.map((r) => [r[0], r[3]]); parts.push(...diagramParts(D, k, pts, sc, S.bf, 'M')); labels.push(...diagramLabels(D, k, pts, sc, 'kN·m', 'M')); });
+    const neg = Math.max(0, ...D.mem.flatMap((m) => m.st.map((r) => -r[3]))) * sc, pl = placement(D, S, span, { neg, all: 0.16 * span });
+    parts.push(...pl.guides('M'));
+    D.mem.forEach((m, k) => { if (D.members[k].type === 'truss') return; const pts = m.st.map((r) => [r[0], r[3]]); parts.push(...diagramParts(D, k, pts, sc, S.bf, 'M').map((pt) => movePart(pt, pl.off))); labels.push(...diagramLabels(D, k, pts, sc, 'kN·m', 'M').map((l) => Object.assign(l, { p: l.p.map((v, i) => v + pl.off[i]) }))); });
   }
-  if (D.N && D.members.some((m) => m.type === 'truss')) { const big = Math.max(1e-12, ...D.N.map(Math.abs)); D.members.forEach((m, k) => { if (m.type === 'truss') parts.push(...sleeveParts(D, k, D.N[k], big, S, 'N')); }); }
+  if (D.N && D.members.some((m) => m.type === 'truss')) { const big = Math.max(1e-12, ...D.N.map(Math.abs)), pl = placement(D, S, span); parts.push(...pl.guides('N')); D.members.forEach((m, k) => { if (m.type === 'truss') parts.push(...sleeveParts(D, k, D.N[k], big, S, 'N').map((pt) => movePart(pt, pl.off))); }); }
   // the deflected shape: a slim tube along the curve, and the members bent in Play
   if (D.shape) D.members.forEach((m, k) => {
     const sh = D.shape[k]; if (!sh) return;
@@ -738,12 +787,19 @@ export function influenceModel(inp, R) {
   labels.push(...veh.labels.map((l) => Object.assign(l, { hideInPlay: true })));
   // influence line of the first function: a translucent prism standing on the far girder in the plane of bending
   const F = (D.fns || [])[0];
-  const zIL = -zs - (truss ? S.tg / 2 + S.a : S.bf / 2) - 0.12, thIL = 0.12;
+  // the influence line sits below the bridge, in front of the near girder, on its own datum (never on the structure)
+  const zIL = zs + (truss ? S.tg / 2 + S.a : S.bf / 2) + 1.2, thIL = 0.12;
+  const yLow = Math.min(...D.joints.map((j) => j.y)) - Math.max(0.35, 0.8 * S.d) - S.d / 2 - 0.4;
   let scIL = 0, yIL = 0;
   const ordAt = (x) => { const pts = F.pts; if (x < pts[0].x - 1e-9 || x > pts[pts.length - 1].x + 1e-9) return 0; for (let n = 0; n + 1 < pts.length; n++) if (x <= pts[n + 1].x + 1e-12) { const a = pts[n], b = pts[n + 1]; return b.x - a.x < 1e-12 ? a.yr : a.yr + ((b.yl - a.yr) * (x - a.x)) / (b.x - a.x); } return pts[pts.length - 1].yl; };
   if (F) {
     const big = Math.max(1e-12, ...F.pts.flatMap((p) => [Math.abs(p.yl), Math.abs(p.yr)]));
-    scIL = (0.16 * span) / big; yIL = yd;
+    scIL = (0.16 * span) / big;
+    const posMax = Math.max(0, ...F.pts.flatMap((p) => [p.yl, p.yr])) * scIL;
+    yIL = yLow - Math.max(0.1 * span, 0.8) - posMax;
+    // datum line and drop lines from the ends of the bridge
+    const rg = 0.02;
+    parts.push(P([CY([T.x0, yIL, zIL - thIL / 2], [T.x1, yIL, zIL - thIL / 2], rg, 1, 12), CY([T.x0, yLow, zIL - thIL / 2], [T.x0, yIL, zIL - thIL / 2], rg * 0.6, 1, 8), CY([T.x1, yLow, zIL - thIL / 2], [T.x1, yIL, zIL - thIL / 2], rg * 0.6, 1, 8)], 'plate', { role: 'il', color: 0x8a939c, opacity: 0.55, stress: false, shadow: false, lines: false }));
     const pts = []; F.pts.forEach((p, n) => { if (n) pts.push([p.x, p.yl]); pts.push([p.x, p.yr]); });
     const lps = signLoops(pts, scIL);
     const pos = lps[1].map((lp) => EXT([lp], [0, yIL, zIL - thIL], [0, 0, 1], [1, 0, 0], [0, 1, 0], thIL, 1)), neg = lps[-1].map((lp) => EXT([lp], [0, yIL, zIL - thIL], [0, 0, 1], [1, 0, 0], [0, 1, 0], thIL, 1));
@@ -807,7 +863,7 @@ export function influenceModel(inp, R) {
       return [0, 0, 0];
     },
     ampText: 'The bridge deflects under the axles (stiffness solves along the trip, EI and EA constant).',
-    note: (F ? 'On the far girder: the influence line of ' + F.f.label + ' (blue +, red −). ' : '') + 'Press Play: the truck crosses, its wheels roll and a marker follows each axle on the line. Girders: ' + sectionNote(D, S) + '.'
+    note: (F ? 'Below the bridge: the influence line of ' + F.f.label + ' (blue +, red −). ' : '') + 'Press Play: the truck crosses, its wheels roll and a marker follows each axle on the line. Girders: ' + sectionNote(D, S) + '.'
   });
 }
 export { TUBE };
