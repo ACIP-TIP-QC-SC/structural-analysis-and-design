@@ -111,7 +111,7 @@ export function run(input) {
 const fmtx = (x) => String(Number(x.toPrecision(5)));
 
 // Stations along a member for the diagrams: both sides of every key point plus 60 even points.
-function stations(d) {
+export function stations(d) {
   const L = d.mm.L, xs = [];
   for (let k = 0; k <= 60; k++) xs.push((L * k) / 60);
   d.kp.forEach((x) => xs.push(x));
