@@ -388,7 +388,7 @@
   },
   {
    "id": "ST-BCD1",
-   "name": "Test: design, lightest W or S beam-column for Pu = 800 kN, Mux = 120 kN·m, L = 4 m",
+   "name": "Test: design, lightest I-shape beam-column (W, M, S, HP) for Pu = 800 kN, Mux = 120 kN·m, L = 4 m",
    "method": "LRFD",
    "input": {
     "mode": "interaction",
@@ -427,7 +427,7 @@
    },
    "expect": {
     "shape": "W300x60",
-    "passing": 167
+    "passing": 191
    },
    "pass": true
   }

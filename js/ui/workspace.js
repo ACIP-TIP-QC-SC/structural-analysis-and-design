@@ -19,6 +19,7 @@ import * as store from '../core/storage.js';
 import { solutionText, buildReport, printReport, copyText } from '../core/report.js';
 import { buildModel, hasViz } from './viz/models.js';
 import { hasDetail, detailSvg } from './detailing.js';
+import { exportDetail } from './export.js';
 
 const METHOD_NAMES = {
   USD: 'USD (ultimate strength)', WSD: 'WSD (working stress, reference mode)',
@@ -43,7 +44,8 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     mode: def.modes.some((m) => m.id === route.mode) ? route.mode : def.modes[0].id,
     step: 1, vals: {}, presetId: '', banner: '', transient: false, customKeys: {},
     show: { dim: true, info: true }, toolsOpen: false, result: null, shapeError: '',
-    view: '2d', playing: false, rebar: true, xray: true, hideFooting: false, hideGround: false, anim: 'auto'
+    view: '2d', playing: false, rebar: true, xray: true, hideFooting: false, hideGround: false, anim: 'auto',
+    printOpen: false, printing: false
   };
   (def.drawOptions || []).forEach((o) => { st.show[o.key] = o.default !== false; });
   let timer = null, parts = {};
@@ -154,7 +156,9 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
     if (name !== 'custom') {
       const shape = findShape(name);
       if (shape) {
-        const { values, missing, absent } = shapeProps(shape, f.props);
+        // The property list can depend on the shape family (channels, tees, angles): take it for the new shape.
+        const fNew = fieldList().find((x) => x.type === 'shape' && x.key === f.key) || f;
+        const { values, missing, absent } = shapeProps(shape, fNew.props);
         if (missing.length) st.shapeError = NOT_SUPPORTED;
         applySI(values);
         absent.concat(missing).forEach((k) => { st.vals[k] = ''; });
@@ -238,6 +242,88 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
       link.download = def.id.replace('/', '-') + '-' + st.mode + '.png'; link.href = cv.toDataURL('image/png'); link.click();
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  }
+
+  // ---- print report with a choice of figures: Diagram, 3D, Stress and Detailing
+  const PRINT_PARTS = [['diagram', 'Diagram'], ['3d', '3D'], ['stress', 'Stress'], ['detail', 'Detailing']];
+  function printAvail() {
+    const model = currentModel(), ok = !!(st.result && st.result.ok);
+    return { diagram: true, '3d': !!model, stress: !!(model && model.stress), detail: ok && hasDetail(def.id) && !!detailSvg(def.id, st.mode, siInput().input, st.result, { fq: (v, q, u = true) => fmtQ(v, q, sys(), u), sys: sys() }) };
+  }
+  function printChoice() {
+    const saved = store.get('print.parts');
+    return Object.assign({ diagram: true, '3d': false, stress: false, detail: true }, saved && typeof saved === 'object' ? saved : {});
+  }
+  function printMenu() {
+    const wrap = h('div', { class: 'prwrap' });
+    const btn = h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'true', 'aria-expanded': String(st.printOpen), onClick: () => { st.printOpen = !st.printOpen; renderAll(); } }, 'Print report');
+    wrap.appendChild(btn);
+    if (!st.printOpen) return wrap;
+    const av = printAvail(), ch = printChoice();
+    const go = h('button', { type: 'button', class: 'btn pri' }, st.printing ? 'Preparing…' : 'Print');
+    const panel = h('div', { class: 'prmenu', role: 'group', 'aria-label': 'Parts to include in the printed solution' },
+      h('div', { class: 'small', style: 'font-weight:600;margin-bottom:4px' }, 'Include in the printed solution'),
+      PRINT_PARTS.map(([k, label]) => h('label', { class: 'opt' + (av[k] ? '' : ' muted'), title: av[k] ? '' : 'Not available for this module or these inputs' },
+        h('input', { type: 'checkbox', 'data-part': k, checked: av[k] && ch[k] ? true : null, disabled: av[k] ? null : true,
+          onChange: (e) => { const c = printChoice(); c[k] = e.target.checked; store.set('print.parts', c); } }), ' ' + label)),
+      h('p', { class: 'muted small', style: 'margin:4px 0 8px' }, 'Inputs, checks and the worked solution are always printed.'),
+      h('div', { class: 'row' }, go, h('button', { type: 'button', class: 'btn', onClick: () => { st.printOpen = false; renderAll(); } }, 'Cancel')));
+    go.addEventListener('click', async () => {
+      if (st.printing) return;
+      const want = {};
+      panel.querySelectorAll('input[data-part]').forEach((i) => { want[i.dataset.part] = i.checked && !i.disabled; });
+      st.printing = true; go.textContent = 'Preparing…';
+      try { await printNow(want); } finally { st.printing = false; st.printOpen = false; if (outlet.isConnected) renderAll(); }
+    });
+    wrap.appendChild(panel);
+    return wrap;
+  }
+  const frames = (n) => new Promise((res) => { const f = () => (--n <= 0 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  // A static copy of the stress legend for the report: colour bars as pictures, the field selector as its text.
+  function legendCopy(lg) {
+    const c = lg.cloneNode(true);
+    const src = lg.querySelectorAll('canvas'), dst = c.querySelectorAll('canvas');
+    src.forEach((cv, i) => { try { const im = document.createElement('img'); im.src = cv.toDataURL('image/png'); im.style.cssText = 'width:100%;height:' + (cv.clientHeight || cv.height) + 'px;display:block'; dst[i].replaceWith(im); } catch (e) { /* tainted or empty: leave it */ } });
+    const ss = lg.querySelectorAll('select'), ds = c.querySelectorAll('select');
+    ss.forEach((sel, i) => { const t = document.createElement('div'); t.className = 'vz-lu'; t.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : ''; ds[i].replaceWith(t); });
+    c.querySelectorAll('button').forEach((b) => b.remove());
+    return c;
+  }
+  // The 3D and stress pictures, rendered off screen in a fixed size, so they do not depend on the view open now.
+  async function vizImages(want) {
+    const model = currentModel(), out = {};
+    if (!model || !(want['3d'] || want.stress)) return out;
+    let mod;
+    try { mod = await import('./viz/viz3d.js'); } catch (e) { return out; }
+    const host = h('div', { class: 'vz-host', style: 'position:fixed;left:-12000px;top:0;width:900px' });
+    document.body.appendChild(host);
+    const v = mod.createViewer(host);
+    try {
+      if (!v) return out;
+      const base = { rebar: st.rebar, playing: false, xray: st.xray, hide: [st.hideFooting ? 'footing' : '', st.hideGround ? 'ground' : ''].filter(Boolean), fq: (val, q, unit = true) => fmtQ(val, q, sys(), unit), bg: '#ffffff' };
+      for (const view of ['3d', 'stress']) {
+        if (!want[view] || (view === 'stress' && !model.stress)) continue;
+        v.update(model, Object.assign({}, base, { view }));
+        await frames(3);
+        const lg = view === 'stress' ? host.querySelector('.vz-legend') : null;
+        out[view] = { src: v.png(), legend: lg ? legendCopy(lg) : null };
+      }
+    } catch (e) { console.error(e); }
+    finally { if (v) v.dispose(); host.remove(); }
+    return out;
+  }
+  async function printNow(want) {
+    const figs = {};
+    if (want.diagram) { const d = drawSvg(); if (d) figs.diagram = d; }
+    if (want.detail) figs.detail = detailSvg(def.id, st.mode, siInput().input, st.result, { fq: (v, q, u = true) => fmtQ(v, q, sys(), u), sys: sys() });
+    const im = await vizImages(want);
+    if (im['3d']) figs.view3d = im['3d'];
+    if (im.stress) figs.stress = im.stress;
+    const data = reportData();
+    // Matrix modules print their result diagrams in a section of their own: it follows the Diagram box.
+    if (!want.diagram && data.extra) data.extra = [].concat(data.extra).filter((n) => !(n && n.querySelector && n.firstChild && n.firstChild.tagName === 'H2' && n.firstChild.textContent === 'Diagrams'));
+    buildReport(data, figs);
+    printReport(def.id.replace('/', '-') + '-' + st.mode);
   }
 
   // ---- rendering
@@ -364,6 +450,13 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
       const det = detailSvg(def.id, st.mode, siInput().input, st.result, { fq, sys: sys() });
       const svg = drawSvg();
       card.appendChild(h('div', { class: 'dtsheet' }, det || h('p', { class: 'small' }, 'No construction detail for this mode; the drawing is shown below.'), svg ? h('div', { class: 'dtsheet-sep' }, 'DIAGRAM') : null, svg));
+      // Export of the construction detail alone (no solution), framed with the chapter name round the border.
+      const base = def.id.replace('/', '-') + '-' + st.mode + '-detailing';
+      const title = def.title + ' · ' + def.modes.find((m) => m.id === st.mode).label + ' · Detailing';
+      const ex = (fmt) => h('button', { type: 'button', class: 'btn', disabled: det ? null : true, title: fmt === 'pdf' ? 'Vector PDF of the detailing only, A4' : 'DXF drawing (AutoCAD R12) of the detailing only, on layers',
+        onClick: (e) => { const ok = exportDetail(det, fmt, base, title); flash(e.currentTarget, ok ? 'Saved' : 'Export failed'); } }, fmt.toUpperCase());
+      card.appendChild(h('div', { class: 'row dt-export' }, h('span', { class: 'small' }, 'Export detailing'), ex('pdf'), ex('dxf'),
+        h('span', { class: 'muted small' }, 'For DWG, open the DXF in AutoCAD and use Save As.')));
     } else if (st.view !== '2d' && model) {
       card.appendChild(vizView(model));
       card.appendChild(h('p', { class: 'muted small vz-note' }, 'Illustrative view driven by the computed results, not a finite element analysis. Drag to orbit, scroll to zoom.'));
@@ -424,8 +517,8 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
       h('div', null, h('p', { class: 'muted small', style: 'margin:0' }, group.label),
         h('div', { class: 'row' }, h('h2', { class: 'h2' }, def.title), h('span', { class: 'tag' }, modeLabel),
           method() === 'WSD' ? h('span', { class: 'pill warn' }, 'WSD reference mode') : null)),
-      h('div', { class: 'row' }, copyBtn,
-        h('button', { type: 'button', class: 'btn', onClick: () => { const live = (parts.draw && parts.draw.querySelector('svg.dg')) || drawSvg(); buildReport(reportData(), live ? live.cloneNode(true) : null); printReport(def.id.replace('/', '-') + '-' + st.mode); } }, 'Print report'),
+      h('div', { class: 'row actrow' }, copyBtn,
+        printMenu(),
         shareBtn,
         h('button', { type: 'button', class: 'btn', onClick: reset }, 'Reset'))));
     if (edition().status === 'draft') outlet.appendChild(h('div', { class: 'banner', role: 'note' }, h('span', null, edition().banner)));

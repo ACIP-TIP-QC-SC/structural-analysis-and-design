@@ -13,7 +13,9 @@ export function loadShapes() {
 export const shapesNow = () => cache;
 export const findShape = (name) => (cache || []).find((x) => x.designation === name) || null;
 
-const TYPE_NAMES = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)', HSS: 'Rectangular and square HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
+const TYPE_NAMES = { W: 'W shapes', M: 'M shapes', S: 'S shapes', HP: 'HP shapes (bearing piles)', C: 'C shapes (channels)', MC: 'MC shapes (miscellaneous channels)', L: 'L shapes (angles)',
+  '2L': 'Double angles (2L, back to back)', WT: 'WT shapes (tees cut from W)', MT: 'MT shapes (tees cut from M)', ST: 'ST shapes (tees cut from S)',
+  HSS: 'Rectangular and square HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
 
 // Values a module needs from a shape, in mm-based SI. Returns { values, missing }.
 export function shapeProps(shape, props) {
@@ -36,7 +38,7 @@ export function shapePicker(f, value, onPick) {
     const q = (filter || '').trim().toLowerCase();
     sel.appendChild(h('option', { value: 'custom', selected: value === 'custom' }, 'Custom section'));
     f.types.forEach((t) => {
-      const list = rows.filter((x) => x.type === t && (!q || x.designation.toLowerCase().includes(q) || String(x.us_name || '').toLowerCase().includes(q) || x.designation === value));
+      const list = rows.filter((x) => x.type === t && (!q || x.designation.toLowerCase().includes(q) || String(x.us_name || '').toLowerCase().includes(q) || String(x.aisc_si || '').toLowerCase().includes(q) || x.designation === value));
       if (!list.length) return;
       sel.appendChild(h('optgroup', { label: TYPE_NAMES[t] || t }, list.map((x) => h('option', { value: x.designation, selected: x.designation === value }, x.designation + (x.us_name ? '  (' + x.us_name + ')' : '')))));
     });

@@ -80,8 +80,12 @@ function table(head, rows) {
   return t;
 }
 
-// Build the A4 report into the #report element. svg: a clone of the live drawing (or null).
-export function buildReport(r, svg) {
+// Build the A4 report into the #report element. figs: the figures chosen in the print menu,
+// { diagram: svg, detail: svg, view3d: { src }, stress: { src, legend } } (any may be missing);
+// a bare SVG element is taken as the diagram.
+export function buildReport(r, figs) {
+  if (!figs || (figs.nodeType === 1)) figs = { diagram: figs || null };
+  const svg = figs.diagram || null;
   const root = document.getElementById('report');
   if (!root) return;
   root.textContent = '';
@@ -136,8 +140,23 @@ export function buildReport(r, svg) {
   const a = el('div'); a.appendChild(el('h2', null, 'Inputs'));
   a.appendChild(table(null, r.inputs.map((i) => [i.label, { cls: 'mono', text: i.value }])));
   two.appendChild(a);
-  if (svg) { const b = el('div'); b.appendChild(el('h2', null, 'Drawing')); b.appendChild(svg); two.appendChild(b); }
+  if (svg) { const b = el('div'); b.appendChild(el('h2', null, 'Diagram')); b.appendChild(svg); two.appendChild(b); }
   rp.appendChild(two);
+  if (figs.detail) {
+    const d = el('div', 'rp-dt rp-keep'); d.appendChild(el('h2', null, 'Detailing')); d.appendChild(figs.detail); rp.appendChild(d);
+  }
+  if (figs.view3d || figs.stress) {
+    const v = el('div', 'rp-viz');
+    [[figs.view3d, '3D view'], [figs.stress, 'Stress']].forEach(([f, name]) => {
+      if (!f) return;
+      const b = el('div', 'rp-keep'); b.appendChild(el('h2', null, name));
+      const im = el('img'); im.src = f.src; im.alt = name + ' of the member'; b.appendChild(im);
+      if (f.legend) { f.legend.classList.add('rp-legend'); b.appendChild(f.legend); }
+      v.appendChild(b);
+    });
+    v.appendChild(el('p', 'msg', 'Illustrative views driven by the computed results, not a finite element analysis.'));
+    rp.appendChild(v);
+  }
   // Module-specific report sections (Matrix Analysis: tables, matrices and diagrams, hand-off 7.6).
   if (r.extra) [].concat(r.extra).forEach((node) => { if (node) rp.appendChild(node); });
 

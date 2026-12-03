@@ -1,7 +1,7 @@
 // Steel shape helpers. Nothing here depends on which shapes exist.
 
 // Multipliers that turn the file units of data/steel-shapes.json into mm-based SI.
-export const SHAPE_SCALE = { Ix: 1e6, Iy: 1e6, Iz: 1e6, Zx: 1e3, Sx: 1e3, Zy: 1e3, Sy: 1e3, Sz: 1e3, J: 1e3, Cw: 1e9 };
+export const SHAPE_SCALE = { Ix: 1e6, Iy: 1e6, Iz: 1e6, Iw: 1e6, Zx: 1e3, Sx: 1e3, Zy: 1e3, Sy: 1e3, Sz: 1e3, Sw: 1e3, J: 1e3, Cw: 1e9 };
 
 export function shapeValue(shape, col) {
   const x = shape ? shape[col] : null;

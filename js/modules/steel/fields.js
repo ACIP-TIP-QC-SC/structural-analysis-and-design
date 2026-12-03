@@ -23,7 +23,11 @@ const I_PROPS = {
   rx: ['rx', 'radius of gyration, major axis', 'rx', 'length_mm'], Iy: ['Iy', 'moment of inertia, minor axis', 'Iy', 'inertia'], Zy: ['Zy', 'plastic modulus, minor axis', 'Zy', 'modulus3'], Sy: ['Sy', 'elastic modulus, minor axis', 'Sy', 'modulus3'],
   ry: ['ry', 'radius of gyration, minor axis', 'ry', 'length_mm'], J: ['J', 'torsional constant', 'J', 'inertia'], rts: ['rts', 'effective radius of gyration', 'rts', 'length_mm'],
   ho: ['ho', 'distance between flange centroids', 'ho', 'length_mm'],
-  kdes: ['kdes', 'distance from the outer flange face to the web toe of the fillet', 'k', 'length_mm']
+  kdes: ['kdes', 'distance from the outer flange face to the web toe of the fillet', 'k', 'length_mm'],
+  // channels, tees and angles
+  Cw: ['Cw', 'warping constant', 'Cw', 'warping'], ybar: ['y', 'flange face (or back of the outstanding legs) to the centroid', 'y', 'length_mm'],
+  legL: ['b', 'longer leg', 'b', 'length_mm'], legS: ['d', 'shorter leg', 'd', 'length_mm'], tleg: ['t', 'leg thickness', 't', 'length_mm'],
+  Sw: ['Sw', 'elastic modulus, major principal axis', 'Sw', 'modulus3']
 };
 export function iProps(keys, defaults, optional = []) {
   return keys.map((k) => prop(k, I_PROPS[k][0], I_PROPS[k][1], I_PROPS[k][2], I_PROPS[k][3], defaults[k], optional.includes(k) ? { optional: true } : null));
@@ -41,11 +45,31 @@ export const W250x45 = { Ag: 5703, dsec: 267, bf: 148, tf: 13.0, tw: 7.6, bf2tf:
 // Analyze / Design switch of the member modules. In Design the shape is an answer, not an input.
 export const MEMBER_TASKS = [{ id: 'analyze', label: 'Analyze' }, { id: 'design', label: 'Design' }];
 export const isDesign = (val) => val.task === 'design';
-const TYPE_LABEL = { W: 'W shapes', S: 'S shapes', C: 'C shapes (channels)', L: 'L shapes (angles)', HSS: 'Rectangular HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
-// Section family from a shape designation: 'box' (rectangular HSS), 'round' (round HSS, pipe) or 'I' (W, S, custom).
-export const family = (name) => (/^PIPE/i.test(name || '') || /^HSS[\d.]+x[\d.]+$/i.test(name || '') ? 'round' : /^HSS/i.test(name || '') ? 'box' : 'I');
+const TYPE_LABEL = { W: 'W shapes', M: 'M shapes', S: 'S shapes', HP: 'HP shapes (bearing piles)', C: 'C shapes (channels)', MC: 'MC shapes (miscellaneous channels)', L: 'L shapes (angles)',
+  '2L': '2L (double angles)', WT: 'WT shapes (tees cut from W)', MT: 'MT shapes (tees cut from M)', ST: 'ST shapes (tees cut from S)', HSS: 'Rectangular HSS', HSSR: 'Round HSS', PIPE: 'Steel pipe' };
+// Shape families of the member modules. I: doubly symmetric I-shapes (the checks of the W shapes apply).
+export const I_TYPES = ['W', 'M', 'S', 'HP'];
+export const HOLLOW_TYPES = ['HSS', 'HSSR', 'PIPE'];
+export const TENSION_TYPES = ['W', 'M', 'S', 'HP', 'C', 'MC', 'L', '2L', 'WT', 'MT', 'ST', 'HSS', 'HSSR', 'PIPE'];
+export const OPEN_TYPES = ['C', 'MC', 'WT', 'MT', 'ST', '2L', 'L'];
+export const COMP_TYPES = [...I_TYPES, ...HOLLOW_TYPES, ...OPEN_TYPES];
+// Section family from a shape designation: 'box' (rectangular HSS), 'round' (round HSS, pipe), 'C' (C, MC), 'T' (WT, MT, ST),
+// '2L' (double angles), 'L' (single angles) or 'I' (W, M, S, HP and custom sections).
+export const family = (name) => {
+  const s = String(name || '');
+  if (/^PIPE/i.test(s) || /^HSS[\d.]+x[\d.]+$/i.test(s)) return 'round';
+  if (/^HSS/i.test(s)) return 'box';
+  if (/^(WT|MT|ST)\d/i.test(s)) return 'T';
+  if (/^2L\d/i.test(s)) return '2L';
+  if (/^(MC|C)\d/i.test(s)) return 'C';
+  if (/^L\d/i.test(s)) return 'L';
+  return 'I';
+};
 export function searchFields(types, step, def) {
-  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] })).concat(types.includes('HSS') && types.includes('W') && types.includes('S') ? [{ value: 'W+S', label: 'W and S shapes' }] : [], types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
+  const allI = I_TYPES.every((t) => types.includes(t));
+  const opts = types.map((t) => ({ value: t, label: TYPE_LABEL[t] }))
+    .concat(types.includes('W') && types.includes('S') && types.length > 2 ? [{ value: 'W+S', label: 'W and S shapes' }] : [], allI && types.length > 4 ? [{ value: I_TYPES.join('+'), label: 'All I-shapes (' + I_TYPES.join(', ') + ')' }] : [],
+      types.length > 1 ? [{ value: 'all', label: 'All of ' + types.join(', ') }] : []);
   return [sel('searchType', 'Shapes to search', step, def || types[0], opts, { wide: true }),
     num('maxDepth', 'depth limit (optional)', 'd max', 'length_mm', step, null, { optional: true })];
 }

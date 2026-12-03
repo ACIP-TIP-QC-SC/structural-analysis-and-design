@@ -91,3 +91,13 @@
 .rp .mx-panel{break-inside:avoid;margin:0 0 4mm}
 .rp .mx-panel .mx-viewf{display:none}
 .rp .mx-notes{font-size:7.5pt;color:#52606D;margin:2px 0 0;padding-left:14px}
+/* Figures chosen in the print menu: detailing (black and white, full width), 3D and stress pictures. */
+.rp .rp-dt{display:block;margin-bottom:12px}
+.rp .rp-dt svg{max-height:150mm;background:#fff}
+.rp .rp-viz{margin-bottom:12px}
+.rp .rp-viz>.rp-keep{width:100%;margin-bottom:8px}
+.rp .rp-viz img{display:block;width:100%;max-height:95mm;object-fit:contain;border:1px solid #D5DBE2}
+.rp .rp-legend{position:static!important;width:auto!important;max-width:none!important;height:auto!important;box-shadow:none;opacity:1;margin-top:6px;background:#fff;color:#16202B;font-size:8pt;resize:none;overflow:visible}
+.rp .rp-legend .vz-lbtns{display:none}
+.rp .rp-dt svg{overflow:visible}
+.rp .rp-legend,.rp .rp-legend *{-webkit-print-color-adjust:exact;print-color-adjust:exact}

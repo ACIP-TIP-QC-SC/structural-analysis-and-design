@@ -1,7 +1,7 @@
 // Steel beams: module definition and live drawing.
-import { solve } from './beams.calc.js';
+import { solve, BEAM_TYPES, BEAM_PICK } from './beams.calc.js';
 import presets from '../../../presets/steel-beams.js';
-import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP } from './fields.js';
+import { num, sel, gradeFields, iProps, estimatePatch, W250x45, MEMBER_TASKS, isDesign, searchFields, DESIGN_HELP, I_TYPES, family } from './fields.js';
 import { estimateI } from '../../core/shapes.js';
 import { canvas, fit, rect, line, text, cap, path, iShape, arrow, lineChart, hatch, poly, dimH } from '../../ui/drawing.js';
 import { fromSI } from '../../core/units.js';
@@ -9,12 +9,24 @@ import { fromSI } from '../../core/units.js';
 const DIMS = ['dsec', 'bf', 'tf', 'tw'];
 const PROPS = { flexure: ['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Zy', 'Sy'], shear: ['dsec', 'tw', 'htw'], deflection: ['Ix'], concentrated: ['dsec', 'tw', 'tf', 'kdes'] };
 
+// Property keys of the open sections by mode (required, then optional).
+const OPEN_PROPS = {
+  C: { flexure: [['Zx', 'Sx', 'ry', 'J', 'rts', 'ho', 'bf2tf', 'htw', 'Iy', 'Cw', 'Zy', 'Sy'], ['kdes', 'dsec', 'bf', 'tf', 'tw']], shear: [['dsec', 'tw', 'htw'], ['bf', 'tf']], concentrated: [['dsec', 'tw', 'tf', 'kdes'], ['bf']] },
+  T: { flexure: [['Zx', 'Sx', 'Ix', 'Iy', 'J', 'dsec', 'bf2tf', 'ybar'], ['bf', 'tf', 'tw']] },
+  '2L': { flexure: [['Zx', 'Sx', 'Ix', 'Iy', 'J', 'dsec'], ['ybar']] },
+  L: { flexure: [['legL', 'legS', 'tleg', 'Sx', 'Sw'], []], shear: [['legL', 'tleg'], []] }
+};
 function fields(mode, method, val, ed) {
+  const design = isDesign(val), fam = design ? 'I' : family(val.shape), st = design ? val.searchType || 'W' : null;
+  const famOf = (t) => (t.includes('+') ? 'I' : family(t + '1'));
+  const has = (...types) => types.some((t) => (design ? st === 'all' || famOf(st) === famOf(t) : famOf(t) === fam));
   // k is needed by the web checks: required in Concentrated forces, optional in Flexure (support check).
   const extra = mode === 'deflection' ? ['Ag'] : mode === 'flexure' ? ['kdes'] : [], opt = extra.concat(DIMS.filter((k) => !PROPS[mode].includes(k)));
-  const keys = PROPS[mode].concat(opt);
-  const f = isDesign(val) ? searchFields(['W', 'S'], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section (W and S shapes)', step: 'Section', default: 'W250x45', types: ['W', 'S'], props: iProps(keys, W250x45, opt) }];
-  if (!isDesign(val) && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
+  let keys = PROPS[mode].concat(opt), optional = opt;
+  const op = mode !== 'deflection' && OPEN_PROPS[fam] && OPEN_PROPS[fam][mode];
+  if (op) { keys = op[0].concat(op[1]); optional = op[1]; }
+  const f = design ? searchFields(BEAM_TYPES[mode], 'Section', 'W') : [{ type: 'shape', key: 'shape', label: 'Section', step: 'Section', default: 'W250x45', types: BEAM_PICK[mode], props: iProps(keys, W250x45, optional) }];
+  if (!design && val.shape === 'custom') f.push({ type: 'action', key: 'estimate', step: 'Section', label: 'Estimate properties', hint: 'Fills the properties from d, bf, tf and tw, ignoring fillets (estimated).',
     run: (si) => (si.dsec > 0 && si.bf > 0 && si.tf > 0 && si.tw > 0 ? estimatePatch(estimateI(si.dsec, si.bf, si.tf, si.tw), keys) : null) });
   if (mode === 'deflection') {
     const T = ed.theory.deflection, point = T[val.defCase || 'simpleUniform'].point;
@@ -34,15 +46,24 @@ function fields(mode, method, val, ed) {
       num('Ru', 'required strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Ra' : 'Ru', 'force', 'Loads', 150));
     return f;
   }
-  f.push(sel('axis', 'Bending axis', 'Bracing', 'major', [{ value: 'major', label: 'Major axis (x)' }, { value: 'minor', label: 'Minor axis (y)' }]));
-  if (val.axis !== 'minor') {
-    f.push(num('Lb', 'unbraced length', 'Lb', 'length_mm', 'Bracing', 1200), sel('cbFrom', 'Cb', 'Bracing', 'typed', [{ value: 'typed', label: 'Typed value' }, { value: 'moments', label: 'From Mmax, MA, MB, MC' }]));
+  const iLike = has('W', 'C'), teeLike = has('WT', '2L'), angle = has('L');
+  if (iLike) f.push(sel('axis', 'Bending axis' + (design && st === 'all' ? ' (I-shapes and channels)' : ''), 'Bracing', 'major', [{ value: 'major', label: 'Major axis (x)' }, { value: 'minor', label: 'Minor axis (y)' }]));
+  if (teeLike) f.push(sel('stem', 'Stem of the tee (vertical legs of double angles)', 'Bracing', 'tension', [{ value: 'tension', label: 'In tension (flange in compression)' }, { value: 'compression', label: 'In compression somewhere along Lb' }], { wide: true }));
+  if (angle) {
+    f.push(sel('angleAxis', 'Single angle bending (equal legs)', 'Bracing', 'geo', [{ value: 'geo', label: 'Geometric axis, no lateral-torsional restraint' }, { value: 'geoR', label: 'Geometric axis, restraint at the point of maximum moment only' },
+      { value: 'cont', label: 'Geometric axis, continuous lateral-torsional restraint' }, { value: 'principal', label: 'Major principal axis' }], { wide: true }));
+    if (val.angleAxis !== 'principal') f.push(sel('toe', 'Toe of the vertical leg', 'Bracing', 'compression', [{ value: 'compression', label: 'In compression' }, { value: 'tension', label: 'In tension' }]));
+  }
+  const needCb = (iLike && val.axis !== 'minor') || angle;
+  if (needCb || teeLike) f.push(num('Lb', 'unbraced length', 'Lb', 'length_mm', 'Bracing', 1200));
+  if (needCb) {
+    f.push(sel('cbFrom', 'Cb', 'Bracing', 'typed', [{ value: 'typed', label: 'Typed value' }, { value: 'moments', label: 'From Mmax, MA, MB, MC' }]));
     if (val.cbFrom === 'moments') f.push(num('Mmax', 'largest moment in the segment', 'Mmax', 'moment', 'Bracing', 100), num('MA', 'moment at the quarter point', 'MA', 'moment', 'Bracing', 75), num('MB', 'moment at the centre', 'MB', 'moment', 'Bracing', 100), num('MC', 'moment at the three-quarter point', 'MC', 'moment', 'Bracing', 75));
     else f.push(num('Cb', 'lateral-torsional buckling factor', 'Cb', 'ratio', 'Bracing', 1.0, { min: 1, max: 3 }));
   }
   f.push(num('Mreq', 'required flexural strength (' + (method || 'LRFD') + ')', method === 'ASD' ? 'Ma' : 'Mu', 'moment', 'Loads', 120));
-  f.push(num('Vd', 'required shear strength, the end reaction (optional, checked too)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true }));
-  if (val.axis !== 'minor') f.push(num('lbSup', 'bearing length at the supports (optional: checks web yielding and crippling over the supports)', 'lb', 'length_mm', 'Loads', null, { optional: true }));
+  if (iLike) f.push(num('Vd', 'required shear strength, the end reaction (optional, checked too)', method === 'ASD' ? 'Va' : 'Vu', 'force', 'Loads', null, { optional: true }));
+  if (iLike && val.axis !== 'minor') f.push(num('lbSup', 'bearing length at the supports (optional: checks web yielding and crippling over the supports)', 'lb', 'length_mm', 'Loads', null, { optional: true }));
   return f;
 }
 

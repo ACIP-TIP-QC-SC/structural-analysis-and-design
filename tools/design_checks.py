@@ -25,6 +25,7 @@ def flex(s, Fy, Lb, Cb):
     if g(s, 'h_tw') > 3.76 * r: return None
     if g(s, 'bf_2tf') > lrf: return None
     Zx, Sx, ry, rts, J, ho = g(s, 'Zx'), g(s, 'Sx'), g(s, 'ry'), g(s, 'rts'), g(s, 'J'), g(s, 'ho')
+    if s['type'] in ('C', 'MC'): J = J * ho / 2 * math.sqrt(g(s, 'Iy') / (s['Cw'] * 1e9))   # J c, Eq. 506.2-8b
     Mp, Mr = Fy * Zx, 0.7 * Fy * Sx
     Lp = 1.76 * ry * r
     jc = J / (Sx * ho)
@@ -40,7 +41,7 @@ def flex(s, Fy, Lb, Cb):
 
 def shear(s, Fy):
     htw, Aw = g(s, 'h_tw'), g(s, 'd') * g(s, 'tw')
-    if htw <= 2.24 * math.sqrt(E / Fy): return 1.0 * 0.6 * Fy * Aw / 1e3
+    if s['type'] in ('W', 'M', 'S', 'HP') and htw <= 2.24 * math.sqrt(E / Fy): return 1.0 * 0.6 * Fy * Aw / 1e3
     a, b = 1.10 * math.sqrt(5 * E / Fy), 1.37 * math.sqrt(5 * E / Fy)
     Cv = 1.0 if htw <= a else a / htw if htw <= b else 1.51 * E * 5 / (htw * htw * Fy)
     return 0.9 * 0.6 * Fy * Aw * Cv / 1e3
@@ -62,11 +63,13 @@ cases.append(('ST-CD1', lightest(['W', 'S'], safe(lambda s: (lambda c: c and c['
 # ST-CD2 compression ASD, A36, KLx 6 m, KLy 3 m, Pa 900, depth limit 310 mm
 cases.append(('ST-CD2', lightest(['W'], safe(lambda s: (lambda c: c and c['avail'] >= 900 and c['klr'] <= 200)(comp(s, 248, 6000, 3000, False))), 310)))
 # ST-BD1 beam flexure LRFD, A992, Lb 3 m, Cb 1.14, Mu 300, Vu 200
-cases.append(('ST-BD1', lightest(['W', 'S'], safe(lambda s: (lambda m: m and 0.9 * m >= 300)(flex(s, 345, 3000, 1.14)) and shear(s, 345) >= 200))))
+IC = ['W', 'M', 'S', 'HP', 'C', 'MC']
+OPEN = IC + ['WT', 'MT', 'ST', '2L', 'L']
+cases.append(('ST-BD1', lightest(IC, safe(lambda s: (lambda m: m and 0.9 * m >= 300)(flex(s, 345, 3000, 1.14)) and shear(s, 345) >= 200))))
 # ST-BD2 deflection: simple span 8 m, w 20 kN/m, L/360
-cases.append(('ST-BD2', lightest(['W', 'S'], safe(lambda s: 5 * 20 * 8000 ** 4 / (384 * E * g(s, 'Ix')) <= 8000 / 360))))
+cases.append(('ST-BD2', lightest(OPEN, safe(lambda s: 5 * 20 * 8000 ** 4 / (384 * E * g(s, 'Ix')) <= 8000 / 360))))
 # ST-BD3 shear only, LRFD, A36, Vu 600
-cases.append(('ST-BD3', lightest(['W', 'S'], safe(lambda s: shear(s, 248) >= 600))))
+cases.append(('ST-BD3', lightest(['W', 'M', 'S', 'HP'], safe(lambda s: shear(s, 248) >= 600))))
 # ST-BCD1 beam-column LRFD, A992, KL 4 m, Lb 4 m, Cb 1, Pu 800, Mux 120
 def bc(s):
     c = comp(s, 345, 4000, 4000); m = flex(s, 345, 4000, 1.0)
@@ -75,7 +78,7 @@ def bc(s):
     rr = 800 / Pc
     i = rr + 8 / 9 * (120 / Mc) if rr >= 0.2 else rr / 2 + 120 / Mc
     return i <= 1.0001
-cases.append(('ST-BCD1', lightest(['W', 'S'], safe(bc))))
+cases.append(('ST-BCD1', lightest(['W', 'M', 'S', 'HP'], safe(bc))))
 # ST-TD1 tension LRFD, A36 (Fy 248, Fu 400), W, 4 holes M20 in flanges (t = tf), case 7 flange, Pu 1500, L 6 m
 def ten(s, holes, P, U=None, t='tf', L=None):
     hw = 22 + 2
@@ -88,6 +91,11 @@ def ten(s, holes, P, U=None, t='tf', L=None):
 cases.append(('ST-TD1', lightest(['W'], safe(lambda s: ten(s, 4, 1500, L=6000)))))
 # ST-TD2 single angle, 1 hole M20 in the leg, U = 0.80 (Case 8, 4 or more per line), Pu 400, L 3 m
 cases.append(('ST-TD2', lightest(['L'], safe(lambda s: ten(s, 1, 400, U=0.80, t='t', L=3000)))))
+# ST-TD3 double angles (2L), 2 holes M20 (one in each angle, t = leg), Case 2 with x̄ = x of one angle (from the
+# back of the connected leg) and l = 150 mm, Pu 600, L 4 m. ST-TD4 tees (WT), 4 holes M20 in the flange (t = tf),
+# Case 2 with x̄ = y (flange face to centroid), l = 150 mm, Pu 800, L 4 m.
+cases.append(('ST-TD3', lightest(['2L'], safe(lambda s: ten(s, 2, 600, U=1 - g(s, 'x') / 150, t='t', L=4000)))))
+cases.append(('ST-TD4', lightest(['WT'], safe(lambda s: ten(s, 4, 800, U=1 - g(s, 'y') / 150, t='tf', L=4000)))))
 for name, (shape, n) in cases: print('%-8s %-14s %d pass' % (name, shape, n))
 
 # ---- connections: smallest count or size that passes
@@ -202,3 +210,110 @@ print('PL-L1    L =', next(k * 0.5 for k in range(1, 41) if (629.13 + qs(k * 0.5
 
 # ---- settlement, solve for q0 (elastic is linear in q0; ST-1 gives 12.597 mm at 150 kPa)
 print('ST-Q1    q0 = %.2f kPa' % (150 * 25 / 12.596587508565703))
+
+# ---- steel open sections (NSCP 2015 505.4, 505.5, 505.6, 506.2 channels, 506.9, 506.10, 507.4), analysis values
+# Written from the code text; shape data from data/steel-shapes.json. Units N, mm, MPa; printed kN and kN·m.
+G = 77200.0
+SC2 = dict(SCALE, Iy=1e6, Ix=1e6, J=1e3, Cw=1e9, Sw=1e3)
+def h(s, c):
+    x = s.get(c)
+    return None if x is None else x * SC2.get(c, 1)
+def shape(n): return next(s for s in SH if s['designation'] == n)
+def fcr(Fe, Fy): return 0.658 ** (Fy / Fe) * Fy if Fe >= 0.44 * Fy else 0.877 * Fe
+def euler(klr): return math.pi ** 2 * E / klr ** 2
+def lower(a, b, H): return (a + b) / (2 * H) * (1 - math.sqrt(1 - 4 * a * b * H / (a + b) ** 2))
+
+def comp_open(n, Fy, KLx, KLy, KLz=None, conn=None, a=None):
+    """Tees, double angles and channels. Returns (Fcr, Pn kN, phiPn, Pn/Omega)."""
+    s = shape(n); A, rx, ry, J, ro, H = h(s, 'A'), h(s, 'rx'), h(s, 'ry'), h(s, 'J'), h(s, 'ro'), h(s, 'H')
+    klrx, klry = KLx / rx, KLy / ry
+    if s['type'] == '2L' and conn:
+        ri, rib = h(s, 'ri'), h(s, 'rib')
+        if conn == 'snug': klry = math.sqrt(klry ** 2 + (a / ri) ** 2)                      # Eq. 505.6-1
+        else:
+            al = (2 * h(s, 'x') + h(s, 'gap')) / (2 * rib)                                  # Eq. 505.6-2
+            klry = math.sqrt(klry ** 2 + 0.82 * al ** 2 / (1 + al ** 2) * (a / rib) ** 2)
+    if s['type'] in ('C', 'MC'):
+        Fex = euler(klrx)
+        Fez = (math.pi ** 2 * E * h(s, 'Cw') / KLz ** 2 + G * J) / (A * ro ** 2)             # Eq. 505.4-9
+        F = min(fcr(euler(klry), Fy), fcr(lower(Fex, Fez, H), Fy))                         # 505.3 about y; 505.4(b), x symmetric
+    else:
+        Fcry, Fcrz = fcr(euler(klry), Fy), G * J / (A * ro ** 2)                             # Eqs. 505.4-2, 505.4-3
+        F = min(fcr(euler(klrx), Fy), lower(Fcry, Fcrz, H))
+    Pn = F * A / 1e3
+    return F, Pn, 0.9 * Pn, Pn / 1.67
+
+def comp_angle(n, Fy, L, conn='long', box=False):
+    """Single angle, Section 505.5. conn: leg connected ('long' or 'short')."""
+    s = shape(n); bl, bs = max(h(s, 'b'), h(s, 'd')), min(h(s, 'b'), h(s, 'd'))
+    rs = sorted([h(s, 'rx'), h(s, 'ry')])
+    r = rs[0] if conn == 'long' else rs[1]   # axis parallel to the long leg has the smaller r
+    lr = L / r
+    if not box: klr = 72 + 0.75 * lr if lr <= 80 else min(32 + 1.25 * lr, 200)
+    else: klr = 60 + 0.8 * lr if lr <= 75 else min(45 + lr, 200)
+    if conn == 'short' and bl > bs:
+        klr = max(klr + (4 if not box else 6) * ((bl / bs) ** 2 - 1), (0.95 if not box else 0.82) * L / h(s, 'rz'))
+    F = fcr(euler(klr), Fy); Pn = F * h(s, 'A') / 1e3
+    return klr, F, Pn, 0.9 * Pn
+
+def flex_tee(n, Fy, Lb, stem='tension'):
+    s = shape(n); Sx, Zx, Iy, J, d = h(s, 'Sx'), h(s, 'Zx'), h(s, 'Iy'), h(s, 'J'), h(s, 'd')
+    My = Fy * Sx; Mp = min(Fy * Zx, 1.6 * My if stem == 'tension' else My)            # Eqs. 506.9-2, 506.9-3
+    B = (1 if stem == 'tension' else -1) * 2.3 * d / Lb * math.sqrt(Iy / J)            # Eq. 506.9-5
+    Mcr = math.pi * math.sqrt(E * Iy * G * J) / Lb * (B + math.sqrt(1 + B * B))        # Eq. 506.9-4
+    Mn = min(Mp, Mcr)
+    if stem == 'tension' and s['type'] != '2L':                                        # flange local buckling, 506.9.3
+        lam, r = h(s, 'bf_2tf'), math.sqrt(E / Fy)
+        if lam > 0.38 * r:
+            F = Fy * (1.19 - 0.50 * lam * math.sqrt(Fy / E)) if lam <= 1.0 * r else 0.69 * E / lam ** 2
+            Mn = min(Mn, F * h(s, 'Ix') / h(s, 'y'))
+    return Mp / 1e6, Mcr / 1e6, Mn / 1e6
+
+def flex_angle(n, Fy, Lb, Cb=1.0, axis='geo', toe='compression'):
+    """Equal-leg single angle, Section 506.10."""
+    s = shape(n); b, t = h(s, 'b'), h(s, 't'); Cb = min(Cb, 1.5)
+    S = h(s, 'Sw') if axis == 'principal' else h(s, 'Sx')
+    f = 0.8 if axis == 'geo' else 1.0
+    My = f * Fy * S; Mn = 1.5 * My                                                     # 506.10.1
+    if axis == 'principal': Me = 0.46 * E * b * b * t * t * Cb / Lb                    # Eq. 506.10-5
+    elif axis != 'cont':
+        root = math.sqrt(1 + 0.78 * (Lb * t / b ** 2) ** 2)
+        Me = 0.66 * E * b ** 4 * t * Cb / Lb ** 2 * (root - 1 if toe == 'compression' or axis == 'principal' else root + 1)
+        if axis == 'geoR': Me *= 1.25
+    else: Me = None
+    if Me:
+        Mn = min(Mn, (0.92 - 0.17 * Me / My) * Me if Me <= My else min((1.92 - 1.17 * math.sqrt(My / Me)) * My, 1.5 * My))
+    if toe == 'compression' or axis == 'principal':                                    # leg local buckling, 506.10.3
+        lam, r = b / t, math.sqrt(E / Fy)
+        if lam > 0.54 * r: Mn = min(Mn, Fy * f * S * (2.43 - 1.72 * lam * math.sqrt(Fy / E)) if lam <= 0.91 * r else 0.71 * E / lam ** 2 * f * S)
+    return Me and Me / 1e6, Mn / 1e6
+
+def shear_angle(n, Fy):
+    s = shape(n); b, t = h(s, 'b'), h(s, 't'); kv = 1.2                                # Section 507.4
+    a, c = 1.10 * math.sqrt(kv * E / Fy), 1.37 * math.sqrt(kv * E / Fy); bt = b / t
+    Cv = 1.0 if bt <= a else a / bt if bt <= c else 1.51 * E * kv / (bt * bt * Fy)
+    Vn = 0.6 * Fy * b * t * Cv / 1e3
+    return Vn, 0.9 * Vn
+
+print()
+fm = lambda xs: '  '.join('%.5g' % x for x in xs)
+print('ST-C5    WT125x36.5 A992 KLx 1.5 m KLy 4 m      Fcr Pn phiPn Pn/O ', fm(comp_open('WT125x36.5', 345, 1500, 4000)))
+print('ST-C6    2L102x102x10x9 A36 KL 2/4 m snug 0.6 m  ', fm(comp_open('2L102x102x10x9', 248, 2000, 4000, conn='snug', a=600)))
+print('ST-C7    same, welded connectors                 ', fm(comp_open('2L102x102x10x9', 248, 2000, 4000, conn='welded', a=600)))
+print('ST-C8    C250x30 A36 KLx 3 m KLy 1 m KLz 3 m     ', fm(comp_open('C250x30', 248, 3000, 1000, KLz=3000)))
+print('ST-C9    L102x102x10 A36 L 2.5 m planar          KL/r Fcr Pn phiPn ', fm(comp_angle('L102x102x10', 248, 2500)))
+print('ST-C10   L153x102x13 A36 L 2 m short leg planar  ', fm(comp_angle('L153x102x13', 248, 2000, 'short')))
+print('ST-C11   L153x102x13 A36 L 2 m short leg box     ', fm(comp_angle('L153x102x13', 248, 2000, 'short', box=True)))
+print('ST-B7    WT125x36.5 A992 Lb 3 m stem tension     Mp Mcr Mn ', fm(flex_tee('WT125x36.5', 345, 3000)))
+print('ST-B8     same, stem in compression               ', fm(flex_tee('WT125x36.5', 345, 3000, 'compression')))
+print('ST-B9     2L102x102x10x9 A36 Lb 3 m stem tension  ', fm(flex_tee('2L102x102x10x9', 248, 3000)))
+print('ST-B11    L102x102x10 A36 Lb 2 m geo, toe comp    Me Mn ', fm(flex_angle('L102x102x10', 248, 2000)))
+print('ST-B12    same, toe in tension                    ', fm(flex_angle('L102x102x10', 248, 2000, toe='tension')))
+print('ST-B13    same, restrained at max moment          ', fm(flex_angle('L102x102x10', 248, 2000, axis='geoR')))
+print('ST-B14    same, major principal axis, Cb 1.3      ', fm(flex_angle('L102x102x10', 248, 2000, 1.3, 'principal')))
+print('ST-B15    L102x102x10 A36 shear                   Vn phiVn ', fm(shear_angle('L102x102x10', 248)))
+print('ST-B10    C250x30 A36 Lb 3 m Cb 1                 Mn ', '%.5g' % flex(shape('C250x30'), 248, 3000, 1.0))
+# Design searches with the open-section types
+print('ST-CD4   lightest WT, A992, KL 3 m, Pu 400       ', lightest(['WT'], safe(lambda s: comp_open(s['designation'], 345, 3000, 3000)[2] >= 400 and not (h(s, 'bf_2tf') > 0.56 * math.sqrt(E / 345) or h(s, 'h_tw') > 0.75 * math.sqrt(E / 345)) and 3000 / min(h(s, 'rx'), h(s, 'ry')) <= 200)))
+print('ST-CD5   lightest L, A36, L 2.5 m planar, Pu 150 ', lightest(['L'], safe(lambda s: max(h(s, 'b'), h(s, 'd')) / h(s, 't') <= 0.45 * math.sqrt(E / 248) and (h(s, 'b') == h(s, 'd') or max(h(s, 'b'), h(s, 'd')) / min(h(s, 'b'), h(s, 'd')) <= 1.7 + 1e-9) and comp_angle(s['designation'], 248, 2500)[3] >= 150)))
+print('ST-BD4   lightest WT, A992, Lb 3 m stem tension, Mu 30', lightest(['WT', 'MT', 'ST'], safe(lambda s: 0.9 * flex_tee(s['designation'], 345, 3000)[2] >= 30)))

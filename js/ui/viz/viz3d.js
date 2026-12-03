@@ -532,7 +532,7 @@ export function createViewer(host) {
   // A field may ask to be framed on part of the model (a footing slab rather than the soil block under it).
   function focusOn() { const st = opts.view === 'stress' && stressNow(); return !!(st && st.focus && model.focusBounds); }
   function fit(f) {
-    const b = focusOn() ? model.focusBounds : model.bounds; // [[x0,y0,z0],[x1,y1,z1]]
+    const b = focusOn() ? model.focusBounds : opts.view === 'stress' && model.stressBounds ? model.stressBounds : model.bounds; // [[x0,y0,z0],[x1,y1,z1]]
     const c = new THREE.Vector3((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
     const preset = VIEWS[viewKey] || (opts.view === 'stress' && model.stressView) || model.view || [0.9, 0.55, 1.3];
     const dir = new THREE.Vector3(...preset).normalize();

@@ -195,6 +195,8 @@ await page.emulateMedia({ media: 'print' });
 for (const hash of ['rc/beam-flexure/singly', 'steel/compression/buckling', 'found/isolated/design', 'shared/load-combos/strength']) {
   await open(hash);
   await page.evaluate(() => { window.print = () => {}; [...document.querySelectorAll('.row .btn')].find((b) => b.textContent === 'Print report').click(); });
+  await page.evaluate(() => document.querySelector('.prmenu .btn.pri').click());
+  await page.waitForFunction(() => !document.querySelector('.prmenu'));
   await settle();
   const rp = await page.evaluate(() => {
     const r = document.getElementById('report');

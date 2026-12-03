@@ -97,6 +97,13 @@ movements). `node tests/viz-browser.mjs [module] [--shots]` opens the Stress, 3D
 every module in a browser and checks that they draw without console errors (`--shots` saves
 screenshots to `tests/shots/`).
 
+Detailing export and print menu: `node tests/export-browser.mjs [module]` exports the detailing of every
+detailing module and mode as PDF and DXF into `tests/shots/exports/` and checks the print menu (Diagram, 3D,
+Stress, Detailing). `python3 -I tools/check_exports.py tests/shots/exports` then opens each DXF in ezdxf
+(audit) and each PDF in pypdf (`pip install ezdxf pypdf`). The exports are written by `js/ui/export.js`
+without any library: a vector A4 PDF and an AutoCAD R12 DXF on layers, framed with "ACIP T.I.P. QC SC"
+round the border. DWG is not written (closed format); open the DXF in AutoCAD and use Save As.
+
 Edition layer: `node tests/edition.mjs` (also run by `node tests/run.mjs`) checks that NSCP 2025 has every
 value path of NSCP 2015 and that an override changes only what it should.
 
@@ -119,7 +126,7 @@ js/modules/matrix/      direct stiffness engine and the Matrix Analysis calculat
 presets/                examples and test cases per module
 data/                   steel-shapes.csv and the generated steel-shapes.json
 js/ui/viz/              models.js (3D, stress and animation models) and viz3d.js (three.js viewer)
-tests/                  run.mjs, smoke.mjs, viz.mjs, viz-browser.mjs, cases/*.json
+tests/                  run.mjs, smoke.mjs, viz.mjs, viz-browser.mjs, export-browser.mjs, cases/*.json
 vendor/fonts/           IBM Plex Sans and IBM Plex Mono (SIL Open Font License)
 vendor/three/           three.js 0.160.1 module build and OrbitControls (MIT)
 ```
@@ -319,13 +326,47 @@ python3 tools/validate_shapes.py data/steel-shapes.csv
 
 The shape list is used exactly as supplied. Nothing in the code depends on which shapes exist.
 
-The W, S, C and L rows are used exactly as supplied. The rectangular HSS (`HSS`), round HSS (`HSSR`) and pipe (`PIPE`)
-rows are computed from their dimensions by `tools/hollow-shapes.mjs` with the AISC Manual (Part 1) conventions: design
-wall thickness 0.93 × nominal, outside corner radius 2t and inside radius t for rectangular HSS, flat widths b = B − 3t
-and h = H − 3t, J by Bredt's formula on the wall midline, and mass from the nominal wall. `node tools/hollow-shapes.mjs
---check` compares the generator with printed AISC values (within 0.6%). For these rows `bf_2tf` and `h_tw` hold b/t and
-h/t (D/t for round sections). They are used by Tension members and Compression members (local buckling limits of
-Table 502.4.1 cases for HSS walls and round sections).
+Source: the AISC Shapes Database v16.0 (August 2023, metric columns), 2,300 shapes in 14 families:
+W 289, M 16, S 28, HP 22, C 32, MC 40, L 137, WT 289, MT 14, ST 28, 2L 639 (each back-to-back spacing a row),
+rectangular and square HSS 525 (`HSS`), round HSS 190 (`HSSR`) and pipe 51 (`PIPE`). The CSV is rebuilt with
+
+```bash
+python3 -I tools/aisc_shapes.py SHAPE160.xlsx data/steel-shapes.csv > new.csv   # needs openpyxl
+```
+
+- The W, S, C and L rows keep the values and names of the Gillesania appendix (they agree with v16.0 within 2 %,
+  rounding only); the six W shapes new in v16.0 are named by the same rule (depth in inches × 25, mass =
+  ceil(lb/ft × 1.488)). HSS and pipe take the AISC values with the names of the old generator
+  (`tools/hollow-shapes.mjs`, kept for reference); HSS273.1x9.3, no longer in v16.0, is kept. M, HP, MC, tees and
+  double angles use the AISC metric label with a lower-case x. Column `aisc_si` holds the AISC metric label of every
+  row, and the shape picker searches it too (W1100x432 and W1100x433 find the same shape).
+- `bf_2tf` holds bf/2tf for I-shapes and tees, b/t for channels, angles and HSS walls, D/t for round HSS and pipe;
+  `h_tw` holds h/tw for I-shapes and channels, h/t for HSS walls, D/t for round sections and d/tw (stem) for tees.
+  `t` is the design wall of HSS and pipe (0.93 × nominal).
+- Double angles: `d` is the connected (back-to-back) leg, `b` the outstanding leg, `x` the centroid of one angle
+  from the back of the connected leg (x̄ for shear lag, Case 2), `gap` the spacing in mm, `legs` LLBB, SLBB or EQ.
+  `ry` is for that spacing. Tees: `y` is the flange face to the centroid (x̄ for Case 2, flange connected).
+- `ro` and `H` (flexural-torsional buckling constants) are stored for every shape that has them. Double angles also
+  carry `J` (twice one angle's), `ri` (rz of one angle) and `rib` (r of one angle about its axis parallel to the
+  connected leg) for Sec. 505.6; single angles carry `Iw` and `Sw` (major principal axis, least Sw of the three points).
+- `python3 tools/validate_shapes.py` skips five rows whose published values do not satisfy its relations
+  (large pipes and M4X3.2, see the list in the file).
+
+Use in the modules:
+- Tension members take every family. Beam-columns and base plates take the I-shapes W, M, S and HP.
+- Compression: I-shapes, HSS and pipe by Sec. 505.3; channels, tees and double angles also by flexural-torsional
+  buckling (Sec. 505.4, with the built-up modification of Sec. 505.6 for double angles: snug-tight or welded
+  connectors and the a/ri ≤ 0.75 KL/r check); single angles by the effective slenderness of Sec. 505.5 (leg ratio
+  up to 1.7). Sections with slender elements stop (Sec. 505.7 is not built).
+- Beams: channels by Sec. 506.2 with c = (ho/2)√(Iy/Cw); tees and double angles by Sec. 506.9 (stem in tension or in
+  compression; flange local buckling for tees); equal-leg single angles by Sec. 506.10 (geometric axis with no
+  restraint, restraint at the point of maximum moment, continuous restraint, or major principal axis; toe in
+  compression or tension). Eq. 506.10-4b is used with the square on Lt/b² as in AISC 360-05 F10-4b (NSCP 2015
+  prints it without). Shear covers I-shapes, channels and single angles (Sec. 507.4, kv = 1.2). Not covered:
+  unequal-leg angles in flexure (βw is not in the table), shear of tees and double angles, and local buckling of
+  the outstanding legs of double angles in flexure (not in Sec. 506.9 of NSCP 2015).
+- `tools/design_checks.py` re-implements all of these from the code text and checks tests ST-C5 to ST-C11,
+  ST-B7 to ST-B15 and the design searches ST-CD4, ST-CD5 and ST-BD4.
 
 ## Disclaimer
 

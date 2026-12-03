@@ -3,6 +3,7 @@
 import { S, v, u, dc, recorder, check, verdictOf, blank, fail, res, positive } from '../../core/steps.js';
 import { gradeOf, available } from './common.js';
 import { designShape } from './shapeSearch.js';
+import { I_TYPES } from './fields.js';
 import { compressiveStrength, compressionLocal } from './compression.calc.js';
 import { flexuralStrengthI, flexuralStrengthMinor, flexureLocal, WEB_OUT } from './beams.calc.js';
 
@@ -17,11 +18,11 @@ export function interactionValue(Pr, Pc, Mrx, Mcx, Mry, Mcy, ed) {
 export function compute(input, ctx) { return main(input, ctx).vals; }
 export function solve(input, ctx) { return main(input, ctx).result; }
 
-// Design (Interaction mode): the lightest W or S shape that satisfies Eq. 508.1-1a or 1b with KL/r within the preferred maximum.
+// Design (Interaction mode): the lightest I-shape (W, M, S or HP) that satisfies Eq. 508.1-1a or 1b with KL/r within the preferred maximum.
 function main(input, ctx) {
   if (input.task !== 'design' || input.mode === 'amplify') return run(input, ctx);
   const K = ctx.edition.steel.compression;
-  return designShape({ input, ctx, run, types: ['W', 'S'], clause: 'bc.interaction', criteria: 'the required axial strength and moments (interaction ≤ 1.0), with KL/r ≤ ' + K.klrMax,
+  return designShape({ input, ctx, run, types: I_TYPES, clause: 'bc.interaction', criteria: 'the required axial strength and moments (interaction ≤ 1.0), with KL/r ≤ ' + K.klrMax,
     accept: (vals) => (vals.klr > K.klrMax ? 'slender' : '') });
 }
 
