@@ -292,6 +292,10 @@ export function createViewer(host) {
   canvas.className = 'vz-canvas';
   canvas.setAttribute('aria-label', '3D view of the member. Drag to orbit, scroll to zoom.');
   host.appendChild(canvas);
+  // Optional text labels: models may list labels: [{ p: [x, y, z], text, kind }]; drawn over the 3D view (not in
+  // the stress view), placed at the projected point every frame.
+  const labLayer = document.createElement('div'); labLayer.className = 'vz-labels'; host.appendChild(labLayer);
+  let labs = [];
   // Legend: compact by default; can be expanded to the full table (resizable), minimized, or dragged.
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   let lmode = ['compact', 'full', 'min'].includes(store.get('vz.legend')) ? store.get('vz.legend') : 'compact';
@@ -397,6 +401,7 @@ export function createViewer(host) {
     clearLines();
     if (group) scene.remove(group);
     items = []; cracks = []; arrows = []; group = null;
+    labLayer.innerHTML = ''; labs = [];
   }
 
   function material(part) {
@@ -412,6 +417,9 @@ export function createViewer(host) {
     if (part.mat === 'concrete' && see && !part.solid) { m.transparent = true; m.opacity = stress ? 0.42 : 0.3; m.depthWrite = false; }
     if ((part.mat === 'soil' || part.mat === 'soil2') && !(model.layers && opts.xray === false)) { m.transparent = true; m.opacity = stress && part.stress !== false ? 0.6 : 0.2; m.depthWrite = false; }
     if (part.opacity != null) { m.transparent = true; m.opacity = part.opacity; m.depthWrite = false; }
+    if (part.emissive != null && m.emissive && !stress) { m.emissive.setHex(part.emissive); m.emissiveIntensity = part.emissiveIntensity || 0.8; }
+    if (part.roughness != null && 'roughness' in m && !stress) m.roughness = part.roughness;
+    if (part.metalness != null && 'metalness' in m && !stress) m.metalness = part.metalness;
     return m;
   }
 
@@ -423,6 +431,7 @@ export function createViewer(host) {
     const st = stressNow();
     items.forEach((it) => {
       if (mesh && it.part.stress === false) return;
+      if (!mesh && it.part.lines === false) return;      // parts that ask for no outline (rounded details)
       // No mesh on parts the shown field does not apply to (drawn grey).
       if (mesh) { const b = it.base, v = st.f(b[0], b[1], b[2], it.part, 1); if (v == null || !isFinite(v)) return; }
       const p = partLines(it.part, mesh);
@@ -474,6 +483,7 @@ export function createViewer(host) {
       const mesh = new THREE.Mesh(geo, material(part));
       if (part.mat === 'soil' || part.mat === 'soil2') mesh.renderOrder = -1;
       if (part.mat === 'concrete' && model.hasRebar && opts.rebar) mesh.renderOrder = 2;
+      if (part.opacity != null && part.mat !== 'soil' && part.mat !== 'soil2') mesh.renderOrder = part.renderOrder != null ? part.renderOrder : 3;   // translucent parts after the opaque ones
       const opaque = !mesh.material.transparent;
       mesh.castShadow = opts.view !== 'stress' && opaque && !part.inner && part.mat !== 'soil' && part.mat !== 'soil2' && part.shadow !== false;
       mesh.receiveShadow = opaque;
@@ -497,6 +507,7 @@ export function createViewer(host) {
       if (model.layers && hide.has('footing')) obj.visible = false;
     });
     buildLines();
+    buildLabels();
     computeRanges();
     // Shadow catcher under the model; the shadow camera covers the model.
     const b = model.bounds, cx = (b[0][0] + b[1][0]) / 2, cz = (b[0][2] + b[1][2]) / 2, span = Math.max(b[1][0] - b[0][0], b[1][2] - b[0][2], b[1][1] - b[0][1], 0.5);
@@ -681,7 +692,23 @@ export function createViewer(host) {
     lBody.innerHTML = note + '<div class="vz-scales">' + (has(sc.main) ? scale(bars ? (model.mainName || 'Concrete') : '', sc.main) : '') + (bars ? scale('Bars', sc.rebar) : '') + '</div>';
   }
 
-  function draw() { renderer.render(scene, camera); }
+  function buildLabels() {
+    labLayer.innerHTML = ''; labs = [];
+    if (!model || opts.view === 'stress' || !Array.isArray(model.labels)) return;
+    model.labels.forEach((l) => { const d = document.createElement('div'); d.className = 'vz-lab' + (l.kind ? ' vz-lab-' + l.kind : ''); d.textContent = l.text; labLayer.appendChild(d); labs.push({ l, d }); });
+  }
+  const tmpV = new THREE.Vector3();
+  function placeLabels() {
+    if (!labs.length) return;
+    const W = canvas.clientWidth, H = canvas.clientHeight, ox = canvas.offsetLeft, oy = canvas.offsetTop;
+    labs.forEach(({ l, d }) => {
+      tmpV.set(l.p[0], l.p[1], l.p[2]).project(camera);
+      const show = tmpV.z < 1 && tmpV.x > -1.05 && tmpV.x < 1.05 && tmpV.y > -1.05 && tmpV.y < 1.05 && !(playing && l.hideInPlay) && !(l.show && model.shows && l.show !== showSel);
+      d.style.display = show ? '' : 'none';
+      if (show) { d.style.left = ox + ((tmpV.x + 1) / 2) * W + 'px'; d.style.top = oy + ((1 - tmpV.y) / 2) * H + 'px'; }
+    });
+  }
+  function draw() { renderer.render(scene, camera); placeLabels(); }
   function frame(now) {
     if (!playing) return;
     tNow = (now - t0) / 1000;

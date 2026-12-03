@@ -76,7 +76,11 @@ export function run(input) {
   // the 1/EI rule
   const frames = md.members.filter((m) => m.type !== 'truss'), bars = md.members.filter((m) => m.type === 'truss');
   const bE = md.members.some((m) => m.E == null), bI = frames.some((m) => m.I == null), bA = bars.some((m) => m.A == null) || (opts.axial && frames.some((m) => m.A == null));
-  const sym = md.truss ? (bE && bA ? 'EA' : bE ? 'E' : bA ? 'A' : '') : bE && bI ? 'EI' : bE ? 'E' : bI ? 'I' : '';
+  // with no loads (only temperature, fabrication errors or settlements on a determinate structure) the movements
+  // do not depend on E, I or A: then the answers are real lengths, not multiples of 1/EI
+  const loaded = md.joints.some((j) => j.FX || j.FY || j.M) || md.members.some((m) => m.items.length);
+  const symRaw = md.truss ? (bE && bA ? 'EA' : bE ? 'E' : bA ? 'A' : '') : bE && bI ? 'EI' : bE ? 'E' : bI ? 'I' : '';
+  const sym = loaded || det.status !== 'determinate' ? symRaw : '';
   const coefQ = (comp) => (md.truss ? 'coef_m' : comp === 'rot' ? 'coef_m2' : 'coef_m3');
   const dispTok = (x, comp) => {
     if (x == null) return ['–'];
