@@ -31,6 +31,12 @@ export function jointsField(mode, step, view, extra = {}) {
   columns.push({ key: 'support', label: 'Support', type: 'select', options: SUPPORT_OPTIONS[beam ? 'beam' : truss ? 'truss' : 'frame'], structural: true },
     { key: 'angle', label: 'Angle', quantity: 'angle_deg', optional: true, enabledIf: (r) => r.support === 'inclined', title: 'Slope of the rolling surface, counterclockwise from +X' });
   if (!truss) columns.push({ key: 'hinge', label: 'Internal hinge', type: 'select', options: YESNO, title: 'An internal hinge at the joint: every member end there is released' });
+  if (extra.settle) {
+    const holds = (r, d) => ({ free: [0, 0, 0], pin: [1, 1, 0], rollerY: [0, 1, 0], rollerX: [1, 0, 0], fixed: [1, 1, 1], guidedX: [0, 1, 1], guidedY: [1, 0, 1] }[r.support] || [0, 0, 0])[d];
+    columns.push({ key: 'dx', label: 'Settle Δx', quantity: 'disp', optional: true, placeholder: '0', enabledIf: (r) => holds(r, 0), title: 'Support movement, + right' },
+      { key: 'dy', label: 'Settle Δy', quantity: 'disp', optional: true, placeholder: '0', enabledIf: (r) => holds(r, 1), title: 'Support movement, + up (a settlement is negative)' },
+      { key: 'rot', label: 'Rotation', quantity: 'rotation', optional: true, placeholder: '0', enabledIf: (r) => holds(r, 2), title: 'Support rotation, + counterclockwise' });
+  }
   if (extra.loads) columns.push({ key: 'FX', label: 'FX', quantity: 'force', optional: true, title: '+ right' }, { key: 'FY', label: 'FY', quantity: 'force', optional: true, title: '+ up' });
   if (extra.loads && !truss) columns.push({ key: 'M', label: 'M', quantity: 'moment', optional: true, title: '+ counterclockwise' });
   return Object.assign({ key: 'joints', type: 'list', step, label: 'Joints', columns, view, minRows: 2, lenient: true, scroll: true, paste: true,

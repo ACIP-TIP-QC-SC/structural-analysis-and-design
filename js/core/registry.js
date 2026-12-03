@@ -93,6 +93,7 @@ const LOADERS = {
   'theory/truss': () => import('../modules/theory/truss.ui.js'),
   'theory/deflection': () => import('../modules/theory/deflection.ui.js'),
   'theory/influence': () => import('../modules/theory/influence.ui.js'),
+  'theory/indeterminate': () => import('../modules/theory/indeterminate.ui.js'),
   'matrix/truss': () => import('../modules/matrix/truss.ui.js'),
   'matrix/beam': () => import('../modules/matrix/beam.ui.js'),
   'matrix/frame': () => import('../modules/matrix/frame.ui.js'),

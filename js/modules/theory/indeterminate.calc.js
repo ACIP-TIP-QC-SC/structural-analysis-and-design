@@ -106,6 +106,14 @@ export function run(input) {
   // final values
   const endRows = md.members.filter((m) => m.type !== 'truss').map((m) => ({ cells: [m.id, J(m.i) + J(m.j) + ': ' + fmt(vals.Mend[J(m.i) + J(m.j)]), J(m.j) + J(m.i) + ': ' + fmt(vals.Mend[J(m.j) + J(m.i)]), u(vals.end[m.id].Vi, 'force'), u(vals.end[m.id].Vj, 'force')] }));
   if (endRows.length) ctx.tables.unshift({ title: 'Member end moments and shears', head: ['Member', 'M near-far (kN·m)', 'M far-near (kN·m)', 'V at i', 'V at j'], rows: endRows, note: 'End moments counterclockwise on the member +; shears with the beam convention (local +y on the part from end i).' });
+  if (endRows.length) {
+    const keys = Object.keys(vals.Mend);
+    ctx.tables.push({ title: 'Fixed-end moments, distribution factors and final end moments', head: ['End', 'FEM (kN·m)', 'DF', 'M (kN·m)'],
+      rows: keys.map((k) => ({ cells: [k, fmt(vals.FEM[k] || 0), vals.DF[k] != null ? fmt(vals.DF[k]) : '–', fmt(vals.Mend[k])] })), note: 'FEM with both ends clamped (loads and support settlements); DF from 4EI/L' + (input.modified ? ' (3EI/L toward a hinged end)' : '') + ' at the joints free to rotate.' });
+  }
+  if (got && got.table) got.table.runs.forEach((run) => ctx.tables.push({ title: 'Moment distribution: ' + run.title, head: ['Row'].concat(got.table.keys),
+    rows: [{ cells: ['DF'].concat(got.table.DF.map((x) => (x == null ? '–' : fmt(x)))) }].concat(run.rows.map((r) => ({ cells: [r.label].concat(r.vals.map((x) => (x == null || Math.abs(x) < 1e-12 ? '' : fmt(x)))) }))),
+    note: 'Counterclockwise on the member +. Balance: −(unbalanced moment) × DF; carry-over: ½ of the balance to the far end.' }));
   if (md.truss || md.members.some((m) => m.type === 'truss')) ctx.tables.push({ title: 'Member forces', head: ['Member', 'Force', ''], rows: md.members.map((m, k) => ({ cells: [m.id, u(Math.abs(el.N[k]), 'force'), Math.abs(el.N[k]) < 1e-9 ? 'Zero force' : el.N[k] > 0 ? 'Tension' : 'Compression'] })) });
   reactionUnknowns(md).forEach((r) => { const val = (el.reac[md.joints[r.joint].id] || {})[r.dir] || 0; out.results.push({ label: r.name + ' ' + arrowOf(r, val), symbol: '', value: Math.abs(val), q: r.dir === 'M' ? 'moment' : 'force' }); });
   out.verdict = verdictOf(out.checks);

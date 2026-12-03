@@ -866,4 +866,16 @@ export function influenceModel(inp, R) {
     note: (F ? 'Below the bridge: the influence line of ' + F.f.label + ' (blue +, red −). ' : '') + 'Press Play: the truck crosses, its wheels roll and a marker follows each axle on the line. Girders: ' + sectionNote(D, S) + '.'
   });
 }
+// ---- module 8: indeterminate structures. Beams and frames as module 2 (diagrams below the structure), trusses as
+// module 3; Play: the structure deflects (and sways) to the shape of the stiffness solve, exaggerated.
+export function indeterminateModel(inp, R) {
+  const D = R.diagram || {};
+  if (!D.joints || !D.members || !D.solved) return null;
+  const m = D.truss || !D.mem ? trussModel(inp, R) : shearMomentModel(inp, R);
+  if (!m) return null;
+  const sway = D.sway && D.sway.c && D.sway.c.length;
+  m.hud = (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Deflected shape from the stiffness solve' + (sway ? ', with the sidesway' : '') + ' (EI constant, exaggerated)'];
+  m.ampText = 'Displacements exaggerated (drawn to a fixed size).';
+  return m;
+}
 export { TUBE };

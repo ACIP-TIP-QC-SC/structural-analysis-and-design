@@ -1,0 +1,1367 @@
+{
+ "module": "theory/indeterminate",
+ "calc": "js/modules/theory/indeterminate.calc.js",
+ "cases": [
+  {
+   "id": "IN-1",
+   "name": "Test: Propped cantilever, uniform load (force method) (Kassimali Ex. 13.2, Fig. 13.4)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "force",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "B",
+      "x": 10,
+      "support": "rollerY"
+     }
+    ],
+    "loads": [
+     {
+      "type": "dist",
+      "x1": 0,
+      "x2": 10,
+      "w1": 24
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.M": 300,
+    "R.A.Ry": 150,
+    "R.B.Ry": 90
+   },
+   "expectRef": {
+    "det.degree": 1,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "Mend.AB": 300,
+    "Mend.BA": 0,
+    "FEM.AB": 200,
+    "FEM.BA": -200,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 150,
+    "end.AB.Mi": -300,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -90,
+    "end.AB.Mj": 0,
+    "mem.AB.Mmax": 168.75,
+    "mem.AB.Mmin": -300,
+    "Msup.A": -300,
+    "Msup.B": 0
+   },
+   "book": {
+    "R.A.M": 300,
+    "R.A.Ry": 150,
+    "R.B.Ry": 90
+   }
+  },
+  {
+   "id": "IN-10",
+   "name": "Test: Three-span beam, settlement of an interior support (moment distribution) (Kassimali Ex. 16.5, Fig. 16.11)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "moment-distribution",
+    "E": 70000000,
+    "I": 0.0007999999999999999,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "B",
+      "x": 8,
+      "support": "rollerY",
+      "dy": -0.02
+     },
+     {
+      "id": "C",
+      "x": 16,
+      "support": "rollerY"
+     },
+     {
+      "id": "D",
+      "x": 24,
+      "support": "fixed"
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "FEM.AB": 105,
+    "FEM.BA": 105,
+    "FEM.BC": -105,
+    "FEM.CB": -105,
+    "Mend.AB": 98,
+    "Mend.BA": 91,
+    "Mend.BC": -91,
+    "Mend.CB": -56,
+    "Mend.CD": 56,
+    "Mend.DC": 28
+   },
+   "expectRef": {
+    "det.degree": 5,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "R.A.Ry": 23.625,
+    "R.A.M": 98,
+    "R.B.Ry": -42,
+    "R.C.Ry": 28.875,
+    "R.D.Rx": 0,
+    "R.D.Ry": -10.5,
+    "R.D.M": 28,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 23.625,
+    "end.AB.Mi": -98,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": 23.625,
+    "end.AB.Mj": 91,
+    "mem.AB.Mmax": 91,
+    "mem.AB.Mmin": -98,
+    "end.BC.Ni": 0,
+    "end.BC.Vi": -18.375,
+    "end.BC.Mi": 91,
+    "end.BC.Nj": 0,
+    "end.BC.Vj": -18.375,
+    "end.BC.Mj": -56,
+    "mem.BC.Mmax": 91,
+    "mem.BC.Mmin": -56,
+    "FEM.CD": 0,
+    "FEM.DC": 0,
+    "end.CD.Ni": 0,
+    "end.CD.Vi": 10.5,
+    "end.CD.Mi": -56,
+    "end.CD.Nj": 0,
+    "end.CD.Vj": 10.5,
+    "end.CD.Mj": 28,
+    "mem.CD.Mmax": 28,
+    "mem.CD.Mmin": -56,
+    "DF.BC": 0.5,
+    "DF.BA": 0.5,
+    "DF.CD": 0.5,
+    "DF.CB": 0.5,
+    "Msup.A": -98,
+    "Msup.B": 91,
+    "Msup.C": -56,
+    "Msup.D": 28
+   },
+   "book": {
+    "FEM.AB": 105,
+    "FEM.BA": 105,
+    "FEM.BC": -105,
+    "FEM.CB": -105,
+    "Mend.AB": 98,
+    "Mend.BA": 91.1,
+    "Mend.BC": -91,
+    "Mend.CB": -56,
+    "Mend.CD": 56,
+    "Mend.DC": 28
+   }
+  },
+  {
+   "id": "IN-11",
+   "name": "Test: Two-span beam, different I (three-moment equation) (Kassimali App. D, Ex. D.1, Fig. D.3)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "three-moment",
+    "E": 1,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "support": "rollerY"
+     },
+     {
+      "id": "C",
+      "x": 11,
+      "support": "rollerY"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B",
+      "I": 2
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C",
+      "I": 1
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": 2,
+      "P": 150
+     },
+     {
+      "type": "point",
+      "x": 4,
+      "P": 100
+     },
+     {
+      "type": "dist",
+      "x1": 6,
+      "x2": 11,
+      "w1": 50
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "Msup.B": -189.323
+   },
+   "expectRef": {
+    "det.degree": 1,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "R.A.Ry": 101.78,
+    "R.B.Ry": 311.085,
+    "R.C.Ry": 87.1354,
+    "Mend.AB": 0,
+    "Mend.BA": -189.323,
+    "FEM.AB": 177.778,
+    "FEM.BA": -155.556,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 101.78,
+    "end.AB.Mi": 0,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -148.22,
+    "end.AB.Mj": -189.323,
+    "mem.AB.Mmax": 203.559,
+    "mem.AB.Mmin": -189.323,
+    "Mend.BC": 189.323,
+    "Mend.CB": 0,
+    "FEM.BC": 104.167,
+    "FEM.CB": -104.167,
+    "end.BC.Ni": 0,
+    "end.BC.Vi": 162.865,
+    "end.BC.Mi": -189.323,
+    "end.BC.Nj": 0,
+    "end.BC.Vj": -87.1354,
+    "end.BC.Mj": 0,
+    "mem.BC.Mmax": 75.9258,
+    "mem.BC.Mmin": -189.323,
+    "DF.BC": 0.375,
+    "DF.BA": 0.625,
+    "Msup.A": 0,
+    "Msup.C": 0
+   },
+   "book": {
+    "Msup.B": -189.32
+   }
+  },
+  {
+   "id": "IN-12",
+   "name": "Test: Three-span beam with settlements of all supports (three-moment equation) (Kassimali App. D, Ex. D.2, Fig. D.4)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "three-moment",
+    "E": 200000000,
+    "I": 0.0007,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin",
+      "dy": -0.01
+     },
+     {
+      "id": "B",
+      "x": 10,
+      "support": "rollerY",
+      "dy": -0.05
+     },
+     {
+      "id": "C",
+      "x": 20,
+      "support": "rollerY",
+      "dy": -0.02
+     },
+     {
+      "id": "D",
+      "x": 30,
+      "support": "rollerY",
+      "dy": -0.04
+     }
+    ],
+    "loads": [
+     {
+      "type": "dist",
+      "x1": 0,
+      "x2": 30,
+      "w1": 30
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "Msup.B": -115.2,
+    "Msup.C": -451.2,
+    "R.A.Ry": 138.48,
+    "R.B.Ry": 277.92,
+    "R.C.Ry": 378.72,
+    "R.D.Ry": 104.88
+   },
+   "expectRef": {
+    "det.degree": 2,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "Mend.AB": 0,
+    "Mend.BA": -115.2,
+    "FEM.AB": 586,
+    "FEM.BA": 86,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 138.48,
+    "end.AB.Mi": 0,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -161.52,
+    "end.AB.Mj": -115.2,
+    "mem.AB.Mmax": 319.612,
+    "mem.AB.Mmin": -115.2,
+    "Mend.BC": 115.2,
+    "Mend.CB": -451.2,
+    "FEM.BC": -2,
+    "FEM.CB": -502,
+    "end.BC.Ni": 0,
+    "end.BC.Vi": 116.4,
+    "end.BC.Mi": -115.2,
+    "end.BC.Nj": 0,
+    "end.BC.Vj": -183.6,
+    "end.BC.Mj": -451.2,
+    "mem.BC.Mmax": 110.616,
+    "mem.BC.Mmin": -451.2,
+    "Mend.CD": 451.2,
+    "Mend.DC": 0,
+    "FEM.CD": 418,
+    "FEM.DC": -82,
+    "end.CD.Ni": 0,
+    "end.CD.Vi": 195.12,
+    "end.CD.Mi": -451.2,
+    "end.CD.Nj": 0,
+    "end.CD.Vj": -104.88,
+    "end.CD.Mj": 0,
+    "mem.CD.Mmax": 183.33,
+    "mem.CD.Mmin": -451.2,
+    "DF.BC": 0.5,
+    "DF.BA": 0.5,
+    "DF.CD": 0.5,
+    "DF.CB": 0.5,
+    "Msup.A": 0,
+    "Msup.D": 0
+   },
+   "book": {
+    "Msup.B": -115.2,
+    "Msup.C": -451.2,
+    "R.A.Ry": 138.5,
+    "R.B.Ry": 277.9,
+    "R.C.Ry": 378.7,
+    "R.D.Ry": 104.9
+   }
+  },
+  {
+   "id": "IN-2",
+   "name": "Test: Two-span beam with different I (force method) (Kassimali Ex. 13.3, Fig. 13.5)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "force",
+    "E": 200000000,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 10,
+      "support": "rollerY"
+     },
+     {
+      "id": "D",
+      "x": 20,
+      "support": "rollerY"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B",
+      "I": 0.0007
+     },
+     {
+      "id": "BD",
+      "i": "B",
+      "j": "D",
+      "I": 0.0014
+     }
+    ],
+    "loads": [
+     {
+      "type": "dist",
+      "x1": 0,
+      "x2": 20,
+      "w1": 15
+     },
+     {
+      "type": "point",
+      "x": 15,
+      "P": 60
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Ry": 52.5,
+    "R.B.Ry": 225,
+    "R.D.Ry": 82.5
+   },
+   "expectRef": {
+    "det.degree": 1,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "Mend.AB": 0,
+    "Mend.BA": -225,
+    "FEM.AB": 125,
+    "FEM.BA": -125,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 52.5,
+    "end.AB.Mi": 0,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -97.5,
+    "end.AB.Mj": -225,
+    "mem.AB.Mmax": 91.875,
+    "mem.AB.Mmin": -225,
+    "Mend.BD": 225,
+    "Mend.DB": 0,
+    "FEM.BD": 200,
+    "FEM.DB": -200,
+    "end.BD.Ni": 0,
+    "end.BD.Vi": 127.5,
+    "end.BD.Mi": -225,
+    "end.BD.Nj": 0,
+    "end.BD.Vj": -82.5,
+    "end.BD.Mj": 0,
+    "mem.BD.Mmax": 225,
+    "mem.BD.Mmin": -225,
+    "DF.BD": 0.666667,
+    "DF.BA": 0.333333,
+    "Msup.A": 0,
+    "Msup.B": -225,
+    "Msup.D": 0
+   },
+   "book": {
+    "R.A.Ry": 52.5,
+    "R.B.Ry": 225,
+    "R.D.Ry": 82.5
+   }
+  },
+  {
+   "id": "IN-3",
+   "name": "Test: Truss with two pinned supports (force method) (Kassimali Ex. 13.4, Fig. 13.6)",
+   "method": null,
+   "input": {
+    "mode": "truss",
+    "method": "force",
+    "E": 200000000,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "y": 0,
+      "support": "free",
+      "FY": -100
+     },
+     {
+      "id": "C",
+      "x": 12,
+      "y": 0,
+      "support": "free",
+      "FY": -100
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "E",
+      "x": 6,
+      "y": 4.5,
+      "support": "free"
+     },
+     {
+      "id": "F",
+      "x": 12,
+      "y": 4.5,
+      "support": "free",
+      "FX": 120
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B",
+      "A": 0.004
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C",
+      "A": 0.004
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D",
+      "A": 0.004
+     },
+     {
+      "id": "EF",
+      "i": "E",
+      "j": "F",
+      "A": 0.004
+     },
+     {
+      "id": "AE",
+      "i": "A",
+      "j": "E",
+      "A": 0.004
+     },
+     {
+      "id": "FD",
+      "i": "F",
+      "j": "D",
+      "A": 0.004
+     },
+     {
+      "id": "BE",
+      "i": "B",
+      "j": "E",
+      "A": 0.0025
+     },
+     {
+      "id": "CF",
+      "i": "C",
+      "j": "F",
+      "A": 0.0025
+     },
+     {
+      "id": "BF",
+      "i": "B",
+      "j": "F",
+      "A": 0.0025
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Rx": 66.6667,
+    "R.A.Ry": 70,
+    "R.D.Rx": -186.667,
+    "R.D.Ry": 130,
+    "N.AB": 26.6667,
+    "N.BC": -13.3333,
+    "N.CD": -13.3333,
+    "N.AE": -116.667,
+    "N.EF": -93.3333,
+    "N.FD": -216.667,
+    "N.BE": 70,
+    "N.BF": 50,
+    "N.CF": 100
+   },
+   "expectRef": {
+    "det.degree": 1,
+    "det.status": "indeterminate"
+   },
+   "book": {
+    "R.A.Rx": 66.67,
+    "R.A.Ry": 70,
+    "R.D.Rx": 186.67,
+    "R.D.Ry": 130,
+    "N.AB": 26.67,
+    "N.BC": 13.33,
+    "N.CD": 13.33,
+    "N.AE": 116.67,
+    "N.EF": 93.33,
+    "N.FD": 216.67,
+    "N.BE": 70,
+    "N.BF": 50,
+    "N.CF": 100
+   },
+   "bookAbs": true
+  },
+  {
+   "id": "IN-4",
+   "name": "Test: Frame with two pinned supports (force method) (Kassimali Ex. 13.5, Fig. 13.7)",
+   "method": null,
+   "input": {
+    "mode": "frame",
+    "method": "force",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "pin"
+     },
+     {
+      "id": "B",
+      "x": 0,
+      "y": 6,
+      "support": "free"
+     },
+     {
+      "id": "C",
+      "x": 9,
+      "y": 6,
+      "support": "pin"
+     }
+    ],
+    "members": [
+     {
+      "id": "AB",
+      "i": "A",
+      "j": "B"
+     },
+     {
+      "id": "BC",
+      "i": "B",
+      "j": "C"
+     }
+    ],
+    "loads": [
+     {
+      "member": "BC",
+      "type": "dist",
+      "w1": 50
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Rx": 50.625,
+    "R.A.Ry": 258.75,
+    "R.C.Rx": -50.625,
+    "R.C.Ry": 191.25,
+    "end.BC.Mi": -303.75
+   },
+   "expectRef": {
+    "det.degree": 1,
+    "det.status": "indeterminate",
+    "Mend.AB": 0,
+    "Mend.BA": -303.75,
+    "FEM.AB": 0,
+    "FEM.BA": 0,
+    "end.AB.Ni": -258.75,
+    "end.AB.Vi": -50.625,
+    "end.AB.Mi": 0,
+    "end.AB.Nj": -258.75,
+    "end.AB.Vj": -50.625,
+    "end.AB.Mj": -303.75,
+    "mem.AB.Mmax": 0,
+    "mem.AB.Mmin": -303.75,
+    "Mend.BC": 303.75,
+    "Mend.CB": 0,
+    "FEM.BC": 337.5,
+    "FEM.CB": -337.5,
+    "end.BC.Ni": -50.625,
+    "end.BC.Vi": 258.75,
+    "end.BC.Nj": -50.625,
+    "end.BC.Vj": -191.25,
+    "end.BC.Mj": 0,
+    "mem.BC.Mmax": 365.766,
+    "mem.BC.Mmin": -303.75,
+    "DF.BC": 0.4,
+    "DF.BA": 0.6
+   },
+   "book": {
+    "R.A.Rx": 50.63,
+    "R.A.Ry": 258.75,
+    "R.C.Rx": 50.63,
+    "R.C.Ry": 191.25,
+    "end.BC.Mi": 303.75
+   },
+   "bookAbs": true
+  },
+  {
+   "id": "IN-5",
+   "name": "Test: Three-span beam, fixed ends, triangular and uniform load (slope-deflection) (Kassimali Ex. 15.2, Fig. 15.6)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "slope-deflection",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "support": "rollerY"
+     },
+     {
+      "id": "C",
+      "x": 12,
+      "support": "rollerY"
+     },
+     {
+      "id": "D",
+      "x": 18,
+      "support": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "dist",
+      "x1": 0,
+      "x2": 6,
+      "w1": 0,
+      "w2": 27
+     },
+     {
+      "type": "dist",
+      "x1": 6,
+      "x2": 12,
+      "w1": 27
+     },
+     {
+      "type": "dist",
+      "x1": 12,
+      "x2": 18,
+      "w1": 27,
+      "w2": 0
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "Mend.AB": 21.6,
+    "Mend.BA": -70.2,
+    "Mend.BC": 70.2,
+    "Mend.CB": -70.2,
+    "Mend.CD": 70.2,
+    "Mend.DC": -21.6,
+    "R.B.Ry": 143.1,
+    "R.A.Ry": 18.9
+   },
+   "expectRef": {
+    "det.degree": 5,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "R.A.M": 21.6,
+    "R.C.Ry": 143.1,
+    "R.D.Rx": 0,
+    "R.D.Ry": 18.9,
+    "R.D.M": -21.6,
+    "FEM.AB": 32.4,
+    "FEM.BA": -48.6,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 18.9,
+    "end.AB.Mi": -21.6,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -62.1,
+    "end.AB.Mj": -70.2,
+    "mem.AB.Mmax": 14.9183,
+    "mem.AB.Mmin": -70.2,
+    "FEM.BC": 81,
+    "FEM.CB": -81,
+    "end.BC.Ni": 0,
+    "end.BC.Vi": 81,
+    "end.BC.Mi": -70.2,
+    "end.BC.Nj": 0,
+    "end.BC.Vj": -81,
+    "end.BC.Mj": -70.2,
+    "mem.BC.Mmax": 51.3,
+    "mem.BC.Mmin": -70.2,
+    "FEM.CD": 48.6,
+    "FEM.DC": -32.4,
+    "end.CD.Ni": 0,
+    "end.CD.Vi": 62.1,
+    "end.CD.Mi": -70.2,
+    "end.CD.Nj": 0,
+    "end.CD.Vj": -18.9,
+    "end.CD.Mj": -21.6,
+    "mem.CD.Mmax": 14.9183,
+    "mem.CD.Mmin": -70.2,
+    "DF.BC": 0.5,
+    "DF.BA": 0.5,
+    "DF.CD": 0.5,
+    "DF.CB": 0.5,
+    "Msup.A": -21.6,
+    "Msup.B": -70.2,
+    "Msup.C": -70.2,
+    "Msup.D": -21.6
+   },
+   "book": {
+    "Mend.AB": 21.6,
+    "Mend.BA": -70.2,
+    "Mend.BC": 70.2,
+    "Mend.CB": -70.2,
+    "Mend.CD": 70.2,
+    "Mend.DC": -21.6,
+    "R.B.Ry": 143.1,
+    "R.A.Ry": 18.9
+   }
+  },
+  {
+   "id": "IN-6",
+   "name": "Test: Frame without sidesway (slope-deflection) (Kassimali Ex. 15.8, Fig. 15.13)",
+   "method": null,
+   "input": {
+    "mode": "frame",
+    "method": "slope-deflection",
+    "E": 200000000,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "C",
+      "x": 0,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 6,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "y": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "E",
+      "x": 12,
+      "y": 4,
+      "support": "pin"
+     }
+    ],
+    "members": [
+     {
+      "id": "AC",
+      "i": "A",
+      "j": "C",
+      "I": 0.0003
+     },
+     {
+      "id": "BD",
+      "i": "B",
+      "j": "D",
+      "I": 0.0003
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D",
+      "I": 0.0006
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E",
+      "I": 0.0006
+     }
+    ],
+    "loads": [
+     {
+      "member": "AC",
+      "type": "point",
+      "a": 2,
+      "P": 200,
+      "angle": 0
+     },
+     {
+      "member": "CD",
+      "type": "dist",
+      "w1": 50
+     },
+     {
+      "member": "DE",
+      "type": "dist",
+      "w1": 50
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "Mend.AC": 92.0456,
+    "Mend.CA": -115.909,
+    "Mend.BD": -9.65897,
+    "Mend.DB": -19.3181,
+    "Mend.CD": 115.909,
+    "Mend.DC": -186.364,
+    "Mend.DE": 205.682,
+    "R.A.Rx": -94.0342,
+    "R.A.Ry": 138.258,
+    "R.B.Rx": 7.24426,
+    "R.B.Ry": 346.023,
+    "R.E.Rx": -113.21,
+    "R.E.Ry": 115.72
+   },
+   "expectRef": {
+    "det.degree": 5,
+    "det.status": "indeterminate",
+    "R.A.M": 92.0456,
+    "R.B.M": -9.65897,
+    "FEM.AC": 100,
+    "FEM.CA": -100,
+    "end.AC.Ni": -138.258,
+    "end.AC.Vi": 94.0342,
+    "end.AC.Mi": -92.0456,
+    "end.AC.Nj": -138.258,
+    "end.AC.Vj": -105.966,
+    "end.AC.Mj": -115.909,
+    "mem.AC.Mmax": 96.0227,
+    "mem.AC.Mmin": -115.909,
+    "FEM.BD": 0,
+    "FEM.DB": 0,
+    "end.BD.Ni": -346.023,
+    "end.BD.Vi": -7.24426,
+    "end.BD.Mi": 9.65897,
+    "end.BD.Nj": -346.023,
+    "end.BD.Vj": -7.24426,
+    "end.BD.Mj": -19.3181,
+    "mem.BD.Mmax": 9.65897,
+    "mem.BD.Mmin": -19.3181,
+    "FEM.CD": 150,
+    "FEM.DC": -150,
+    "end.CD.Ni": -105.966,
+    "end.CD.Vi": 138.258,
+    "end.CD.Mi": -115.909,
+    "end.CD.Nj": -105.966,
+    "end.CD.Vj": -161.742,
+    "end.CD.Mj": -186.364,
+    "mem.CD.Mmax": 75.2425,
+    "mem.CD.Mmin": -186.364,
+    "Mend.ED": 0,
+    "FEM.DE": 150,
+    "FEM.ED": -150,
+    "end.DE.Ni": -113.21,
+    "end.DE.Vi": 184.28,
+    "end.DE.Mi": -205.682,
+    "end.DE.Nj": -113.21,
+    "end.DE.Vj": -115.72,
+    "end.DE.Mj": 0,
+    "mem.DE.Mmax": 133.911,
+    "mem.DE.Mmin": -205.682,
+    "DF.CD": 0.571429,
+    "DF.CA": 0.428571,
+    "DF.DE": 0.363636,
+    "DF.DB": 0.272727,
+    "DF.DC": 0.363636
+   },
+   "book": {
+    "Mend.AC": 92,
+    "Mend.CA": -115.9,
+    "Mend.BD": -9.7,
+    "Mend.DB": -19.3,
+    "Mend.CD": 115.9,
+    "Mend.DC": -186.4,
+    "Mend.DE": 205.7,
+    "R.A.Rx": -94.03,
+    "R.A.Ry": 138.25,
+    "R.B.Rx": 7.25,
+    "R.B.Ry": 346.03,
+    "R.E.Rx": -113.23,
+    "R.E.Ry": 115.72
+   }
+  },
+  {
+   "id": "IN-7",
+   "name": "Test: Frame of IN-6 under an 18 mm settlement of support B only (Kassimali Ex. 15.9, Fig. 15.15)",
+   "method": null,
+   "input": {
+    "mode": "frame",
+    "method": "slope-deflection",
+    "E": 200000000,
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "C",
+      "x": 0,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 6,
+      "y": 4,
+      "support": "free"
+     },
+     {
+      "id": "B",
+      "x": 6,
+      "y": 0,
+      "support": "fixed",
+      "dy": -0.018
+     },
+     {
+      "id": "E",
+      "x": 12,
+      "y": 4,
+      "support": "pin"
+     }
+    ],
+    "members": [
+     {
+      "id": "AC",
+      "i": "A",
+      "j": "C",
+      "I": 0.0003
+     },
+     {
+      "id": "BD",
+      "i": "B",
+      "j": "D",
+      "I": 0.0003
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D",
+      "I": 0.0006
+     },
+     {
+      "id": "DE",
+      "i": "D",
+      "j": "E",
+      "I": 0.0006
+     }
+    ],
+    "loads": [],
+    "units": "SI"
+   },
+   "expect": {
+    "Mend.AC": -73.6362,
+    "Mend.CA": -147.273,
+    "Mend.BD": -12.2727,
+    "Mend.DB": -24.5454,
+    "Mend.CD": 147.273,
+    "Mend.DC": 229.091,
+    "Mend.DE": -204.545
+   },
+   "expectRef": {
+    "det.degree": 5,
+    "det.status": "indeterminate",
+    "R.A.Rx": 55.2272,
+    "R.A.Ry": 62.7272,
+    "R.A.M": -73.6362,
+    "R.B.Rx": 9.20451,
+    "R.B.Ry": -96.8181,
+    "R.B.M": -12.2727,
+    "R.E.Rx": -64.4317,
+    "R.E.Ry": 34.0909,
+    "FEM.AC": 0,
+    "FEM.CA": 0,
+    "end.AC.Ni": -62.7272,
+    "end.AC.Vi": -55.2272,
+    "end.AC.Mi": 73.6362,
+    "end.AC.Nj": -62.7272,
+    "end.AC.Vj": -55.2272,
+    "end.AC.Mj": -147.273,
+    "mem.AC.Mmax": 73.6362,
+    "mem.AC.Mmin": -147.273,
+    "FEM.BD": 0,
+    "FEM.DB": 0,
+    "end.BD.Ni": 96.8181,
+    "end.BD.Vi": -9.20451,
+    "end.BD.Mi": 12.2727,
+    "end.BD.Nj": 96.8181,
+    "end.BD.Vj": -9.20451,
+    "end.BD.Mj": -24.5454,
+    "mem.BD.Mmax": 12.2727,
+    "mem.BD.Mmin": -24.5454,
+    "FEM.CD": 0,
+    "FEM.DC": 0,
+    "end.CD.Ni": -55.2272,
+    "end.CD.Vi": 62.7272,
+    "end.CD.Mi": -147.273,
+    "end.CD.Nj": -55.2272,
+    "end.CD.Vj": 62.7272,
+    "end.CD.Mj": 229.091,
+    "mem.CD.Mmax": 229.091,
+    "mem.CD.Mmin": -147.273,
+    "Mend.ED": 0,
+    "FEM.DE": 0,
+    "FEM.ED": 0,
+    "end.DE.Ni": -64.4317,
+    "end.DE.Vi": -34.0909,
+    "end.DE.Mi": 204.545,
+    "end.DE.Nj": -64.4317,
+    "end.DE.Vj": -34.0909,
+    "end.DE.Mj": 0,
+    "mem.DE.Mmax": 204.545,
+    "mem.DE.Mmin": 0,
+    "DF.CD": 0.571429,
+    "DF.CA": 0.428571,
+    "DF.DE": 0.363636,
+    "DF.DB": 0.272727,
+    "DF.DC": 0.363636
+   },
+   "book": {
+    "Mend.AC": -73.7,
+    "Mend.CA": -147.3,
+    "Mend.BD": -12.3,
+    "Mend.DB": -24.5,
+    "Mend.CD": 147.3,
+    "Mend.DC": 229,
+    "Mend.DE": -204.5
+   }
+  },
+  {
+   "id": "IN-8",
+   "name": "Test: Frame with sidesway, columns of unequal height (slope-deflection) (Kassimali Ex. 15.10, Fig. 15.17)",
+   "method": null,
+   "input": {
+    "mode": "frame",
+    "method": "slope-deflection",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "y": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "C",
+      "x": 0,
+      "y": 7,
+      "support": "free"
+     },
+     {
+      "id": "D",
+      "x": 7,
+      "y": 7,
+      "support": "free"
+     },
+     {
+      "id": "B",
+      "x": 7,
+      "y": 2,
+      "support": "fixed"
+     }
+    ],
+    "members": [
+     {
+      "id": "AC",
+      "i": "A",
+      "j": "C"
+     },
+     {
+      "id": "CD",
+      "i": "C",
+      "j": "D"
+     },
+     {
+      "id": "BD",
+      "i": "B",
+      "j": "D"
+     }
+    ],
+    "loads": [
+     {
+      "member": "CD",
+      "type": "point",
+      "a": 3,
+      "P": 40
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "Mend.AC": -14.544,
+    "Mend.CA": -26.0131,
+    "Mend.BD": 7.64745,
+    "Mend.DB": 21.3219,
+    "Mend.CD": 26.0131,
+    "Mend.DC": -21.3219
+   },
+   "expectRef": {
+    "det.degree": 3,
+    "det.status": "indeterminate",
+    "R.A.Rx": 5.79387,
+    "R.A.Ry": 23.5273,
+    "R.A.M": -14.544,
+    "R.B.Rx": -5.79387,
+    "R.B.Ry": 16.4727,
+    "R.B.M": 7.64745,
+    "FEM.AC": 0,
+    "FEM.CA": 0,
+    "end.AC.Ni": -23.5273,
+    "end.AC.Vi": -5.79387,
+    "end.AC.Mi": 14.544,
+    "end.AC.Nj": -23.5273,
+    "end.AC.Vj": -5.79387,
+    "end.AC.Mj": -26.0131,
+    "mem.AC.Mmax": 14.544,
+    "mem.AC.Mmin": -26.0131,
+    "FEM.CD": 39.1837,
+    "FEM.DC": -29.3878,
+    "end.CD.Ni": -5.79387,
+    "end.CD.Vi": 23.5273,
+    "end.CD.Mi": -26.0131,
+    "end.CD.Nj": -5.79387,
+    "end.CD.Vj": -16.4727,
+    "end.CD.Mj": -21.3219,
+    "mem.CD.Mmax": 44.5689,
+    "mem.CD.Mmin": -26.0131,
+    "FEM.BD": 0,
+    "FEM.DB": 0,
+    "end.BD.Ni": -16.4727,
+    "end.BD.Vi": 5.79387,
+    "end.BD.Mi": -7.64745,
+    "end.BD.Nj": -16.4727,
+    "end.BD.Vj": 5.79387,
+    "end.BD.Mj": 21.3219,
+    "mem.BD.Mmax": 21.3219,
+    "mem.BD.Mmin": -7.64745,
+    "DF.CD": 0.5,
+    "DF.CA": 0.5,
+    "DF.DC": 0.416667,
+    "DF.DB": 0.583333
+   },
+   "book": {
+    "Mend.AC": -14.6,
+    "Mend.CA": -26,
+    "Mend.BD": 7.7,
+    "Mend.DB": 21.3,
+    "Mend.CD": 26,
+    "Mend.DC": -21.3
+   }
+  },
+  {
+   "id": "IN-9",
+   "name": "Test: Two-span beam, fixed ends (moment distribution) (Kassimali Ex. 16.1, Fig. 16.7)",
+   "method": null,
+   "input": {
+    "mode": "beam",
+    "method": "moment-distribution",
+    "joints": [
+     {
+      "id": "A",
+      "x": 0,
+      "support": "fixed"
+     },
+     {
+      "id": "B",
+      "x": 5,
+      "support": "rollerY"
+     },
+     {
+      "id": "C",
+      "x": 11,
+      "support": "fixed"
+     }
+    ],
+    "loads": [
+     {
+      "type": "point",
+      "x": 2,
+      "P": 90
+     },
+     {
+      "type": "dist",
+      "x1": 5,
+      "x2": 11,
+      "w1": 50
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "DF.BA": 0.545455,
+    "DF.BC": 0.454545,
+    "FEM.AB": 64.8,
+    "FEM.BA": -43.2,
+    "FEM.BC": 150,
+    "FEM.CB": -150,
+    "Mend.CB": -174.273
+   },
+   "expectRef": {
+    "det.degree": 4,
+    "det.status": "indeterminate",
+    "R.A.Rx": 0,
+    "R.A.Ry": 40.8436,
+    "R.A.M": 35.6727,
+    "R.B.Ry": 187.02,
+    "R.C.Rx": 0,
+    "R.C.Ry": 162.136,
+    "R.C.M": -174.273,
+    "Mend.AB": 35.6727,
+    "Mend.BA": -101.455,
+    "end.AB.Ni": 0,
+    "end.AB.Vi": 40.8436,
+    "end.AB.Mi": -35.6727,
+    "end.AB.Nj": 0,
+    "end.AB.Vj": -49.1564,
+    "end.AB.Mj": -101.455,
+    "mem.AB.Mmax": 46.0145,
+    "mem.AB.Mmin": -101.455,
+    "Mend.BC": 101.455,
+    "end.BC.Ni": 0,
+    "end.BC.Vi": 137.864,
+    "end.BC.Mi": -101.455,
+    "end.BC.Nj": 0,
+    "end.BC.Vj": -162.136,
+    "end.BC.Mj": -174.273,
+    "mem.BC.Mmax": 88.6093,
+    "mem.BC.Mmin": -174.273,
+    "Msup.A": -35.6727,
+    "Msup.B": -101.455,
+    "Msup.C": -174.273
+   },
+   "book": {
+    "DF.BA": 0.545,
+    "DF.BC": 0.455,
+    "FEM.AB": 64.8,
+    "FEM.BA": -43.2,
+    "FEM.BC": 150,
+    "FEM.CB": -150,
+    "Mend.CB": -174.3
+   }
+  }
+ ]
+}

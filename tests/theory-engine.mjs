@@ -81,5 +81,16 @@ export async function theoryTests() {
     t(p.test + ': ordinates at the kinks = direct solves', worst < 1e-9, 'largest difference ' + worst.toExponential(2));
     t(p.test + ': area = response to a unit uniform load', worstA < 1e-6, 'largest difference ' + worstA.toExponential(2));
   });
+  // T4: every indeterminate preset through every method of its mode: the method's answer agrees with the
+  // stiffness solve (4.13, 11.2)
+  const ind = await imp('js/modules/theory/indeterminate.calc.js');
+  const inp4 = (await imp('presets/theory-indeterminate.js')).default;
+  inp4.forEach((p) => {
+    ind.METHODS[p.mode].forEach(([meth]) => {
+      const r = ind.run(Object.assign({ mode: p.mode }, p.inputs, { method: meth }));
+      const ag = r.result.checks.find((c) => /agrees with the stiffness method/.test(c.name));
+      t(p.test + ' ' + meth + ': the method agrees with the stiffness method', ag && ag.dc < 1, ag ? 'D/C ' + ag.dc : r.result.warnings.join(' '));
+    });
+  });
   return out;
 }

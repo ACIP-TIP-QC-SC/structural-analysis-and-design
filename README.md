@@ -294,6 +294,12 @@ from boxes and cylinders (axles at the spacings typed, dual wheels above 100 kN)
 deflects under it from stiffness solves precomputed along the trip, and the influence line stands behind the
 structure with a marker under each axle.
 
+**Indeterminate structures.** The stiffness solve gives the answers; the force method (redundants chosen so the
+primary structure stays stable, or typed), the three-moment equation, slope-deflection (sway unknowns from the
+independent joint translations with inextensible members; shear equations by virtual work) and moment distribution
+(with the sidesway correction and a step player over the distribution table) each reach them by their own route and
+are checked. `tests/theory-engine.mjs` runs every preset through every method.
+
 **3D views.** Members are real AISC sections drawn to scale (a W shape about L/20 deep with its web in the plane of
 bending; truss bars double angles back to back on gusset plates with bolts), supports are drawn as their boundary
 condition (pedestal, base plate, clevis and pin; rollers under a bearing plate; members built into a concrete block),
