@@ -130,6 +130,7 @@ export function structureSvg(D, o, opts = {}) {
   }
   // hinges: internal hinges at joints, and member-end releases away from a hinged joint
   J.forEach((j) => { if (j.hinge) svg.add(circle(X(j.x), Y(j.y), 5.5, 'mx-hinge')); });
+  (D.hingeMarks || []).forEach(([hx, hy]) => { svg.add(circle(X(hx), Y(hy), 5, 'mx-hinge')); P.block([X(hx) - 6, Y(hy) - 6, 12, 12]); });     // assumed hinges (approximate analysis)
   M.forEach((m) => {
     if (m.type === 'truss') return;
     const a = J[m.i], b = J[m.j], dx = X(b.x) - X(a.x), dy = Y(b.y) - Y(a.y), Ln = Math.hypot(dx, dy) || 1;

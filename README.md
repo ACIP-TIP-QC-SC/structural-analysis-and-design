@@ -300,6 +300,14 @@ independent joint translations with inextensible members; shear equations by vir
 (with the sidesway correction and a step player over the distribution table) each reach them by their own route and
 are checked. `tests/theory-engine.mjs` runs every preset through every method.
 
+**Approximate analysis; cables and arches.** `approx.js` splits each member at its assumed inflection points (0.1 L
+and 0.9 L of each girder for vertical loads; the middle of every member for the portal and cantilever methods), adds
+the method's assumption rows to the equilibrium matrix (interior columns twice the shear of exterior ones; column
+axial forces in proportion to the distance from the centroid of the column areas) and solves by least squares,
+checking the residual. `cables.js` gives the cable shape y = chord − M/H through the known sag, the parabolic cable
+under a uniform load, and the three-hinged arch (parabolic or circular) with N, V and M at any section and its
+thrust line.
+
 **3D views.** Members are real AISC sections drawn to scale (a W shape about L/20 deep with its web in the plane of
 bending; truss bars double angles back to back on gusset plates with bolts), supports are drawn as their boundary
 condition (pedestal, base plate, clevis and pin; rollers under a bearing plate; members built into a concrete block),

@@ -124,7 +124,8 @@ export function drawShearMoment(result, o, state) {
     parts.push(beamPanel(D, o, L, 2, 'Shear diagram (V)'), beamPanel(D, o, L, 3, 'Bending moment diagram (M, sagging +)'), beamShape(D, o, L));
     if (D.mem.some((m) => m.st.some((s) => Math.abs(s[1]) > 1e-9))) parts.push(beamPanel(D, o, L, 1, 'Axial force diagram (N, tension +)', { areas: false }));
   } else {
-    parts.push(framePanel(D, o, 3, 'Bending moment diagram, drawn on the ' + (state && state.mside === 'tension' ? 'tension' : 'compression') + ' side', state && state.mside), framePanel(D, o, 2, 'Shear diagram (V)'), framePanel(D, o, 1, 'Axial force diagram (N, tension +)'), frameShape(D, o));
+    parts.push(framePanel(D, o, 3, 'Bending moment diagram, drawn on the ' + (state && state.mside === 'tension' ? 'tension' : 'compression') + ' side', state && state.mside), framePanel(D, o, 2, 'Shear diagram (V)'), framePanel(D, o, 1, 'Axial force diagram (N, tension +)'));
+    if (D.curves && D.curves.some(Boolean)) parts.push(frameShape(D, o));
   }
   // stack the panels into one SVG (nested svg elements keep each panel's own viewBox)
   let y = 0;

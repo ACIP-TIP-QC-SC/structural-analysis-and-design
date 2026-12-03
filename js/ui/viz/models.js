@@ -8,7 +8,7 @@
 // Stress values are illustrative (simple elastic distributions driven by the computed results).
 // The failure load is the design load divided by the governing demand/capacity ratio.
 
-import { determinacyModel, shearMomentModel, trussModel, deflectionModel, influenceModel, indeterminateModel } from '../../modules/theory/viz.js';
+import { determinacyModel, shearMomentModel, trussModel, deflectionModel, influenceModel, indeterminateModel, approximateModel, cablesArchesModel } from '../../modules/theory/viz.js';
 import { geomPoints, geomPad, TUBE, hoop, crossTie, helix, extX, extY, EXT, steelSection, inWeb, shapeType, bolt, filletWeld, hookedBar, rect as rect2, circle as circle2, extUp } from './geom.js';
 
 const PI = Math.PI;
@@ -1839,6 +1839,8 @@ const BUILD = {
   'theory/deflection': deflectionModel,
   'theory/influence': influenceModel,
   'theory/indeterminate': indeterminateModel,
+  'theory/approximate': approximateModel,
+  'theory/cables-arches': cablesArchesModel,
   'rc/beam-flexure': (I, R, mode) => rcBeam(I, R, mode, {}),
   'rc/shear-torsion': shearTorsion,
   'rc/one-way-slab': oneWaySlab,

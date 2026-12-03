@@ -1,0 +1,178 @@
+{
+ "module": "theory/cables-arches",
+ "calc": "js/modules/theory/cables-arches.calc.js",
+ "cases": [
+  {
+   "id": "CA-1",
+   "name": "Test: Cable with two point loads and one known sag (Hibbeler Ex. 5.1, Fig. 5-2)",
+   "method": null,
+   "input": {
+    "mode": "cable-points",
+    "A": [
+     0,
+     0
+    ],
+    "B": [
+     5.5,
+     -2
+    ],
+    "labelA": "A",
+    "labelB": "D",
+    "points": [
+     {
+      "label": "B",
+      "x": 2,
+      "P": 3
+     },
+     {
+      "label": "C",
+      "x": 4,
+      "P": 8,
+      "y": -4
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "cab.T.CD": 6.78571,
+    "cab.T.BC": 4.81547,
+    "cab.T.AB": 6.90053,
+    "cab.y.B": -2.73684
+   },
+   "expectRef": {
+    "cab.H": 4.07143,
+    "cab.y.C": -4,
+    "cab.Tmax": 6.90053
+   },
+   "book": {
+    "cab.T.CD": 6.79,
+    "cab.T.BC": 4.82,
+    "cab.T.AB": 6.9,
+    "cab.y.B": -2.74
+   }
+  },
+  {
+   "id": "CA-2",
+   "name": "Test: Cable under a uniform load per horizontal length, supports at different levels (Hibbeler Ex. 5.2, Fig. 5-5 (converted to SI))",
+   "method": null,
+   "input": {
+    "mode": "cable-uniform",
+    "A": [
+     0,
+     12.192
+    ],
+    "B": [
+     30.48,
+     6.096
+    ],
+    "w": 12.40481745406824,
+    "ylow": 0,
+    "units": "SI"
+   },
+   "expect": {
+    "cab.T.A": 274.513,
+    "cab.T.low": 162.179,
+    "cab.T.B": 225.455
+   },
+   "expectRef": {
+    "cab.H": 162.179,
+    "cab.x0": 17.8548,
+    "cab.Tmax": 274.513
+   },
+   "book": {
+    "cab.T.A": 274.45527272000004,
+    "cab.T.low": 162.3600884,
+    "cab.T.B": 225.52483512
+   }
+  },
+  {
+   "id": "CA-3",
+   "name": "Test: Parabolic three-hinged arch under a uniform load (Hibbeler Ex. 5.4, Fig. 5-10 (converted to SI))",
+   "method": null,
+   "input": {
+    "mode": "arch",
+    "shape": "parabolic",
+    "L": 30.48,
+    "rise": 7.62,
+    "loads": [
+     {
+      "type": "uniform",
+      "w": 7.2969514435695535
+     }
+    ],
+    "sections": [
+     {
+      "label": "D",
+      "x": 7.62
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "sec.D.N": -124.332,
+    "sec.D.V": 0,
+    "sec.D.M": 0,
+    "R.A.Rx": 111.206
+   },
+   "expectRef": {
+    "R.A.Ry": 111.206,
+    "R.C.Rx": -111.206,
+    "R.C.Ry": 111.206
+   },
+   "book": {
+    "sec.D.N": -124.5502048,
+    "sec.D.V": 0,
+    "sec.D.M": 0,
+    "R.A.Rx": 111.20554
+   }
+  },
+  {
+   "id": "CA-4",
+   "name": "Test: Parabolic three-hinged arch under a point load (reference values only) (Constructed check, statics by hand)",
+   "method": null,
+   "input": {
+    "mode": "arch",
+    "shape": "parabolic",
+    "L": 20,
+    "rise": 5,
+    "loads": [
+     {
+      "type": "point",
+      "x": 5,
+      "P": 100
+     }
+    ],
+    "sections": [
+     {
+      "label": "Q",
+      "x": 5
+     },
+     {
+      "label": "S",
+      "x": 15
+     }
+    ],
+    "units": "SI"
+   },
+   "expect": {
+    "R.A.Ry": 75,
+    "R.C.Ry": 25,
+    "R.A.Rx": 50
+   },
+   "expectRef": {
+    "R.C.Rx": -50,
+    "sec.Q.N": -78.2624,
+    "sec.Q.V": 44.7214,
+    "sec.Q.M": 187.5,
+    "sec.S.N": -55.9017,
+    "sec.S.V": 0,
+    "sec.S.M": -62.5
+   },
+   "book": {
+    "R.A.Ry": 75,
+    "R.C.Ry": 25,
+    "R.A.Rx": 50
+   }
+  }
+ ]
+}

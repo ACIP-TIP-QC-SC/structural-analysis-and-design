@@ -276,6 +276,7 @@ function diagramLabels(D, k, pts, sc, unit, show) {
   const put = ([x, v]) => out.push({ p: [A.x + c * x - s * v * sc, A.y + s * x + c * v * sc, 0], text: f4(v) + ' ' + unit, kind: v >= 0 ? 'pos' : 'neg', show });
   const mx = pts.reduce((a, q) => (q[1] > a[1] ? q : a), [0, 0]), mn = pts.reduce((a, q) => (q[1] < a[1] ? q : a), [0, 0]);
   const big = Math.max(Math.abs(mx[1]), Math.abs(mn[1]), 1e-12);
+  if (D.members.length > 4) { put(Math.abs(mx[1]) >= Math.abs(mn[1]) ? mx : mn); return out; }   // many members: the largest value only
   if (mx[1] > 1e-6 * big) put(mx);
   if (mn[1] < -1e-6 * big) put(mn);
   [pts[0], pts[pts.length - 1]].forEach((q) => { if (Math.abs(q[1]) > 0.02 * big && !out.some((o) => Math.abs(o.text.split(' ')[0] - f4(q[1])) < 1e-9)) put(q); });
@@ -877,5 +878,88 @@ export function indeterminateModel(inp, R) {
   m.hud = (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Deflected shape from the stiffness solve' + (sway ? ', with the sidesway' : '') + ' (EI constant, exaggerated)'];
   m.ampText = 'Displacements exaggerated (drawn to a fixed size).';
   return m;
+}
+// ---- module 7: approximate analysis. As module 2, with the assumed hinges drawn as pins.
+export function approximateModel(inp, R) {
+  const D = R.diagram || {};
+  if (!D.joints || !D.members || !D.solved || !D.mem) return null;
+  const m = shearMomentModel(inp, R);
+  if (!m) return null;
+  const S = sections(D);
+  (D.hingeMarks || []).forEach(([x, y]) => m.parts.push(...pinParts(x, y, S, null, 'hinge')));
+  m.note = 'Assumed inflection points drawn as pins. ' + m.note;
+  m.hud = (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%'];
+  m.ampText = '';
+  return finishModel(m);
+}
+
+// ---- module 4: cables and arches. Cable: a wire rope between anchors, loads as arrows; Play: the loads rise and the
+// cable takes its shape from the chord. Arch: a W shape bent to the arch (short straight pieces), pins at A, B, C,
+// the thrust line as a slim tube.
+export function cablesArchesModel(inp, R) {
+  const D = R.diagram || {};
+  if (!D.solved) return null;
+  const parts = [], labels = [];
+  let pts;
+  if (D.kind === 'points') pts = D.nodes.map((n) => [n.x, n.y]);
+  else if (D.kind === 'uniform') pts = D.curve;
+  else pts = D.curve;
+  const xs = pts.map((p) => p[0]), span = Math.max(...xs) - Math.min(...xs) || 1;
+  const anchor = (x, y, lab) => {
+    parts.push(P([BX(x - 0.35, x + 0.35, y - 0.5, y - 0.12, -0.35, 0.35)], 'concrete', { role: 'support', piece: 'S', solid: true, color: 0xc9c3b6 }));
+    parts.push(P([EXT([rounded([[-0.08, -0.12, 0], [0.08, -0.12, 0], [0.08, 0.05, 0.07], [-0.08, 0.05, 0.07]], 8)], [x, y, -0.06], [0, 0, 1], [1, 0, 0], [0, 1, 0], 0.012, 1), EXT([rounded([[-0.08, -0.12, 0], [0.08, -0.12, 0], [0.08, 0.05, 0.07], [-0.08, 0.05, 0.07]], 8)], [x, y, 0.048], [0, 0, 1], [1, 0, 0], [0, 1, 0], 0.012, 1)], 'plate', { role: 'support', piece: 'S', color: 0x6b7680, lines: false }));
+    parts.push(P([CY([x, y, -0.08], [x, y, 0.08], 0.03, 1, 32)], 'bolt', { role: 'support', piece: 'S', color: 0xc9ccd1, lines: false }));
+    labels.push({ p: [x, y + 0.25, 0], text: lab, kind: 'name' });
+  };
+  if (D.kind !== 'arch') {
+    const r = Math.max(0.02, span / 400);
+    const segsG = []; for (let n = 0; n + 1 < pts.length; n++) segsG.push(CY([pts[n][0], pts[n][1], 0], [pts[n + 1][0], pts[n + 1][1], 0], r, 4, 20));
+    pts.forEach(([x, y], n) => { if (n > 0 && n < pts.length - 1) segsG.push(CY([x, y, -r], [x, y, r], r, 1, 20)); });   // smooth the kinks
+    parts.push(P(segsG, 'steel', { role: 'cable', color: 0x5d6670, lines: false }));
+    const A = pts[0], B = pts[pts.length - 1];
+    anchor(A[0], A[1], D.kind === 'points' ? D.nodes[0].label : 'A'); anchor(B[0], B[1], D.kind === 'points' ? D.nodes[D.nodes.length - 1].label : 'B');
+    if (D.kind === 'points') D.nodes.slice(1, -1).forEach((n) => {
+      parts.push(P([CY([n.x, n.y - 0.06, 0], [n.x, n.y + 0.06, 0], r * 2.2, 1, 24)], 'bolt', { role: 'clamp', color: 0x9aa0a6, lines: false }));
+      parts.push(arrowParts([n.x, n.y - 0.1, 0], [0, -1, 0], Math.max(0.4, span * 0.1), PURPLE, { piece: 'load', grow: true, role: 'arrow' }));
+      labels.push({ p: [n.x, n.y - 0.15 - span * 0.1, 0], text: f4(n.P) + ' kN', kind: 'load' });
+    });
+    else for (let n = 0; n <= 12; n++) { const x = pts[0][0] + ((B[0] - pts[0][0]) * n) / 12, y = pts.reduce((a, p) => (Math.abs(p[0] - x) < Math.abs(a[0] - x) ? p : a))[1]; parts.push(arrowParts([x, y + 0.04, 0], [0, -1, 0], Math.max(0.3, span * 0.06), 0x9b6bd0, { piece: 'load', grow: true, role: 'arrow' })); }
+    D.segs && D.segs.forEach((s, k) => { const a = D.nodes[k], b = D.nodes[k + 1]; labels.push({ p: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.2, 0], text: 'T ' + f4(s.T) + ' kN', kind: 'pos' }); });
+    const chord = (x) => A[1] + ((B[1] - A[1]) * (x - A[0])) / (B[0] - A[0]);
+    return finishModel({
+      parts, hasRebar: false, cracks: [], loads: [], labels: labels.map((l) => Object.assign(l, { hideInPlay: true })), view: [0.3, 0.3, 1.4], ground: true, motion: 'cycle',
+      hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'H = ' + f4(D.H) + ' kN'],
+      disp: (x, y, z, part, s) => {
+        const g = ramp(s.t || 0); if (part.role === 'support' || part.piece === 'S') return [0, 0, 0];
+        // everything on the cable moves with it: from the chord (no load) to the final shape
+        let yc = pts[0][1]; for (let n = 0; n + 1 < pts.length; n++) if (x <= pts[n + 1][0] + 1e-12) { const a = pts[n], b = pts[n + 1]; yc = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1); break; }
+        const a = grow(part, x, y, z, Math.max(g, 0.04));
+        return [a[0], a[1] - (1 - g) * (yc - chord(x)), a[2]];
+      },
+      ampText: 'The cable takes its shape as the loads rise (illustrative).', note: 'Wire rope between pinned anchors; tensions labelled on the segments.'
+    });
+  }
+  // arch: a W section along the curve
+  const S = sections({ members: [{ L: D.L / 1.2, type: 'frame' }] }), loops = center(S.W.loops, S.W.d / 2);
+  const geoms = [];
+  for (let n = 0; n + 1 < pts.length; n++) { const a = pts[n], b = pts[n + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L; geoms.push(EXT(loops, [a[0], a[1], 0], [c, s, 0], [0, 0, 1], [-s, c, 0], L * 1.002, 2)); }
+  parts.push(P(geoms, 'steel', { role: 'arch', color: 0x9aa7b4, lines: false }));
+  const yc = pts.reduce((a, p) => (Math.abs(p[0] - D.xc) < Math.abs(a[0] - D.xc) ? p : a))[1];
+  const pin = (x, y, lab) => { parts.push(...pinParts(x, y, S, null, 'hinge')); labels.push({ p: [x, y + S.d, 0], text: lab, kind: 'name' }); };
+  const fake = { joints: [{ x: 0, y: 0, support: 'pin' }], members: [], beam: false };
+  supportParts(Object.assign({}, fake, { joints: [{ x: 0, y: 0, support: 'pin' }] }), { x: 0, y: 0, support: 'pin' }, S).forEach((p) => parts.push(p));
+  supportParts(Object.assign({}, fake, { joints: [{ x: D.L, y: 0, support: 'pin' }] }), { x: D.L, y: 0, support: 'pin' }, S).forEach((p) => parts.push(p));
+  labels.push({ p: [0, S.d, 0], text: 'A', kind: 'name' }, { p: [D.L, S.d, 0], text: 'C', kind: 'name' });
+  pin(D.xc, yc, 'B');
+  parts.push(P([TUBE(D.thrust.map(([x, y]) => [x, y, S.bf / 2 + 0.05]), Math.max(0.012, S.d * 0.05), 12)], 'plate', { role: 'thrust', color: 0xe8a25a, lines: false, shadow: false }));
+  const Lb = Math.max(0.5, D.L * 0.08);
+  if (D.w) for (let n = 0; n <= 12; n++) { const x = (D.L * n) / 12, y = pts.reduce((a, p) => (Math.abs(p[0] - x) < Math.abs(a[0] - x) ? p : a))[1]; parts.push(arrowParts([x, y + S.d / 2 + 0.01, 0], [0, -1, 0], Lb, 0x9b6bd0, { piece: 'load', grow: true, role: 'arrow' })); }
+  D.pts.forEach((p) => { const y = pts.reduce((a, q) => (Math.abs(q[0] - p.x) < Math.abs(a[0] - p.x) ? q : a))[1]; parts.push(arrowParts([p.x, y + S.d / 2 + 0.01, 0], [0, -1, 0], Lb * 1.4, PURPLE, { piece: 'load', grow: true, role: 'arrow' })); labels.push({ p: [p.x, y + Lb * 1.5, 0], text: f4(p.P) + ' kN', kind: 'load' }); });
+  return finishModel({
+    parts, hasRebar: false, cracks: [], loads: [], labels: labels.map((l) => Object.assign(l, { hideInPlay: true })), view: [0.35, 0.3, 1.35], ground: true, motion: 'cycle',
+    hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Thrust H = ' + f4(D.H) + ' kN; orange: the thrust line'],
+    disp: (x, y, z, part, s) => grow(part, x, y, z, Math.max(ramp(s.t || 0), 0.04)),
+    ampText: '', note: 'Arch: ' + S.wName + ' bent to the arch; pins at A, B and C; the orange tube is the thrust line.'
+  });
 }
 export { TUBE };
