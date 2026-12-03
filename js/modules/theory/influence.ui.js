@@ -9,6 +9,8 @@ const blank = (x) => x === '' || x == null;
 const r_ok = (x) => typeof x === 'number' && isFinite(x);
 export const VEHICLES = [
   { value: 'hl93', label: 'HL-93 design truck: 35, 145, 145 kN at 4.3, 4.3 m', axles: [{ P: 35, d: '' }, { P: 145, d: 4.3 }, { P: 145, d: 4.3 }] },
+  { value: 'hs20', label: 'AASHTO HS20-44 truck: 35.6, 142.3, 142.3 kN at 4.27, 4.27 m', axles: [{ P: 35.6, d: '' }, { P: 142.3, d: 4.27 }, { P: 142.3, d: 4.27 }] },
+  { value: 'tandem', label: 'AASHTO design tandem: 111.2, 111.2 kN at 1.22 m', axles: [{ P: 111.2, d: '' }, { P: 111.2, d: 1.22 }] },
   { value: 'two', label: 'Two-axle truck: 40, 160 kN at 4.3 m', axles: [{ P: 40, d: '' }, { P: 160, d: 4.3 }] }
 ];
 // presets: floor systems on the Floor system tab; "What to find" from the moving-load inputs
@@ -77,7 +79,7 @@ function fields(mode, method, vals) {
   if (find === 'uniform' || find === 'wheels') f.push({ key: 'wDead', step: 'Loads', label: 'dead load over the whole deck (optional)', symbol: 'w_D', quantity: 'lineload', default: blank(d.wDead) ? '' : d.wDead, optional: true });
   if (find === 'wheels' || find === 'absolute') f.push(
     ...VEHICLES.map((vh) => ({ key: 'vehicle_' + vh.value, type: 'action', step: 'Loads', label: 'Fill with the ' + vh.label, run: () => ({ axles: vh.axles.map((a) => Object.assign({}, a)) }) })),
-    { key: 'axles', type: 'list', step: 'Loads', label: 'Axle loads (in the order they move, first axle leading on the left)', default: d.axles, minRows: 1, lenient: true, scroll: true, indexLabel: 'Axle',
+    { key: 'axles', type: 'list', step: 'Loads', label: 'Axle loads of your truck: one row per axle, d = spacing from the previous axle', default: d.axles, minRows: 1, lenient: true, scroll: true, paste: true, indexLabel: 'Axle', hint: 'Type any number of axles, or fill a standard truck above and edit it. Paste rows from a spreadsheet (P, d). The series is taken with axle 1 on the left; tick Both directions to also try it reversed.',
       columns: [{ key: 'P', label: 'P', quantity: 'force' }, { key: 'd', label: 'd from the previous axle', quantity: 'length_m', optional: true, placeholder: '–' }],
       newRow: () => ({ P: 100, d: 4.3 }) });
   if (find === 'wheels') f.push({ key: 'both', type: 'check', step: 'Loads', label: 'Both directions (also try the series reversed)', default: !!d.both });

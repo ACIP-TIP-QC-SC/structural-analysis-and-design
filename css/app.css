@@ -493,5 +493,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .dg .th-pbtn:hover rect,.dg .th-pbtn:focus rect{stroke:var(--ink)}
 .dg .th-cable{stroke-width:2.4;fill:none}
 .dg .th-arch{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}
+.dg .th-truck{fill:var(--tint);stroke:var(--ink);stroke-width:1.2}
+.dg .th-wheel{fill:var(--ink);stroke:none}
 .dg .th-mdrow{fill:#e8a25a;opacity:.25}
 .dg text.th-pbt{font-size:11px;fill:var(--ink);pointer-events:none}

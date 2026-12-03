@@ -47,11 +47,11 @@ function linePanel(D, o, L, F) {
 }
 
 // the loading arrangement for the largest positive value on a line panel
-function arrangement(D, o, pan, F) {
+function arrangement(D, o, pan, F, onDeck) {
   const mv = D.moving; if (!mv) return;
   const { svg, X, Y, y0, P } = pan, f = F.f;
   const lab = (x, y, s) => { const el = P.put([[x + 4, y - 4], [x - 4, y - 4, 'end']], s, 'mx-ptx', true); svg.add(el); };
-  if (mv.axles && mv.ws && mv.ws[f.label]) return wheelPlayer(D, o, pan, F, mv.ws[f.label]);
+  if (mv.axles && mv.ws && mv.ws[f.label]) return wheelPlayer(D, o, pan, F, mv.ws[f.label], onDeck);
   if (mv.P) { const x = X(F.xmax), y = Y(F.ymax); svg.add(arrowEl(x, y - 46, x, y - 6, 'mx-pt')); lab(x, y - 40, fq(o, mv.P, 'force') + ' (largest +)'); }
   if (mv.w) {
     // band over the positive part
@@ -65,25 +65,77 @@ function arrangement(D, o, pan, F) {
   }
 }
 
+// Runs of x where a line is positive: [[a, b], ...]
+function posRuns(F) {
+  const pts = [], out = []; F.pts.forEach((p, n) => { if (n) pts.push([p.x, p.yl]); pts.push([p.x, p.yr]); });
+  for (let n = 0; n + 1 < pts.length; n++) {
+    const [x0, v0] = pts[n], [x1, v1] = pts[n + 1]; if (x1 - x0 < 1e-12) continue;
+    const a = v0 > 0 ? x0 : v1 > 0 ? x0 + (v0 / (v0 - v1)) * (x1 - x0) : null, b = v1 > 0 ? x1 : v0 > 0 ? x0 + (v0 / (v0 - v1)) * (x1 - x0) : null;
+    if (a != null && b != null && b > a) { if (out.length && Math.abs(out[out.length - 1][1] - a) < 1e-9) out[out.length - 1][1] = b; else out.push([a, b]); }
+  }
+  return out;
+}
+// Loads drawn on the deck of the structure drawing: wheels (a truck outline, an arrow and value per axle, the axle
+// spacings dimensioned), or a single load and a uniform load band.
+function drawDeckLoads(dl, arr, o) {
+  const { vg, X, yDeck } = dl;
+  while (vg.firstChild) vg.removeChild(vg.firstChild);
+  const add = (el) => vg.appendChild(el);
+  const ttl = arr.title ? text(X(0) > 200 ? 10 : 10, 36, arr.title, 'start', 'mx-dtx th-small') : null;
+  if (arr.wheels && arr.wheels.length) {
+    const xs = arr.wheels.map((w) => X(w.x)), lo = Math.min(...xs), hi = Math.max(...xs);
+    const yB = yDeck - 62, hB = 16;
+    // truck body (outline) with the wheels under it, an arrow from each wheel to the deck
+    add(poly([[lo - 16, yB], [hi + 10, yB], [hi + 22, yB + 6], [hi + 22, yB + hB], [lo - 16, yB + hB]], 'th-truck'));
+    arr.wheels.forEach((w) => {
+      const x = X(w.x);
+      add(circle(x, yB + hB + 5, 4.5, 'th-wheel'));
+      add(arrowEl(x, yB + hB + 10, x, yDeck - 1, 'mx-pt'));
+      add(text(x, yB - 4, String(Number(w.P.toPrecision(4))), 'middle', 'mx-ptx'));
+    });
+    // spacing dimensions above the body
+    const yd = yB - 18;
+    for (let n = 0; n + 1 < arr.wheels.length; n++) {
+      const a = X(arr.wheels[n].x), b = X(arr.wheels[n + 1].x), d = Math.abs(arr.wheels[n + 1].x - arr.wheels[n].x);
+      add(line(a, yd, b, yd, 'dim')); add(line(a, yd - 3, a, yd + 3, 'dim')); add(line(b, yd - 3, b, yd + 3, 'dim'));
+      if (Math.abs(b - a) > 24) add(text((a + b) / 2, yd - 3, fq(o, d, 'length_m'), 'middle', 'mx-dtx th-small'));
+    }
+  }
+  if (arr.P) { const x = X(arr.P.x); add(arrowEl(x, yDeck - 50, x, yDeck - 1, 'mx-pt')); add(text(x + 5, yDeck - 42, fq(o, arr.P.P, 'force'), 'start', 'mx-ptx')); }
+  if (arr.band && arr.w) {
+    arr.band.forEach(([a, b]) => {
+      const n = Math.max(2, Math.round((X(b) - X(a)) / 18));
+      for (let q = 0; q <= n; q++) { const x = X(a) + ((X(b) - X(a)) * q) / n; add(arrowEl(x, yDeck - 30, x, yDeck - 1, 'mx-ds', 5)); }
+      add(line(X(a), yDeck - 30, X(b), yDeck - 30, 'mx-dsl'));
+    });
+    const a0 = arr.band[0]; if (a0) add(text((X(a0[0]) + X(a0[1])) / 2, yDeck - 34, fq(o, arr.w, 'lineload') + ' where the line is +', 'middle', 'mx-dstx'));
+  }
+  if (ttl) add(ttl);
+}
+
 // Step player over the loading positions of a wheel series (⏮ ◀ ▶ ⏭ and Play), drawn in the SVG.
-function wheelPlayer(D, o, pan, F, ws) {
+function wheelPlayer(D, o, pan, F, ws, onDeck) {
+  let first = true;
   const { svg, X, Y } = pan, axles = D.moving.axles;
   const ps = ws.positions;
-  let k = Math.max(0, ps.findIndex((p) => p === ws.max || (Math.abs(p.s - ws.max.s) < 1e-9 && p.rev === ws.max.rev)));
+  let k = Math.max(0, ps.findIndex((p) => Math.abs(p.value - ws.max.value) < 1e-9 * Math.max(1, Math.abs(ws.max.value))));
   const grp = g('th-wheels'); svg.add(grp);
   const info = text(10, 228, '', 'start', 'mx-dtx'); svg.add(info);
-  const ordAt = (x) => { const pts = F.pts; if (x < pts[0].x - 1e-9 || x > pts[pts.length - 1].x + 1e-9) return null; for (let n = 0; n + 1 < pts.length; n++) if (x <= pts[n + 1].x + 1e-12) { const a = pts[n], b = pts[n + 1]; return a.yr + ((b.yl - a.yr) * (x - a.x)) / (b.x - a.x); } return pts[pts.length - 1].yl; };
+  const ordAt = (x, side) => { const pts = F.pts; if (x < pts[0].x - 1e-9 || x > pts[pts.length - 1].x + 1e-9) return null; const kk = pts.find((q) => Math.abs(q.x - x) < 1e-9); if (kk) return side < 0 ? kk.yl : kk.yr; for (let n = 0; n + 1 < pts.length; n++) if (x <= pts[n + 1].x + 1e-12) { const a = pts[n], b = pts[n + 1]; return a.yr + ((b.yl - a.yr) * (x - a.x)) / (b.x - a.x); } return pts[pts.length - 1].yl; };
   const show = () => {
     while (grp.firstChild) grp.removeChild(grp.firstChild);
     const p = ps[k];
     p.P.forEach((Pa, j) => {
-      const x = p.s + p.offs[j], v = ordAt(x);
+      const x = p.s + p.offs[j], v = ordAt(x, p.side);
       if (v == null) return;
       const sx = X(x), sy = Y(v);
       grp.appendChild(arrowEl(sx, sy - 40, sx, sy - 5, 'mx-pt'));
       grp.appendChild(text(sx, sy - 44, String(Number(Pa.toPrecision(4))), 'middle', 'mx-ptx'));
       grp.appendChild(circle(sx, sy, 3, 'mx-maxdot'));
     });
+    // the same wheels on the structure above (not on the first draw: the structure shows the first line's maximum)
+    if (!first && onDeck) onDeck({ wheels: p.P.map((Pa, j) => ({ x: p.s + p.offs[j], P: Pa })), title: F.f.label + ', position ' + (k + 1) + ' of ' + ps.length + ': Σ P y = ' + f4(p.value) });
+    first = false;
     info.textContent = 'Position ' + (k + 1) + ' of ' + ps.length + ': axle ' + p.axle + ' at x = ' + f4(p.at) + (p.rev ? ' (reversed)' : '') + ', ' + F.f.label + ' = Σ P y = ' + f4(p.value) + (p === ws.max || Math.abs(p.value - ws.max.value) < 1e-9 ? '  (largest)' : '');
   };
   // buttons
@@ -138,12 +190,26 @@ export function drawInfluence(result, o) {
       svg.add(text(ctx.X(D.floor[0]), yS - 8, 'stringers on floor beams', 'start', 'mx-dtx th-small'));
     }
     if (D.mode === 'truss' && D.deck) svg.add(line(ctx.X(D.deck.x0), ctx.Y(D.deckY) + 7, ctx.X(D.deck.x1), ctx.Y(D.deckY) + 7, 'th-deck'));
+    // the moving loads on the deck (filled below, and moved by the step player)
+    const yDeck = D.floor ? ctx.Y(0) - 28 : D.mode === 'truss' ? ctx.Y(D.deckY) - 4 : ctx.Y(0) - 5;
+    const vg = g('th-vehicle'); svg.add(vg);
+    deckLoads = { svg, vg, X: ctx.X, yDeck };
   };
+  let deckLoads = null;
   const fbd = structureSvg(D, o, { title: (D.mode === 'floor' ? 'Girder and floor system' : D.mode === 'truss' ? 'Truss (the deck: the chord marked below it)' : 'Beam') + ' (lengths to scale)', extra, memberLabel: D.mode === 'truss' ? (m) => m.id : null });
   if (!D.solved) return fbd;
   const L = layout(D, o);
   const parts = [fbd];
-  (D.fns || []).forEach((F) => { const pan = linePanel(D, o, L, F); arrangement(D, o, pan, F); parts.push(pan.svg); });
+  const onDeck = deckLoads ? (arr) => drawDeckLoads(deckLoads, arr, o) : () => {};
+  // default arrangement on the structure: the largest value of the first line (or the absolute-maximum placement)
+  const F0 = (D.fns || [])[0], mv = D.moving;
+  if (D.abs) onDeck({ wheels: D.abs.P.map((P, j) => ({ x: D.abs.x0 + D.abs.s + D.abs.offs[j], P })), title: 'Placement for the absolute maximum moment' });
+  else if (mv && F0) {
+    const ws = mv.ws && mv.ws[F0.f.label];
+    if (mv.axles && ws) onDeck({ wheels: ws.max.P.map((P, j) => ({ x: ws.max.s + ws.max.offs[j], P })), title: 'Wheel loads for the largest ' + F0.f.label + ' = ' + f4(ws.max.value) });
+    else onDeck({ P: mv.P ? { x: F0.xmax, P: mv.P } : null, band: mv.w ? posRuns(F0) : null, w: mv.w, title: 'Loads for the largest ' + F0.f.label });
+  }
+  (D.fns || []).forEach((F) => { const pan = linePanel(D, o, L, F); arrangement(D, o, pan, F, onDeck); parts.push(pan.svg); });
   if (D.abs) parts.push(absolutePanel(D, o, L));
   const wrap = canvas(640, 10, 'Influence lines', o);
   let y = 0;
