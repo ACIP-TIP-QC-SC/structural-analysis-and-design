@@ -116,7 +116,7 @@ function run(input, ctx) {
     const Lay = unfold(input);
     if (Lay.errors.length) return stop(Lay.errors[0]);
     out.warnings.push(...Lay.warnings);
-    const sr = searchPaths(Lay, Ag, hl.hw, input.tStag);
+    const sr = searchPaths(Lay, Ag, hl.hw, input.tStag === 'thin' ? 'thin' : 'mean', 60);
     if (!sr.best) return stop('No failure path could be formed. Check the hole layout.');
     rec.add('Hole width for net area', hl.formula, hl.subst, S`hole width = ${u(hl.hw, L)}`, hl.clause);
     layoutSteps(rec, Lay, input);
@@ -205,7 +205,7 @@ function layoutSteps(rec, Lay, input) {
   rec.add(shape === 'plate' ? 'Gauge lines of the equivalent plate' : 'Unfold the ' + SHAPE_LABEL[shape] + ' into an equivalent plate', formula, lineText, S`${lines.length} gauge lines`, 'steel.tension.netArea',
     shape === 'plate' ? 'Each hole deducts hole width × the thickness of its own part (tf, tw or t).' : 'Gauge positions are measured along the mid-thickness lines; each hole deducts hole width × the thickness of its own element.');
   if (lines.some((l, i) => i && l.t !== lines[i - 1].t))
-    rec.add('Thickness in s² t / (4g) between parts of different thickness', S`t = ${input.tStag === 'mean' ? 'mean of the two parts' : 'thinner part crossed'}`, null, S`${input.tStag === 'mean' ? 'average thickness' : 'thinner thickness (conservative)'}`, 'steel.tension.netArea');
+    rec.add('Thickness in s² t / (4g) between parts of different thickness', S`t = ${input.tStag !== 'thin' ? 'average of the two parts, (t1 + t2)/2' : 'thinner part crossed'}`, null, S`${input.tStag !== 'thin' ? 'average thickness' : 'thinner thickness (conservative)'}`, 'steel.tension.netArea');
 }
 
 function critSubst(Ag, hw, crit, Lay) {

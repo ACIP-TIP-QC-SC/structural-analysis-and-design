@@ -95,7 +95,7 @@ export function termThickness(a, b, shape, g, rule) {
   if (shape === 'ishape' && a.part === 'web' && b.part === 'web') return g.tw / 2;
   const ts = spanned(a, b, shape, g);
   if (ts.every((x) => Math.abs(x - ts[0]) < EPS)) return ts[0];
-  return rule === 'mean' ? (a.t + b.t) / 2 : Math.min(...ts);
+  return rule === 'thin' ? Math.min(...ts) : (a.t + b.t) / 2;
 }
 
 // Search the paths. hw = hole width for net area. Ag = gross area of the whole section.

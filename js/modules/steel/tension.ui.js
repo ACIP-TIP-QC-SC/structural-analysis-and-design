@@ -14,8 +14,9 @@ const HOLE_LABEL = {
   ishape: 'Holes: flange y from the web centre line (mirror holes on the other side are included), web y from the top; pitch x along the member'
 };
 const Y_TITLE = { plate: 'Distance across the equivalent plate from one edge', channel: 'Flange: from the back of the web. Web: from the back of the top flange', angle: 'From the back of the other leg (the heel)', ishape: 'Flange: from the web centre line. Web: from the top of the section' };
-// Default layout: the staggered channel of the example (gauges 100, 80, 80, 100; pitches 20, 30, 40, 10).
-const HOLES_DEFAULT = [['A', 'flange', 0, 0], ['B', 'flange', 0, 100], ['C', 'web', 100, 20], ['D', 'web', 100, 90], ['E', 'web', 180, 50], ['F', 'web', 260, 20], ['G', 'web', 260, 90], ['H', 'flange', 360, 0], ['I', 'flange', 360, 100]]
+// Default layout: the staggered channel of the class example unfolded into an equivalent plate. The flange-to-web
+// gauge is 60 + 100 − 12.6/2 − 8.4/2 = 149.5; web gauges 80, 80; pitches 20, 30, 40, 10.
+const HOLES_DEFAULT = [['A', 'flange', 0, 0], ['B', 'flange', 0, 100], ['C', 'web', 149.5, 20], ['D', 'web', 149.5, 90], ['E', 'web', 229.5, 50], ['F', 'web', 309.5, 20], ['G', 'web', 309.5, 90], ['H', 'flange', 459, 0], ['I', 'flange', 459, 100]]
   .map(([id, part, y, x]) => ({ id, part, y, x }));
 const nextId = (rows) => { const used = new Set(rows.map((r) => String(r.id))); for (let i = 0; i < 26 * 27; i++) { const id = i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26)); if (!used.has(id)) return id; } return String(rows.length + 1); };
 
@@ -56,7 +57,7 @@ function fields(mode, method, val, ed) {
           { key: 'y', label: 'Gauge y', quantity: 'length_mm', title: Y_TITLE[shape] }, { key: 'x', label: 'Pitch x', quantity: 'length_mm', title: 'Position along the member, from any reference line' }],
         default: HOLES_DEFAULT,
         newRow: (rows) => { const last = rows[rows.length - 1] || {}; return { id: nextId(rows), part: last.part || PARTS[shape][0].value, y: last.y != null ? last.y : 0, x: last.x != null ? last.x : 0 }; } });
-      f.push(sel('tStag', 's² t / (4g) between parts of different thickness', 'Connection', 'thin', [{ value: 'thin', label: 'Thinner part crossed (conservative)' }, { value: 'mean', label: 'Mean of the two parts' }], { wide: true }));
+      f.push(sel('tStag', 's² t / (4g) between parts of different thickness', 'Connection', 'mean', [{ value: 'mean', label: 'Average of the two parts, (tf + tw)/2' }, { value: 'thin', label: 'Thinner part crossed (conservative)' }], { wide: true }));
       if (shape === 'plate') f.push({ key: 'splicePl', type: 'check', label: 'Splice or gusset plate: An ≤ ' + ed.steel.splicePlateMax + ' Ag (Sec. 510.4.1)', step: 'Connection', default: false });
     } else f.push(num('nHoles', 'holes in the critical section', '', 'count', 'Connection', 4, { min: 0 }),
       ...(design ? [] : [num('t', 'thickness of the element with the holes', 't', 'length_mm', 'Connection', 15.7)]), num('nGauge', 'staggered gauge spaces (0 = no stagger)', '', 'count', 'Connection', 0, { min: 0 }),

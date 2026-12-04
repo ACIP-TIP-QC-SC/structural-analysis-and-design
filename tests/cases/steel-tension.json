@@ -366,7 +366,7 @@
   },
   {
    "id": "ST-TL1",
-   "name": "Test: staggered channel (equivalent plate), 22 mm holes used as the width, U = 1 (ASD)",
+   "name": "Test: staggered channel (class example), 22 + 2 mm holes, t = (tf + tw)/2 across flange and web (ASD)",
    "method": "ASD",
    "input": {
     "mode": "member",
@@ -396,18 +396,18 @@
     "tf": 12.6,
     "tw": 8.4,
     "holeLayout": "layout",
-    "layShape": "plate",
+    "layShape": "channel",
     "holes": [
      {
       "id": "A",
-      "part": "flange",
-      "y": 0,
+      "part": "ftop",
+      "y": 60,
       "x": 0
      },
      {
       "id": "B",
-      "part": "flange",
-      "y": 0,
+      "part": "ftop",
+      "y": 60,
       "x": 100
      },
      {
@@ -442,39 +442,40 @@
      },
      {
       "id": "H",
-      "part": "flange",
-      "y": 360,
+      "part": "fbot",
+      "y": 60,
       "x": 0
      },
      {
       "id": "I",
-      "part": "flange",
-      "y": 360,
+      "part": "fbot",
+      "y": 60,
       "x": 100
      }
     ],
     "holeFrom": "typed",
     "dHole": 22,
-    "holeW": "asis",
-    "tStag": "thin",
+    "holeW": "plus2",
+    "tStag": "mean",
     "splicePl": false
    },
    "expect": {
-    "An": 4500.25,
+    "An": 4396.697,
     "critPath": "A-C-E-F-H",
     "nPaths": 161,
-    "An_B-D-E-G-I": 4524.4,
-    "An_A-C-E-G-I": 4512.325,
-    "Ae": 4500.25,
-    "PnRupture": 1800.1,
-    "rASD": 900.05,
-    "holeWidth": 22
+    "An_B-D-E-G-I": 4422.912,
+    "An_B-D-G-I": 4540.512,
+    "An_A-C-F-H": 4551.047,
+    "Ae": 4396.697,
+    "PnRupture": 1758.679,
+    "rASD": 879.34,
+    "holeWidth": 24
    },
    "pass": true
   },
   {
    "id": "ST-TL2",
-   "name": "Test: same channel, hole width 22 + 2 = 24 mm (Sec. 504.3.2) (LRFD)",
+   "name": "Test: same channel typed as an equivalent plate (gauges 149.5, 80, 80, 149.5) (LRFD)",
    "method": "LRFD",
    "input": {
     "mode": "member",
@@ -521,65 +522,66 @@
      {
       "id": "C",
       "part": "web",
-      "y": 100,
+      "y": 149.5,
       "x": 20
      },
      {
       "id": "D",
       "part": "web",
-      "y": 100,
+      "y": 149.5,
       "x": 90
      },
      {
       "id": "E",
       "part": "web",
-      "y": 180,
+      "y": 229.5,
       "x": 50
      },
      {
       "id": "F",
       "part": "web",
-      "y": 260,
+      "y": 309.5,
       "x": 20
      },
      {
       "id": "G",
       "part": "web",
-      "y": 260,
+      "y": 309.5,
       "x": 90
      },
      {
       "id": "H",
       "part": "flange",
-      "y": 360,
+      "y": 459,
       "x": 0
      },
      {
       "id": "I",
       "part": "flange",
-      "y": 360,
+      "y": 459,
       "x": 100
      }
     ],
     "holeFrom": "typed",
     "dHole": 22,
     "holeW": "plus2",
-    "tStag": "thin",
+    "tStag": "mean",
     "splicePl": false
    },
    "expect": {
-    "An": 4399.45,
+    "An": 4396.697,
     "critPath": "A-C-E-F-H",
+    "An_B-D-E-G-I": 4422.912,
     "holeWidth": 24,
-    "PnRupture": 1759.78,
-    "rLRFD": 1319.835,
+    "PnRupture": 1758.679,
+    "rLRFD": 1319.009,
     "yLRFD": 1237.662
    },
    "pass": true
   },
   {
    "id": "ST-TL3",
-   "name": "Test: same channel, mean thickness in s² t / (4g) across flange and web (ASD)",
+   "name": "Test: same channel, thinner part (tw) in s² t / (4g) across flange and web (ASD)",
    "method": "ASD",
    "input": {
     "mode": "member",
@@ -609,18 +611,18 @@
     "tf": 12.6,
     "tw": 8.4,
     "holeLayout": "layout",
-    "layShape": "plate",
+    "layShape": "channel",
     "holes": [
      {
       "id": "A",
-      "part": "flange",
-      "y": 0,
+      "part": "ftop",
+      "y": 60,
       "x": 0
      },
      {
       "id": "B",
-      "part": "flange",
-      "y": 0,
+      "part": "ftop",
+      "y": 60,
       "x": 100
      },
      {
@@ -655,14 +657,115 @@
      },
      {
       "id": "H",
-      "part": "flange",
-      "y": 360,
+      "part": "fbot",
+      "y": 60,
       "x": 0
      },
      {
       "id": "I",
-      "part": "flange",
-      "y": 360,
+      "part": "fbot",
+      "y": 60,
+      "x": 100
+     }
+    ],
+    "holeFrom": "typed",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "thin",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 4393.887,
+    "critPath": "A-C-E-F-H"
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL3a",
+   "name": "Test: same channel, 22 mm used as the hole width (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 5545,
+    "dsec": 360,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 800,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "channel",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "ftop",
+      "y": 60,
+      "x": 100
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 100,
+      "x": 20
+     },
+     {
+      "id": "D",
+      "part": "web",
+      "y": 100,
+      "x": 90
+     },
+     {
+      "id": "E",
+      "part": "web",
+      "y": 180,
+      "x": 50
+     },
+     {
+      "id": "F",
+      "part": "web",
+      "y": 260,
+      "x": 20
+     },
+     {
+      "id": "G",
+      "part": "web",
+      "y": 260,
+      "x": 90
+     },
+     {
+      "id": "H",
+      "part": "fbot",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "I",
+      "part": "fbot",
+      "y": 60,
       "x": 100
      }
     ],
@@ -673,9 +776,9 @@
     "splicePl": false
    },
    "expect": {
-    "An": 4504.45,
+    "An": 4497.497,
     "critPath": "A-C-E-F-H",
-    "rASD": 900.89
+    "holeWidth": 22
    },
    "pass": true
   },
@@ -740,15 +843,15 @@
     ],
     "holeFrom": "bolt",
     "dHole": 22,
-    "holeW": "asis",
-    "tStag": "thin",
+    "holeW": "plus2",
+    "tStag": "mean",
     "splicePl": false
    },
    "expect": {
-    "An": 3188.893,
+    "An": 3195.504,
     "critPath": "A-B-C-D",
     "An_A-D": 3520,
-    "An_A-B-D": 3366.71,
+    "An_A-B-D": 3371.546,
     "holeWidth": 24
    },
    "pass": true
@@ -802,8 +905,8 @@
     ],
     "holeFrom": "bolt",
     "dHole": 22,
-    "holeW": "asis",
-    "tStag": "thin",
+    "holeW": "plus2",
+    "tStag": "mean",
     "splicePl": false
    },
    "expect": {
@@ -868,12 +971,12 @@
     ],
     "holeFrom": "bolt",
     "dHole": 22,
-    "holeW": "asis",
-    "tStag": "thin",
+    "holeW": "plus2",
+    "tStag": "mean",
     "splicePl": false
    },
    "expect": {
-    "An": 6721.979,
+    "An": 6738.474,
     "critPath": "A-W-B",
     "An_A-B": 6848
    },
