@@ -18,7 +18,7 @@ export const verdictWord = (result) => (result.verdict.word ? result.verdict.wor
 
 export function verdictBanner(result) {
   if (!result.ok) {
-    return h('div', { class: 'err o-verdict', role: 'alert' }, h('strong', null, 'Check the inputs. '), result.errors.join(' '));
+    return h('div', { class: 'err o-verdict', role: 'alert' }, h('strong', null, result.stopTitle || 'Check the inputs. '), result.errors.join(' '));   // stopTitle: a stop that is not an input error
   }
   // A verdict with pass null carries information only (for example the governing equation of a load
   // calculation): no ADEQUATE / NOT ADEQUATE banner.

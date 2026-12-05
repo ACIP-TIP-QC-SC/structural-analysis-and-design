@@ -1,5 +1,6 @@
 // Approximate analysis of building frames (Structural Theory, hand-off THEORY 6.8, 4.12). Pure calculation.
 // Kassimali 12.2 (vertical loads), 12.3 (portal method), 12.4 (cantilever method); Hibbeler 7.
+import { theoryVerdict } from './common.js';
 import { S, u, recorder, check, verdictOf, blank, fail } from '../../core/steps.js';
 import { buildModel } from './model.js';
 import { structureDiagram } from './determinacy.calc.js';
@@ -69,7 +70,7 @@ export function run(input) {
     });
     Object.entries(vals.R).forEach(([id, x]) => { out.results.push({ label: id + ': Rx', symbol: '', value: x.Rx, q: 'force' }, { label: id + ': Ry', symbol: '', value: x.Ry, q: 'force' }, { label: id + ': M', symbol: '', value: x.M, q: 'moment' }); });
   }
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   const rows = Object.entries(vals.end).map(([id, e]) => ({ cells: [id, u(e.Ni, 'force'), u(e.Vi, 'force'), u(e.Mi, 'moment'), u(e.Nj, 'force'), u(e.Vj, 'force'), u(e.Mj, 'moment')] }));
   const reac = {}; Object.entries(vals.R).forEach(([id, x]) => { reac[id] = Object.assign({}, x); });

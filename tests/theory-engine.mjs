@@ -92,5 +92,17 @@ export async function theoryTests() {
       t(p.test + ' ' + meth + ': the method agrees with the stiffness method', ag && ag.dc < 1, ag ? 'D/C ' + ag.dc : r.result.warnings.join(' '));
     });
   });
+  // Every theory preset, loaded in the page (merged over the tab's field defaults), gives the same results as the
+  // preset alone: no blank input (for example E and I of DF-14, answers in 1/EI) is filled from another preset.
+  for (const id of ['determinacy', 'shear-moment', 'truss', 'deflection', 'influence', 'indeterminate', 'approximate', 'cables-arches']) {
+    const def = (await imp('js/modules/theory/' + id + '.ui.js')).default;
+    def.presets.forEach((p) => {
+      const defaults = {};
+      def.fields(p.mode, null, p.inputs).forEach((f) => { if (f.key && f.type !== 'action' && !(f.key in defaults)) defaults[f.key] = f.default; });
+      const key = (r) => JSON.stringify((r.results || []).map((x) => [x.label, typeof x.value === 'number' ? Number(x.value.toPrecision(6)) : String(x.value)])) + (r.errors || []).join();
+      const a = def.solve(Object.assign({ mode: p.mode }, p.inputs), {}), b = def.solve(Object.assign({ mode: p.mode }, defaults, p.inputs), {});
+      t(id + ' ' + p.test + ': preset unchanged by the field defaults', key(a) === key(b));
+    });
+  }
   return out;
 }

@@ -14,6 +14,10 @@ const BX = (x0, x1, y0, y1, z0, z1, seg) => ({ type: 'box', min: [Math.min(x0, x
 const CY = (a, b, r, seg, radial, r2) => Object.assign({ type: 'cyl', a, b, r, seg: seg || 1, radial: radial || 32 }, r2 != null ? { r2 } : {});
 const P = (geoms, mat, extra) => Object.assign({ geoms: Array.isArray(geoms) ? geoms : [geoms], mat }, extra || {});
 const f4 = (x) => String(Number((Math.abs(x) < 1e-9 ? 0 : x).toPrecision(4)));
+// Labels and readouts in the page's unit system: the builders set FQ from ctx.fq (SI text when absent, as in tests).
+let FQ = null;
+const QSI = { force: ' kN', moment: ' kN·m', lineload: ' kN/m', length_m: ' m', disp: ' mm', rotation: ' rad' };
+const uq = (v, q) => (FQ ? FQ(v, q, true) : f4(v) + (QSI[q] || ''));
 const BLUE = 0x2f6fd0, RED = 0xd0473f, GREEN = 0x1f9d55, PURPLE = 0x7a3db8;
 
 // ---- sections (AISC Shapes Database, mm) -----------------------------------------------------------------------
@@ -180,7 +184,7 @@ function loadParts(D, S, span, opts = {}) {
       const a = ld.angle * DEG, e = [Math.cos(a), Math.sin(a), 0], L = lenOf(ld.P), off = S.d / 2 + 0.01;
       const tip = [ld.x - e[0] * off, ld.y - e[1] * off, zl];
       parts.push(arrowParts(tip, e, L, PURPLE, { piece: 'load', grow: true }));
-      labels.push({ p: [tip[0] - e[0] * L, tip[1] - e[1] * L, zl], text: f4(Math.abs(ld.P)) + ' kN', kind: 'load' });
+      labels.push({ p: [tip[0] - e[0] * L, tip[1] - e[1] * L, zl], text: uq(Math.abs(ld.P), 'force'), kind: 'load' });
     } else if (ld.kind === 'dist') {
       const a = ld.angle * DEG, e = [Math.cos(a), Math.sin(a), 0], wmax = Math.max(Math.abs(ld.w1), Math.abs(ld.w2), 1e-12);
       const len = Math.hypot(ld.x2 - ld.x1, ld.y2 - ld.y1), n = clamp(Math.round(len / (span / 14)), 3, 16), off = S.d / 2 + 0.01, tails = [];
@@ -194,7 +198,7 @@ function loadParts(D, S, span, opts = {}) {
       const lines = []; for (let q = 0; q + 1 < tails.length; q++) lines.push(CY(tails[q], tails[q + 1], Math.max(0.008, Lb * 0.012), 1, 12));
       parts.push(P(lines, 'plate', { role: 'arrow', piece: 'load', color: 0x9b6bd0, stress: false, lines: false, shadow: false }));
       const mid = tails[Math.floor(tails.length / 2)];
-      labels.push({ p: mid, text: (Math.abs(ld.w1 - ld.w2) < 1e-9 ? f4(Math.abs(ld.w1)) : f4(Math.abs(ld.w1)) + ' to ' + f4(Math.abs(ld.w2))) + ' kN/m', kind: 'load' });
+      labels.push({ p: mid, text: (Math.abs(ld.w1 - ld.w2) < 1e-9 ? uq(Math.abs(ld.w1), 'lineload') : f4(Math.abs(ld.w1)) + ' to ' + uq(Math.abs(ld.w2), 'lineload')), kind: 'load' });
     } else if (ld.kind === 'couple') {
       const r = Math.max(S.d * 1.4, Lb * 0.35), pts = [];
       for (let q = 0; q <= 24; q++) { const t = (q / 24) * 1.5 * PI + 0.25 * PI; pts.push([ld.x + r * Math.cos(t), ld.y + r * Math.sin(t), zl]); }
@@ -202,7 +206,7 @@ function loadParts(D, S, span, opts = {}) {
       const e = pts[pts.length - 1], f = pts[pts.length - 2];
       parts.push(P([TUBE(pts.slice(0, -2), Math.max(0.01, r * 0.04), 12)], 'plate', { role: 'arrow', piece: 'load', color: PURPLE, stress: false, lines: false }));
       parts.push(arrowParts(e, [e[0] - f[0], e[1] - f[1], 0], r * 0.45, PURPLE, { piece: 'load' }));
-      labels.push({ p: [ld.x, ld.y + r, zl], text: f4(Math.abs(ld.C)) + ' kN·m', kind: 'load' });
+      labels.push({ p: [ld.x, ld.y + r, zl], text: uq(Math.abs(ld.C), 'moment'), kind: 'load' });
     }
   });
   D.joints.forEach((j) => {
@@ -211,16 +215,16 @@ function loadParts(D, S, span, opts = {}) {
       const e = e0.map((x) => x * Math.sign(F)), L = lenOf(F), off = 0.6 * S.d + 0.02;
       const tip = [j.x - e[0] * off, j.y - e[1] * off, zl];
       parts.push(arrowParts(tip, e, L, PURPLE, { piece: 'load', grow: true, joint: D.joints.indexOf(j) }));
-      labels.push({ p: [tip[0] - e[0] * L, tip[1] - e[1] * L, zl], text: f4(Math.abs(F)) + ' kN', kind: 'load' });
+      labels.push({ p: [tip[0] - e[0] * L, tip[1] - e[1] * L, zl], text: uq(Math.abs(F), 'force'), kind: 'load' });
     });
   });
   // reactions in green under (or beside) the supports
   if (opts.reac !== false && D.reac) D.joints.forEach((j) => {
     const r = D.reac[j.id]; if (!r) return;
     const Lr = Lb * 0.8, drop = Math.max(0.35, 0.8 * S.d) + S.d / 2 + 0.25;
-    if (r.Ry && Math.abs(r.Ry) > 1e-9) { const sg = Math.sign(r.Ry), tip = [j.x, j.y - drop - (sg < 0 ? Lr : 0), 0]; parts.push(arrowParts(sg > 0 ? tip : [j.x, j.y - drop - Lr, 0], [0, sg, 0], Lr, GREEN, { piece: 'S', role: 'reac', grow: true })); labels.push({ p: [j.x, j.y - drop - Lr, 0], text: f4(Math.abs(r.Ry)) + ' kN ' + (sg > 0 ? '↑' : '↓'), kind: 'reac' }); }
-    if (r.Rx && Math.abs(r.Rx) > 1e-9) { const sg = Math.sign(r.Rx), y = j.y - drop + 0.2, tip = [j.x - sg * (0.4 * S.d + 0.25), y, 0]; parts.push(arrowParts(tip, [sg, 0, 0], Lr * 0.8, GREEN, { piece: 'S', role: 'reac', grow: true })); labels.push({ p: [tip[0] - sg * Lr * 0.8, y, 0], text: f4(Math.abs(r.Rx)) + ' kN ' + (sg > 0 ? '→' : '←'), kind: 'reac' }); }
-    if (r.M && Math.abs(r.M) > 1e-9) labels.push({ p: [j.x, j.y + S.d, 0.3], text: 'M = ' + f4(Math.abs(r.M)) + ' kN·m ' + (r.M > 0 ? '↺' : '↻'), kind: 'reac' });
+    if (r.Ry && Math.abs(r.Ry) > 1e-9) { const sg = Math.sign(r.Ry), tip = [j.x, j.y - drop - (sg < 0 ? Lr : 0), 0]; parts.push(arrowParts(sg > 0 ? tip : [j.x, j.y - drop - Lr, 0], [0, sg, 0], Lr, GREEN, { piece: 'S', role: 'reac', grow: true })); labels.push({ p: [j.x, j.y - drop - Lr, 0], text: uq(Math.abs(r.Ry), 'force') + ' ' + (sg > 0 ? '↑' : '↓'), kind: 'reac' }); }
+    if (r.Rx && Math.abs(r.Rx) > 1e-9) { const sg = Math.sign(r.Rx), y = j.y - drop + 0.2, tip = [j.x - sg * (0.4 * S.d + 0.25), y, 0]; parts.push(arrowParts(tip, [sg, 0, 0], Lr * 0.8, GREEN, { piece: 'S', role: 'reac', grow: true })); labels.push({ p: [tip[0] - sg * Lr * 0.8, y, 0], text: uq(Math.abs(r.Rx), 'force') + ' ' + (sg > 0 ? '→' : '←'), kind: 'reac' }); }
+    if (r.M && Math.abs(r.M) > 1e-9) labels.push({ p: [j.x, j.y + S.d, 0.3], text: 'M = ' + uq(Math.abs(r.M), 'moment') + ' ' + (r.M > 0 ? '↺' : '↻'), kind: 'reac' });
   });
   void top;
   return { parts, labels };
@@ -273,7 +277,7 @@ function diagramParts(D, k, pts, sc, thick, show, opts = {}) {
 // Peak labels of a diagram on member k (largest of each sign; the ends when they differ).
 function diagramLabels(D, k, pts, sc, unit, show) {
   const m = D.members[k], A = D.joints[m.i], c = (D.joints[m.j].x - A.x) / m.L, s = (D.joints[m.j].y - A.y) / m.L, out = [];
-  const put = ([x, v]) => out.push({ p: [A.x + c * x - s * v * sc, A.y + s * x + c * v * sc, 0], text: f4(v) + ' ' + unit, kind: v >= 0 ? 'pos' : 'neg', show });
+  const put = ([x, v]) => out.push({ p: [A.x + c * x - s * v * sc, A.y + s * x + c * v * sc, 0], text: uq(v, unit === 'kN·m' ? 'moment' : 'force'), kind: v >= 0 ? 'pos' : 'neg', show });
   const mx = pts.reduce((a, q) => (q[1] > a[1] ? q : a), [0, 0]), mn = pts.reduce((a, q) => (q[1] < a[1] ? q : a), [0, 0]);
   const big = Math.max(Math.abs(mx[1]), Math.abs(mn[1]), 1e-12);
   if (D.members.length > 4) { put(Math.abs(mx[1]) >= Math.abs(mn[1]) ? mx : mn); return out; }   // many members: the largest value only
@@ -444,7 +448,8 @@ function shapeDispFn(D, shape, amp) {
 }
 
 // ---- module 1: determinacy. 3D shows the structure; an unstable one moves along its mechanism in Play.
-export function determinacyModel(inp, R) {
+export function determinacyModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.members.length) return null;
   const S = sections(D), parts = structureParts(D, S), span = spanOf(D);
@@ -475,7 +480,8 @@ export function determinacyModel(inp, R) {
 }
 
 // ---- module 2: reactions, shear and moment ----------------------------------------------------------------
-export function shearMomentModel(inp, R) {
+export function shearMomentModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.members.length || !D.solved || !D.mem) return null;
   const S = sections(D), span = spanOf(D), parts = structureParts(D, S), labels = [];
@@ -508,7 +514,7 @@ export function shearMomentModel(inp, R) {
     labels: L.labels.concat(labels).map((l) => Object.assign(l, { hideInPlay: true })),
     view: D.beam ? [0.4, 0.35, 1.4] : [0.55, 0.45, 1.3], ground: true, shows, showDefault: 'M', motion: 'cycle',
     stresses: QS.filter(([q]) => has(q)).map(([q, id, name, unit, note]) => rampF({
-      label: name + ' (' + unit + ')', name: name + ' ' + id, q: q === 3 ? 'moment' : 'force', signed: true, signNote: note, note: 'Members coloured by ' + name.toLowerCase() + ' (a force map: this group has no cross-section).',
+      label: name, name: name + ' ' + id, q: q === 3 ? 'moment' : 'force', signed: true, signNote: note, note: 'Members coloured by ' + name.toLowerCase() + ' (a force map: this group has no cross-section).',
       f: (x, y, z, part) => (part.role === 'member' ? stationValue(D.mem[part.member].st, along(D, part.member, x, y), q) : null)
     })),
     hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Qualitative deflected shape (EI constant), not to scale'],
@@ -519,7 +525,8 @@ export function shearMomentModel(inp, R) {
 }
 
 // ---- module 3: trusses ------------------------------------------------------------------------------------
-export function trussModel(inp, R) {
+export function trussModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.members.length) return null;
   const S = sections(D), span = spanOf(D), solved = !!(D.solved && D.N);
@@ -541,7 +548,7 @@ export function trussModel(inp, R) {
     parts, hasRebar: false, cracks: [], loads: [], labels: L.labels.concat(labels).map((l) => Object.assign(l, { hideInPlay: true })),
     view: [0.45, 0.4, 1.35], ground: true, motion: 'cycle', noAnim: !solved,
     shows: solved ? [{ id: 'none', label: 'none' }, { id: 'N', label: 'N (member force)' }] : null, showDefault: 'N',
-    stresses: solved ? [rampF({ label: 'Member force (kN)', name: 'Member force N', q: 'force', signed: true, note: 'Bars coloured by their force (a force map: this group has no cross-section).', f: (x, y, z, part) => (part.role === 'member' ? D.N[part.member] : null) })] : [],
+    stresses: solved ? [rampF({ label: 'Member force', name: 'Member force N', q: 'force', signed: true, note: 'Bars coloured by their force (a force map: this group has no cross-section).', f: (x, y, z, part) => (part.role === 'member' ? D.N[part.member] : null) })] : [],
     hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Red: tension, blue: compression (deeper colour, larger force)'],
     disp: (x, y, z, part, s) => { const g = ramp(s.t || 0); const a = grow(part, x, y, z, Math.max(g, 0.04)), b = part.piece === 'load' && part.role === 'arrow' ? [0, 0, 0] : disp(x, y, z, part, g); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
     ampText: 'Joint movements by the elastic solve with EA constant, drawn to a fixed size (not to scale).',
@@ -550,7 +557,8 @@ export function trussModel(inp, R) {
 }
 
 // ---- module 5: deflections ------------------------------------------------------------------------------------
-export function deflectionModel(inp, R) {
+export function deflectionModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.members.length || !D.solved) return null;
   const S = sections(D), span = spanOf(D), parts = structureParts(D, S), labels = [];
@@ -569,7 +577,7 @@ export function deflectionModel(inp, R) {
     const A = D.joints[m.i], c = (D.joints[m.j].x - A.x) / m.L, s = (D.joints[m.j].y - A.y) / m.L, z = (m.type === 'truss' ? S.tg / 2 + S.a : S.bf / 2) + 0.06;
     parts.push(P(TUBE(sh.x.map((x, n) => [A.x + c * x + sh.dx[n] * amp, A.y + s * x + sh.dy[n] * amp, z]), Math.max(0.01, S.d * 0.06), 16), 'plate', { role: 'curve', show: 'defl', color: 0x2c6fb7, stress: false, shadow: false, lines: false }));
   });
-  const fmtv = (x, comp) => (D.sym ? f4(x) + '/' + D.sym : comp === 'rot' ? x.toFixed(5) + ' rad' : (x * 1000).toFixed(2) + ' mm');
+  const fmtv = (x, comp) => (D.sym ? f4(x) + '/' + D.sym : comp === 'rot' ? uq(x, 'rotation') : uq(x * 1000, 'disp'));
   (D.P || []).forEach((p) => { const j = D.joints[p.joint]; labels.push({ p: [j.x + p.d.dx * amp / Math.max(1e-30, D.big || 1), j.y + p.d.dy * amp / Math.max(1e-30, D.big || 1) - 0.9 * S.d, S.bf], text: p.label + ': Δy ' + fmtv(p.d.dy, 'dy'), kind: 'name', show: 'defl' }); });
   const L = loadParts(D, S, span);
   parts.push(...L.parts);
@@ -579,8 +587,8 @@ export function deflectionModel(inp, R) {
   return finishModel({
     parts, hasRebar: false, cracks: [], loads: [], labels: L.labels.concat(labels).map((l) => Object.assign(l, { hideInPlay: l.show !== 'defl' })),
     view: D.beam ? [0.4, 0.35, 1.4] : [0.5, 0.42, 1.3], ground: true, shows, showDefault: 'defl', motion: 'cycle',
-    stresses: hasM ? [rampF({ label: 'Bending moment (kN·m)', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', f: (x, y, z, part) => (part.role === 'member' ? stationValue(D.mem[part.member].st, along(D, part.member, x, y), 3) : null) })]
-      : D.truss && D.N ? [rampF({ label: 'Member force (kN)', name: 'Member force N', q: 'force', signed: true, f: (x, y, z, part) => (part.role === 'member' ? D.N[part.member] : null) })] : [],
+    stresses: hasM ? [rampF({ label: 'Bending moment', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', f: (x, y, z, part) => (part.role === 'member' ? stationValue(D.mem[part.member].st, along(D, part.member, x, y), 3) : null) })]
+      : D.truss && D.N ? [rampF({ label: 'Member force', name: 'Member force N', q: 'force', signed: true, f: (x, y, z, part) => (part.role === 'member' ? D.N[part.member] : null) })] : [],
     hud: (s) => { const g = ramp(s.t || 0); return (D.P || []).map((p) => p.label + ': ' + (D.beam ? '' : 'Δx ' + fmtv(p.d.dx * g, 'dx') + ', ') + 'Δy ' + fmtv(p.d.dy * g, 'dy') + (D.truss || D.joints[p.joint].hinge ? '' : ', θ ' + fmtv(p.d.rot * g, 'rot'))); },
     disp: (x, y, z, part, s) => { const g = ramp(s.t || 0); if (part.role === 'curve') return [0, 0, 0]; const a = grow(part, x, y, z, Math.max(g, 0.04)), b = part.piece === 'load' && part.role === 'arrow' ? [0, 0, 0] : disp(x, y, z, part, g); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
     ampText: factor ? 'Deflections exaggerated ×' + factor + '.' : 'Answers in 1/' + (D.sym || 'EI') + ': the shape is drawn to a fixed size.',
@@ -651,7 +659,7 @@ function truckParts(T, xF, yD) {
     if (i > 0) add([CY([x, yA, -0.18], [x, yA, 0.18], 0.17, 1, 32), CY([x - 0.22, yA, 0], [x, yA, 0], 0.08, 1, 24)], 'steel', 0x3a3d42);   // differential
     // leaf springs (three leaves) under each frame rail
     [-1, 1].forEach((sd) => { for (let l = 0; l < 3; l++) { const hl = 0.6 - 0.15 * l; add([BX(x - hl, x + hl, yA + 0.07 + l * 0.022, yA + 0.088 + l * 0.022, sd * 0.47 - 0.04, sd * 0.47 + 0.04)], 'steel', 0x2e3135); } });
-    labels.push({ p: [x, yD + 4.4, 0], text: f4(T.axles[i].P) + ' kN', kind: 'load', moving: true, axle: i });
+    labels.push({ p: [x, yD + 4.4, 0], text: uq(T.axles[i].P, 'force'), kind: 'load', moving: true, axle: i });
   });
   // frame rails (channels) and cross members
   const front = xF + 1.35, rear = ax[n - 1] - 1.2;
@@ -755,7 +763,8 @@ function fendersAndFlaps(add, ax, dual, nFront, R, yA, track, BLACK) {
   }));
 }
 
-export function influenceModel(inp, R) {
+export function influenceModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.members.length || !D.solved || !D.travel) return null;
   const T = D.travel, S = sections(D);
@@ -806,7 +815,7 @@ export function influenceModel(inp, R) {
     vp.push(P([CY([base, yA, -0.55], [base, yA, 0.55], 0.03, 1, 20), BX(base - 0.5, base + 0.5, yA + 0.05, yA + 0.12, -0.5, 0.5)], 'steel', { role: 'vehicle', piece: 'veh', color: 0x3a3d42, stress: false }));
     vp.push(P([BX(base - 0.35, base + 0.35, yA + 0.12, yA + 0.72, -0.35, 0.35)], 'steel', { role: 'vehicle', piece: 'veh', color: T.kind === 'weight' ? 0x6b7078 : 0x2f6fd0, stress: false }));
     vp.push(P([TUBE([[base - 0.15, yA + 0.72, 0], [base - 0.15, yA + 0.95, 0], [base + 0.15, yA + 0.95, 0], [base + 0.15, yA + 0.72, 0]], 0.025, 12)], 'steel', { role: 'vehicle', piece: 'veh', color: 0x9aa0a6, stress: false, lines: false }));
-    veh = { parts: vp, labels: [{ p: [base, yA + 1.2, 0], text: f4(T.axles[0].P) + ' kN', kind: 'load', moving: true, axle: 0 }] };
+    veh = { parts: vp, labels: [{ p: [base, yA + 1.2, 0], text: uq(T.axles[0].P, 'force'), kind: 'load', moving: true, axle: 0 }] };
   } else veh = truckParts(T, base, yDeck);
   parts.push(...veh.parts);
   labels.push(...veh.labels.map((l) => Object.assign(l, { hideInPlay: true })));
@@ -858,7 +867,7 @@ export function influenceModel(inp, R) {
     const val = (F2) => (F2 && F2[part.member] ? stationValue(F2[part.member], along(D, part.member, x, y), c) : 0);
     return val(T.forces[i0]) * (1 - w) + val(T.forces[i1]) * w;
   };
-  const q = F && (F.f.kind === 'M' || F.f.kind === 'Mr') ? ' kN·m' : ' kN';
+  const qq = F && (F.f.kind === 'M' || F.f.kind === 'Mr') ? 'moment' : 'force', q = '';
   const factor = Math.round(amp), scaleTxt = factor >= 1 ? 'exaggerated ×' + factor : 'drawn to a fixed size (E and I not given)';
   return finishModel({
     parts, hasRebar: false, cracks: [], loads: [],
@@ -866,16 +875,16 @@ export function influenceModel(inp, R) {
     view: [0.42, 0.42, 1.25], ground: true, motion: 'cycle',
     fitKey: 'il|' + D.joints.length + '|' + T.x0 + '|' + T.x1,
     stresses: T.forces && T.forces.some(Boolean) ? (truss
-      ? [{ label: 'Member force under the truck (kN)', name: 'Member force N', q: 'force', signed: true, range: [-T.fmax[1], T.fmax[1]], note: 'Bar forces with the vehicle where it is (the middle of its trip when not playing; it follows the truck in Play).', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 1, s) }]
-      : [{ label: 'Bending moment under the truck (kN·m)', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', range: [-T.fmax[3], T.fmax[3]], note: 'Girder moments with the vehicle where it is (the middle of its trip when not playing; it follows the truck in Play).', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 3, s) },
-        { label: 'Shear under the truck (kN)', name: 'Shear V', q: 'force', signed: true, signNote: ' (beam convention)', range: [-T.fmax[2], T.fmax[2]], note: 'Girder shear with the vehicle where it is; it follows the truck in Play.', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 2, s) }]) : [],
+      ? [{ label: 'Member force under the truck', name: 'Member force N', q: 'force', signed: true, range: [-T.fmax[1], T.fmax[1]], note: 'Bar forces with the vehicle where it is (the middle of its trip when not playing; it follows the truck in Play).', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 1, s) }]
+      : [{ label: 'Bending moment under the truck', name: 'Bending moment M', q: 'moment', signed: true, signNote: ' (+ sagging)', range: [-T.fmax[3], T.fmax[3]], note: 'Girder moments with the vehicle where it is (the middle of its trip when not playing; it follows the truck in Play).', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 3, s) },
+        { label: 'Shear under the truck', name: 'Shear V', q: 'force', signed: true, signNote: ' (beam convention)', range: [-T.fmax[2], T.fmax[2]], note: 'Girder shear with the vehicle where it is; it follows the truck in Play.', f: (x, y, z, part, lam, s) => forceAt(part, x, y, 2, s) }]) : [],
     hud: (s) => {
       const u = uOf(s.t || 0), front = frontAt(u);
-      if (!F) return ['Truck at x = ' + f4(front) + ' m (front axle)'];
+      if (!F) return ['Truck at x = ' + uq(front, 'length_m') + ' (front axle)'];
       let run = -Infinity; for (let n = 0; n <= 80; n++) run = Math.max(run, response(frontAt((u * n) / 80)));
       const best = (R.results || []).find((r) => r.label === F.f.label + ' max');
-      return [F.f.label + ' now: ' + f4(response(front)) + q + '   running max: ' + f4(run) + q + (best ? '   (largest, from the loading positions: ' + f4(best.value) + q + ')' : ''),
-        (T.kind === 'flatbed' ? 'Uniform live load on a flatbed of the loaded length (' + f4(T.loaded) + ' m)' : T.axles.length > 1 ? 'Axles: ' + T.axles.map((a) => f4(a.P)).join(', ') + ' kN at the spacings typed' : 'Load: ' + f4(T.axles[0].P) + ' kN') + '; deflections ' + scaleTxt];
+      return [F.f.label + ' now: ' + uq(response(front), qq) + '   running max: ' + uq(run, qq) + (best ? '   (largest, from the loading positions: ' + uq(best.value, qq) + ')' : ''),
+        (T.kind === 'flatbed' ? 'Uniform live load on a flatbed of the loaded length (' + uq(T.loaded, 'length_m') + ')' : T.axles.length > 1 ? 'Axles: ' + T.axles.map((a) => f4(a.P)).join(', ') + ' kN at the spacings typed' : 'Load: ' + uq(T.axles[0].P, 'force')) + '; deflections ' + scaleTxt];
     },
     disp(x, y, z, part, s) {
       const u = uOf(s.t || 0), front = frontAt(u), dx = front - base;
@@ -905,10 +914,11 @@ export function influenceModel(inp, R) {
 }
 // ---- module 8: indeterminate structures. Beams and frames as module 2 (diagrams below the structure), trusses as
 // module 3; Play: the structure deflects (and sways) to the shape of the stiffness solve, exaggerated.
-export function indeterminateModel(inp, R) {
+export function indeterminateModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.solved) return null;
-  const m = D.truss || !D.mem ? trussModel(inp, R) : shearMomentModel(inp, R);
+  const m = D.truss || !D.mem ? trussModel(inp, R, mode, ctx) : shearMomentModel(inp, R, mode, ctx);
   if (!m) return null;
   const sway = D.sway && D.sway.c && D.sway.c.length;
   m.hud = (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Deflected shape from the stiffness solve' + (sway ? ', with the sidesway' : '') + ' (EI constant, exaggerated)'];
@@ -916,10 +926,11 @@ export function indeterminateModel(inp, R) {
   return m;
 }
 // ---- module 7: approximate analysis. As module 2, with the assumed hinges drawn as pins.
-export function approximateModel(inp, R) {
+export function approximateModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.joints || !D.members || !D.solved || !D.mem) return null;
-  const m = shearMomentModel(inp, R);
+  const m = shearMomentModel(inp, R, mode, ctx);
   if (!m) return null;
   const S = sections(D);
   (D.hingeMarks || []).forEach(([x, y]) => m.parts.push(...pinParts(x, y, S, null, 'hinge')));
@@ -932,7 +943,8 @@ export function approximateModel(inp, R) {
 // ---- module 4: cables and arches. Cable: a wire rope between anchors, loads as arrows; Play: the loads rise and the
 // cable takes its shape from the chord. Arch: a W shape bent to the arch (short straight pieces), pins at A, B, C,
 // the thrust line as a slim tube.
-export function cablesArchesModel(inp, R) {
+export function cablesArchesModel(inp, R, mode, ctx) {
+  FQ = (ctx && ctx.fq) || null;
   const D = R.diagram || {};
   if (!D.solved) return null;
   const parts = [], labels = [];
@@ -957,14 +969,14 @@ export function cablesArchesModel(inp, R) {
     if (D.kind === 'points') D.nodes.slice(1, -1).forEach((n) => {
       parts.push(P([CY([n.x, n.y - 0.06, 0], [n.x, n.y + 0.06, 0], r * 2.2, 1, 24)], 'bolt', { role: 'clamp', color: 0x9aa0a6, lines: false }));
       parts.push(arrowParts([n.x, n.y - 0.1, 0], [0, -1, 0], Math.max(0.4, span * 0.1), PURPLE, { piece: 'load', grow: true, role: 'arrow' }));
-      labels.push({ p: [n.x, n.y - 0.15 - span * 0.1, 0], text: f4(n.P) + ' kN', kind: 'load' });
+      labels.push({ p: [n.x, n.y - 0.15 - span * 0.1, 0], text: uq(n.P, 'force'), kind: 'load' });
     });
     else for (let n = 0; n <= 12; n++) { const x = pts[0][0] + ((B[0] - pts[0][0]) * n) / 12, y = pts.reduce((a, p) => (Math.abs(p[0] - x) < Math.abs(a[0] - x) ? p : a))[1]; parts.push(arrowParts([x, y + 0.04, 0], [0, -1, 0], Math.max(0.3, span * 0.06), 0x9b6bd0, { piece: 'load', grow: true, role: 'arrow' })); }
-    D.segs && D.segs.forEach((s, k) => { const a = D.nodes[k], b = D.nodes[k + 1]; labels.push({ p: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.2, 0], text: 'T ' + f4(s.T) + ' kN', kind: 'pos' }); });
+    D.segs && D.segs.forEach((s, k) => { const a = D.nodes[k], b = D.nodes[k + 1]; labels.push({ p: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.2, 0], text: 'T ' + uq(s.T, 'force'), kind: 'pos' }); });
     const chord = (x) => A[1] + ((B[1] - A[1]) * (x - A[0])) / (B[0] - A[0]);
     return finishModel({
       parts, hasRebar: false, cracks: [], loads: [], labels: labels.map((l) => Object.assign(l, { hideInPlay: true })), view: [0.3, 0.3, 1.4], ground: true, motion: 'cycle',
-      hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'H = ' + f4(D.H) + ' kN'],
+      hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'H = ' + uq(D.H, 'force')],
       disp: (x, y, z, part, s) => {
         const g = ramp(s.t || 0); if (part.role === 'support' || part.piece === 'S') return [0, 0, 0];
         // everything on the cable moves with it: from the chord (no load) to the final shape
@@ -973,7 +985,7 @@ export function cablesArchesModel(inp, R) {
         return [a[0], a[1] - (1 - g) * (yc - chord(x)), a[2]];
       },
       ampText: 'The cable takes its shape as the loads rise (illustrative).', note: 'Wire rope between pinned anchors; tensions labelled on the segments.',
-      stresses: [rampF({ label: 'Cable tension (kN)', name: 'Tension T', q: 'force', signed: false, note: 'Tension along the cable: H √(1 + slope²); largest where the cable is steepest.',
+      stresses: [rampF({ label: 'Cable tension', name: 'Tension T', q: 'force', signed: false, note: 'Tension along the cable: H √(1 + slope²); largest where the cable is steepest.',
         f: (x, y, z, part) => {
           if (part.role !== 'cable') return null;
           if (D.kind === 'uniform') return Math.hypot(D.H, D.w * (x - D.x0));
@@ -997,14 +1009,14 @@ export function cablesArchesModel(inp, R) {
   parts.push(P([TUBE(D.thrust.map(([x, y]) => [x, y, S.bf / 2 + 0.05]), Math.max(0.012, S.d * 0.05), 12)], 'plate', { role: 'thrust', color: 0xe8a25a, lines: false, shadow: false }));
   const Lb = Math.max(0.5, D.L * 0.08);
   if (D.w) for (let n = 0; n <= 12; n++) { const x = (D.L * n) / 12, y = pts.reduce((a, p) => (Math.abs(p[0] - x) < Math.abs(a[0] - x) ? p : a))[1]; parts.push(arrowParts([x, y + S.d / 2 + 0.01, 0], [0, -1, 0], Lb, 0x9b6bd0, { piece: 'load', grow: true, role: 'arrow' })); }
-  D.pts.forEach((p) => { const y = pts.reduce((a, q) => (Math.abs(q[0] - p.x) < Math.abs(a[0] - p.x) ? q : a))[1]; parts.push(arrowParts([p.x, y + S.d / 2 + 0.01, 0], [0, -1, 0], Lb * 1.4, PURPLE, { piece: 'load', grow: true, role: 'arrow' })); labels.push({ p: [p.x, y + Lb * 1.5, 0], text: f4(p.P) + ' kN', kind: 'load' }); });
+  D.pts.forEach((p) => { const y = pts.reduce((a, q) => (Math.abs(q[0] - p.x) < Math.abs(a[0] - p.x) ? q : a))[1]; parts.push(arrowParts([p.x, y + S.d / 2 + 0.01, 0], [0, -1, 0], Lb * 1.4, PURPLE, { piece: 'load', grow: true, role: 'arrow' })); labels.push({ p: [p.x, y + Lb * 1.5, 0], text: uq(p.P, 'force'), kind: 'load' }); });
   return finishModel({
     parts, hasRebar: false, cracks: [], loads: [], labels: labels.map((l) => Object.assign(l, { hideInPlay: true })), view: [0.35, 0.3, 1.35], ground: true, motion: 'cycle',
-    hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Thrust H = ' + f4(D.H) + ' kN; orange: the thrust line'],
+    hud: (s) => ['Loads: ' + Math.round(ramp(s.t || 0) * 100) + '%', 'Thrust H = ' + uq(D.H, 'force') + '; orange: the thrust line'],
     disp: (x, y, z, part, s) => grow(part, x, y, z, Math.max(ramp(s.t || 0), 0.04)),
     ampText: '', note: 'Arch: ' + S.wName + ' bent to the arch; pins at A, B and C; the orange tube is the thrust line.',
     stresses: [[3, 'Bending moment', 'kN·m', 'moment', ' (+ sagging)'], [1, 'Normal force', 'kN', 'force', ' (+ tension, − compression)'], [2, 'Shear', 'kN', 'force', '']].map(([q, name, unit, qq, sn]) => rampF({
-      label: name + ' (' + unit + ')', name, q: qq, signed: true, signNote: sn, note: name + ' along the arch.',
+      label: name, name, q: qq, signed: true, signNote: sn, note: name + ' along the arch.',
       f: (x, y, z, part) => (part.role === 'arch' ? stationValue(D.st, x, q) : null) }))
   });
 }

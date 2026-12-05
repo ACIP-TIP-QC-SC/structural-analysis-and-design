@@ -1,7 +1,7 @@
 // Reactions, shear and moment (Structural Theory, hand-off THEORY 6.3). Pure calculation.
 // Kassimali 3.5 (reactions), 5.1 to 5.6 (shear and moment by sections and by the area method; frames).
 import { S, v, u, recorder, verdictOf } from '../../core/steps.js';
-import { determinateRun, determinacyStep, staticsChecks, qualitativeShape } from './common.js';
+import { determinateRun, determinacyStep, staticsChecks, qualitativeShape, theoryVerdict } from './common.js';
 import { shapeData } from './common.js';
 import { writeReactions, arrowOf, reactionUnknowns } from './equations.js';
 import { internal, keyPoints, extremes, inflections, segmentPoly } from './sections.js';
@@ -90,7 +90,7 @@ export function run(input) {
   });
 
   staticsChecks(out, md, st, cc);
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   // key results
   const un = reactionUnknowns(md);
   out.results = un.map((r) => { const val = (st.reac[md.joints[r.joint].id] || {})[r.dir]; return { label: r.name + ' ' + arrowOf(r, val || 0), symbol: '', value: Math.abs(val || 0), q: r.dir === 'M' ? 'moment' : 'force' }; });

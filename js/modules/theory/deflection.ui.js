@@ -15,7 +15,8 @@ const PROPS = [['E', 1e-6], ['I', 1e6], ['A', 1e6]];
 function toUI(p) {
   const beam = p.mode === 'beam';
   const q = presetToUI(p, beam), i = q.inputs;
-  PROPS.forEach(([k, f]) => { if (!blank(i[k])) i[k] = scale(i[k], f); });
+  PROPS.forEach(([k, f]) => { i[k] = blank(i[k]) ? '' : scale(i[k], f); });   // a blank stays blank (never the tab's default)
+  if (blank(i.alpha)) i.alpha = '';
   (i.members || []).forEach((m) => { PROPS.forEach(([k, f]) => { if (!blank(m[k])) m[k] = scale(m[k], f); }); if (!blank(m.dL)) m.dL = scale(m.dL, 1000); });
   (i.joints || []).forEach((j) => { ['dx', 'dy'].forEach((k) => { if (!blank(j[k])) j[k] = scale(j[k], 1000); }); });
   i.points = (i.points || []).map((pt) => Object.assign({ label: pt.label }, beam ? { x: blank(pt.x) ? '' : pt.x } : { joint: pt.joint || pt.label }));

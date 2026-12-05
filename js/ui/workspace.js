@@ -430,7 +430,7 @@ export function createWorkspace(outlet, def, mod, group, route, app) {
   }
   function currentModel() {
     if (!hasViz(def.id) || !st.result || !st.result.ok) return null;
-    try { return buildModel(def.id, st.mode, siInput().input, st.result, { shapes: shapesNow(), anim: st.anim }); } catch (e) { return null; }
+    try { return buildModel(def.id, st.mode, siInput().input, st.result, { shapes: shapesNow(), anim: st.anim, sys: sys(), fq: (val, q, unit = true) => fmtQ(val, q, sys(), unit) }); } catch (e) { return null; }
   }
 
   function drawCard() {

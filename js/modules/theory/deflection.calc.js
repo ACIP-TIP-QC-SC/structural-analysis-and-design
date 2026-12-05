@@ -2,6 +2,7 @@
 // Kassimali 6.3 (double integration), 6.4 (moment-area), 6.6 (conjugate beam), 7.3 to 7.5 (virtual work),
 // 7.7 (Castigliano); Hibbeler 8.3 to 8.5, 9.3 to 9.10. Every method reaches the numbers of the stiffness solve
 // (elastic.js); the check row says so. A blank E, I or A counts as 1 and the answers are coefficients of 1/EI.
+import { theoryVerdict, structureLinks } from './common.js';
 import { S, v, u, recorder, check, verdictOf, blank, fail } from '../../core/steps.js';
 import { buildModel } from './model.js';
 import { determinacy } from './statics.js';
@@ -56,8 +57,14 @@ export function run(input) {
   const dia = () => Object.assign(structureDiagram(md), { loadDraw: md.errors.length ? [] : loadDrawItems(md) });
   if (md.errors.length) return { vals: { error: md.errors[0] }, result: fail(md.errors, dia()) };
   const det = determinacy(md);
-  if (det.status === 'unstable') return { vals: { error: 'unstable' }, result: fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })) };
+  if (det.status === 'unstable') { const r = fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })); r.send = structureLinks(input, mode, ['determinacy']); r.stopTitle = 'Unstable. '; return { vals: { error: 'unstable' }, result: r }; }
   const opts = { axial: !!inp.axial && mode === 'frame', alpha: isBlank(inp.alpha) ? 0 : Number(inp.alpha) };
+  // blanks must be all-or-none for each property, or the blank members (taken as 1) sit beside real values
+  const mixed = (list, key) => list.length > 1 && list.some((m) => m[key] == null) && list.some((m) => m[key] != null);
+  const frames0 = md.members.filter((m) => m.type !== 'truss'), bars0 = md.members.filter((m) => m.type === 'truss');
+  const ePairs = [['E', md.members, 'E'], ['I', frames0, 'I'], ['A', bars0.concat(opts.axial ? frames0 : []), 'A']];
+  const mixErr = ePairs.filter(([, list, key]) => mixed(list, key)).map(([nm]) => nm + ' is given for some members and left blank for others: give it for every member, or leave it blank everywhere for answers in multiples of 1/' + nm + '.');
+  if (mixErr.length) return { vals: { error: mixErr[0] }, result: fail(mixErr, dia()) };
   const el = elasticSolve(md, opts);
   if (!el.ok) return { vals: { error: el.error }, result: fail([el.error], dia()) };
   const curves = md.members.map((m, k) => memberCurve(md, el, k));
@@ -76,19 +83,30 @@ export function run(input) {
   // the 1/EI rule
   const frames = md.members.filter((m) => m.type !== 'truss'), bars = md.members.filter((m) => m.type === 'truss');
   const bE = md.members.some((m) => m.E == null), bI = frames.some((m) => m.I == null), bA = bars.some((m) => m.A == null) || (opts.axial && frames.some((m) => m.A == null));
-  // with no loads (only temperature, fabrication errors or settlements on a determinate structure) the movements
-  // do not depend on E, I or A: then the answers are real lengths, not multiples of 1/EI
+  // with no loads (only temperature, fabrication errors or settlements) the movements do not depend on a uniform E,
+  // I or A (determinate or not): then the answers are real lengths, not multiples of 1/EI
   const loaded = md.joints.some((j) => j.FX || j.FY || j.M) || md.members.some((m) => m.items.length);
   const symRaw = md.truss ? (bE && bA ? 'EA' : bE ? 'E' : bA ? 'A' : '') : bE && bI ? 'EI' : bE ? 'E' : bI ? 'I' : '';
-  const sym = loaded || det.status !== 'determinate' ? symRaw : '';
-  const coefQ = (comp) => (md.truss ? 'coef_m' : comp === 'rot' ? 'coef_m2' : 'coef_m3');
+  const sym = loaded ? symRaw : '';
+  const errs2 = [];
+  if (sym && (md.joints.some((j) => j.settled) || md.members.some((m) => (opts.alpha && m.dT) || m.dL))) errs2.push('With E, I or A blank the load answers are multiples of 1/' + sym + ', but settlements, temperature changes and fabrication errors give real lengths: give E and I (A for truss members) to combine them.');
+  if (sym && !md.truss && (opts.axial || bars.length) && (bI || bA)) errs2.push('With axial deformation (or truss members in a frame), leave only E blank, or give E, I and A: otherwise the answer mixes 1/I and 1/A terms.');
+  if (errs2.length) return { vals: { error: errs2[0] }, result: fail(errs2, dia()) };
+  // units of a coefficient: Δ × (the blank symbols)
+  const RAW = { I: { dy: 'm⁵', rot: 'm⁴' }, A: { dy: 'm³', rot: 'm²' } };
+  const coefQ = (comp) => {
+    const c = comp === 'rot' ? 'rot' : 'dy';
+    if (md.truss) return sym === 'EA' ? 'coef_m' : sym === 'E' ? 'lineload' : null;
+    return sym === 'EI' ? (c === 'rot' ? 'coef_m2' : 'coef_m3') : sym === 'E' ? (c === 'rot' ? 'pressure' : 'lineload') : null;
+  };
+  const coefTok = (x, comp) => { const q = coefQ(comp); return q ? [u(x, q)] : [v(x, 'ratio'), ' ' + RAW[sym][comp === 'rot' ? 'rot' : 'dy']]; };
   const dispTok = (x, comp) => {
     if (x == null) return ['–'];
-    if (sym) return [u(x, coefQ(comp)), '/' + sym];
+    if (sym) return coefTok(x, comp).concat(['/' + sym]);
     return comp === 'rot' ? [u(x, 'rotation')] : [u(x * 1000, 'disp')];
   };
   const tables = [];
-  const ctx = { opts, tables, dispTok, coefCell: (x) => (sym ? u(x, coefQ('dy')) : u(x * 1000, 'disp')) };
+  const ctx = { opts, tables, dispTok, coefCell: (x) => (sym ? (coefQ('dy') ? u(x, coefQ('dy')) : Number(x.toPrecision(4)) + ' ' + RAW[sym].dy) : u(x * 1000, 'disp')) };
 
   // values from the stiffness solve
   vals.d = {};
@@ -126,22 +144,23 @@ export function run(input) {
   }
   // equilibrium of the stiffness solve
   if (mx) rec.add('Maximum deflection', ['where the slope of the elastic curve is zero (exact roots of θ(x) = 0)'], [], S`y_max = ${dispTok(mx.dy, 'dy')} at x = ${u(mx.x, 'length_m')}`, 'theory.st.deflection');
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   // results
   const arrow = (c, x) => (Math.abs(x) < 1e-15 ? '' : c === 'dx' ? (x > 0 ? ' →' : ' ←') : c === 'dy' ? (x > 0 ? ' ↑' : ' ↓') : x > 0 ? ' ↺' : ' ↻');
-  const resQ = (c) => (sym ? coefQ(c) : c === 'rot' ? 'rotation' : 'disp');
+  const resQ = (c) => (sym ? coefQ(c) || 'ratio' : c === 'rot' ? 'rotation' : 'disp');
+  const rawU = (c) => (sym && !coefQ(c) ? ' (' + RAW[sym][c === 'rot' ? 'rot' : 'dy'] + ')' : '');
   const resV = (c, x) => (sym ? Math.abs(x) : c === 'rot' ? Math.abs(x) : Math.abs(x) * 1000);
   const comps = mode === 'truss' ? ['dx', 'dy'] : mode === 'beam' ? ['dy', 'rot'] : ['dx', 'dy', 'rot'];
   const nameOf = { dx: 'Δx', dy: 'Δy', rot: 'θ' };
   P.forEach((p) => comps.forEach((c) => {
     const x = vals.d[p.label][c];
     if (c === 'rot' && md.joints[p.joint].hinge) return;
-    out.results.push({ label: nameOf[c] + '_' + p.label + arrow(c, x) + (sym ? ' (/' + sym + ')' : ''), symbol: '', value: resV(c, x), q: resQ(c) });
+    out.results.push({ label: nameOf[c] + '_' + p.label + arrow(c, x) + (sym ? ' (/' + sym + ')' : '') + rawU(c), symbol: '', value: resV(c, x), q: resQ(c) });
   }));
   if (mx) out.results.push({ label: 'y_max' + arrow('dy', mx.dy) + (sym ? ' (/' + sym + ')' : '') + ' at x = ' + Number(mx.x.toPrecision(4)) + ' m', symbol: '', value: resV('dy', mx.dy), q: resQ('dy') });
   reactionUnknowns(md).forEach((r) => { const val = (el.reac[md.joints[r.joint].id] || {})[r.dir] || 0; out.results.push({ label: r.name + ' ' + arrowOf(r, val), symbol: '', value: Math.abs(val), q: 'force' }); });
-  tables.unshift({ title: 'Slopes and deflections', head: ['Point', 'Δx', 'Δy', 'θ'], rows: P.map((p) => { const d = vals.d[p.label]; const cell = (c) => (c === 'rot' && md.joints[p.joint].hinge ? '–' : sym ? u(d[c], coefQ(c)) : c === 'rot' ? u(d[c], 'rotation') : u(d[c] * 1000, 'disp')); return { cells: [p.label, cell('dx'), cell('dy'), cell('rot')] }; }), note: (sym ? 'Coefficients of 1/' + sym + '. ' : '') + 'Δx + right, Δy + up, θ + counterclockwise.' });
+  tables.unshift({ title: 'Slopes and deflections', head: ['Point', 'Δx', 'Δy', 'θ'], rows: P.map((p) => { const d = vals.d[p.label]; const cell = (c) => (c === 'rot' && md.joints[p.joint].hinge ? '–' : sym ? (coefQ(c) ? u(d[c], coefQ(c)) : Number(d[c].toPrecision(4)) + ' ' + RAW[sym][c === 'rot' ? 'rot' : 'dy']) : c === 'rot' ? u(d[c], 'rotation') : u(d[c] * 1000, 'disp')); return { cells: [p.label, cell('dx'), cell('dy'), cell('rot')] }; }), note: (sym ? 'Coefficients of 1/' + sym + '. ' : '') + 'Δx + right, Δy + up, θ + counterclockwise.' });
   if (md.truss || bars.length) tables.push({ title: 'Member forces', head: ['Member', 'Force', ''], rows: md.members.map((m, k) => ({ cells: [m.id, u(Math.abs(el.N[k]), 'force'), Math.abs(el.N[k]) < 1e-9 ? 'Zero force' : el.N[k] > 0 ? 'Tension' : 'Compression'] })) });
   const shape = stationsOf(md, el, curves);
   let big = 0; shape.forEach((s) => s.dx.forEach((d, n) => { big = Math.max(big, Math.hypot(d, s.dy[n])); }));

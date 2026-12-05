@@ -1,7 +1,7 @@
 // Trusses: method of joints and method of sections (Structural Theory, hand-off THEORY 6.4). Pure calculation.
 // Kassimali 4.5 (joints, zero-force members), 4.6 (sections); Hibbeler 3.4 to 3.6.
 import { u, recorder, verdictOf, fail } from '../../core/steps.js';
-import { determinateRun, determinacyStep, staticsChecks } from './common.js';
+import { determinateRun, determinacyStep, staticsChecks, theoryVerdict } from './common.js';
 import { shapeData } from './common.js';
 import { writeReactions, writeJoints, writeSections, zeroForce, arrowOf, reactionUnknowns } from './equations.js';
 
@@ -34,7 +34,7 @@ export function run(input) {
     where = writeJoints(rec, md, N, st.reac);
   }
   staticsChecks(out, md, st, cc);
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   const big = Math.max(1e-12, ...N.map(Math.abs)), tc = (x) => (Math.abs(x) <= 1e-9 * big ? '0' : x > 0 ? 'T' : 'C');
   const zf = new Set(zeroForce(md).map((z) => z.member));
   out.results = reactionUnknowns(md).map((r) => { const val = (st.reac[md.joints[r.joint].id] || {})[r.dir]; return { label: r.name + ' ' + arrowOf(r, val || 0), symbol: '', value: Math.abs(val || 0), q: 'force' }; });

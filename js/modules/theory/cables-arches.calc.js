@@ -1,5 +1,6 @@
 // Cables and arches (Structural Theory, hand-off THEORY 6.5). Pure calculation.
 // Hibbeler 5.2, 5.3 (cables), 5.4, 5.5 (three-hinged arches); Kassimali 5. Loads vertical, downward positive.
+import { theoryVerdict } from './common.js';
 import { S, u, recorder, check, verdictOf, blank, fail } from '../../core/steps.js';
 import { cablePoints, cableUniform, arch } from './cables.js';
 
@@ -59,7 +60,7 @@ export function run(input) {
     const T = vals.cab;
     out.checks.push(check('Cable in tension everywhere', ['largest tension', T.Tmax, 'force'], ['H > 0', T.H, 'force'], T.H > 0 ? 0 : 2, 'theory.st.cables'));
   }
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   out.diagram.chips = [[mode === 'arch' ? 'Three-hinged arch' : 'Cable']];
   return { vals, result: out };

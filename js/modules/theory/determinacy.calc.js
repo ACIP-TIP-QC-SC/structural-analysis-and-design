@@ -2,6 +2,7 @@
 // Kassimali 3.4 (beams), 4.4 (trusses), 5.5 (frames); Hibbeler 2.4, 3.2.
 import { S, recorder, check, verdictOf, blank, fail } from '../../core/steps.js';
 import { buildModel } from './model.js';
+import { theoryVerdict } from './common.js';
 import { determinacy } from './statics.js';
 
 export function compute(input) { return run(input).vals; }
@@ -62,7 +63,7 @@ export function run(input) {
   // Stable: every equation independent (ratio 0). Unstable: the dependent equations make it fail.
   out.checks.push(check('Stability (independent equations of equilibrium)', ['dependent equations', det.equations - det.rank, 'count'], ['allowed', 0, 'count'], det.status === 'unstable' ? 1 + det.equations - det.rank : 0, cl,
     { note: det.status === 'unstable' ? 'Unstable: the structure cannot carry every loading.' : WORD[det.status] + (det.status === 'indeterminate' ? ' to degree ' + det.degree : '') }));
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks, ['STABLE', 'UNSTABLE'], verdictLine);
   out.results = [
     { label: 'Classification', symbol: '', value: det.status === 'unstable' ? (det.geometric ? 'Unstable (geometrically)' : 'Unstable') : det.status === 'determinate' ? 'Determinate' : 'Indeterminate', q: 'text' },
     { label: 'Degree of indeterminacy', symbol: 'i', value: det.status === 'unstable' ? '–' : String(det.degree), q: 'text' },

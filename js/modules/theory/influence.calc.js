@@ -6,7 +6,7 @@ import { S, v, u, recorder, check, verdictOf, blank, fail } from '../../core/ste
 import { buildModel } from './model.js';
 import { determinacy } from './statics.js';
 import { structureDiagram } from './determinacy.calc.js';
-import { INDETERMINATE } from './common.js';
+import { INDETERMINATE, theoryVerdict, structureLinks } from './common.js';
 import { influenceLines, ordinate, wheelSeries, absoluteMax, axleOffsets, makeSolver, deck } from './influence.js';
 import { elasticSolve, memberCurve, stationsOf } from './elastic.js';
 import { internal } from './sections.js';
@@ -42,10 +42,10 @@ export function run(input) {
   const dia = () => structureDiagram(md);
   if (md.errors.length) return { vals: { error: md.errors[0] }, result: fail(md.errors, dia()) };
   const det = determinacy(md);
-  if (det.status === 'unstable') return { vals: { error: 'unstable' }, result: fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })) };
+  if (det.status === 'unstable') { const r = fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })); r.send = structureLinks(input, md.truss ? 'truss' : 'beam', ['determinacy']); r.stopTitle = 'Unstable. '; return { vals: { error: 'unstable' }, result: r }; }
   if (det.status === 'indeterminate') {
     const r = fail([INDETERMINATE(det.degree)], dia());
-    r.send = [{ to: 'theory/indeterminate', label: 'Indeterminate structures' }, { to: md.truss ? 'matrix/truss' : 'matrix/beam', label: 'Matrix Analysis' }];
+    r.send = structureLinks(input, md.truss ? 'truss' : 'beam', ['indeterminate', 'matrix'], { loads: false }); r.stopTitle = 'Another module solves this. ';
     return { vals, result: r };
   }
   const W = wants(inp);
@@ -164,7 +164,7 @@ export function run(input) {
   if (IL) tables.unshift({ title: 'Ordinates of the influence lines', head: ['x (m)'].concat(fns.map((f) => f.label + (unitOf(f) ? ' (m)' : ''))),
     rows: IL.kinks.map((x) => ({ cells: [String(Number(x.toPrecision(6)))].concat(fns.map((f) => { const p = IL.lines[f.label].pts.find((q) => Math.abs(q.x - x) < 1e-9); return Math.abs(p.yl - p.yr) > 1e-9 ? fmt4(p.yl) + ' / ' + fmt4(p.yr) : fmt4(p.yr); })) })),
     note: 'Ordinates for a unit load (1 kN ↓) at x; two values at a jump: just left / just right. Moment lines are in m (kN·m per kN).' });
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   out.diagram = Object.assign(dia(), {
     solved: true, mode: inp.floor && inp.floor.length ? 'floor' : mode, floor: IL && IL.deck.panels && mode !== 'truss' ? IL.deck.panels : null, deckY: num(inp.deckY), deck: IL ? IL.deck : null,

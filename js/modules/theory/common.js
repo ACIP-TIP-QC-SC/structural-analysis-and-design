@@ -1,12 +1,13 @@
 // Structural Theory: the pipeline shared by the modules that need a statically determinate structure
 // (hand-off THEORY 1, 5): normalise, classify, stop with the reason, solve, cross-check. Pure.
-import { S, u, check, blank, fail } from '../../core/steps.js';
+import { S, u, check, blank, fail, verdictOf } from '../../core/steps.js';
 import { buildModel } from './model.js';
 import { determinacy, solveStatics } from './statics.js';
 import { crossCheck } from './crosscheck.js';
 import { structureDiagram } from './determinacy.calc.js';
 import { loadDrawItems } from './draw.js';
 import { memberStations } from '../matrix/stations.js';
+import { loadToRow } from './loadrows.js';
 
 export const INDETERMINATE = (n) => 'Statically indeterminate to degree ' + n + ': use Indeterminate structures or Matrix Analysis.';
 
@@ -21,11 +22,13 @@ export function determinateRun(input) {
   if (det.status !== 'unstable') vals.det.degree = det.degree;
   if (det.status === 'unstable') {
     vals.det.geometric = !!det.geometric;
-    return { stop: fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })), vals };
+    const r = fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism }));
+    r.send = structureLinks(input, md.mode, ['determinacy']); r.stopTitle = 'Unstable. ';
+    return { stop: r, vals };
   }
   if (det.status === 'indeterminate') {
     const r = fail([INDETERMINATE(det.degree)], dia());
-    r.send = [{ to: 'theory/indeterminate', label: 'Indeterminate structures' }, { to: md.truss ? 'matrix/truss' : md.beam ? 'matrix/beam' : 'matrix/frame', label: 'Matrix Analysis' }];
+    r.send = structureLinks(input, md.mode, ['indeterminate', 'matrix']); r.stopTitle = 'Another module solves this. ';
     return { stop: r, vals };
   }
   const st = solveStatics(md, det);
@@ -106,3 +109,29 @@ export function qualitativeShape(md, cc) {
 
 export const fmt4 = (x) => String(Number((Math.abs(x) < 1e-12 ? 0 : x).toPrecision(4)));
 export { S, u };
+
+// The banner of an analysis (not a design check): SOLVED when every check row agrees, with the checks named;
+// CHECK FAILED with the failing rows otherwise. words: the two banner words.
+export function theoryVerdict(checks, words, line) {
+  const v = verdictOf(checks);
+  if (!v) return null;
+  const failed = checks.filter((c) => c.status === 'NG').map((c) => c.name);
+  return Object.assign(v, { word: words || ['SOLVED', 'CHECK FAILED'], line: line != null ? line : v.pass ? 'Checked: ' + checks.map((c) => c.name).join('; ') + '.' : 'Failed: ' + failed.join('; ') + '.' });
+}
+
+// Links of a stop message, carrying the user's structure (joints, members and loads, in the UI's rows and SI units)
+// to the module that can take it. mode: 'beam' | 'frame' | 'truss'.
+export function structureLinks(input, mode, kinds, opts = {}) {
+  const beam = mode === 'beam';
+  // geometry, supports and loads only: section properties and settlements are in calc units here (kN/m², m⁴, m),
+  // which the receiving page's fields (GPa, 10⁶ mm⁴, mm) would misread
+  const pick = (o, keys) => { const r = {}; keys.forEach((k) => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+  const values = { joints: (input.joints || []).map((j) => pick(j, ['id', 'x', 'y', 'support', 'angle', 'hinge', 'FX', 'FY', 'M'])) };
+  if (Array.isArray(input.members) && input.members.length) values.members = input.members.map((m) => pick(m, ['id', 'i', 'j', 'type', 'release']));
+  if (opts.loads !== false && mode !== 'truss') values.loads = (input.loads || []).map((ld) => loadToRow(ld, beam));
+  const out = [];
+  if (kinds.includes('indeterminate')) out.push({ to: 'theory/indeterminate', mode, label: 'Indeterminate structures (with this structure)', values });
+  if (kinds.includes('matrix')) out.push({ to: mode === 'truss' ? 'matrix/truss' : mode === 'beam' ? 'matrix/beam' : 'matrix/frame', label: 'Matrix Analysis' });
+  if (kinds.includes('determinacy')) out.push({ to: 'theory/determinacy', mode, label: 'Why it is unstable: Determinacy and stability', values: { joints: values.joints, members: values.members } });
+  return out;
+}

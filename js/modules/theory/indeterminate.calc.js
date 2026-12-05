@@ -2,6 +2,7 @@
 // Kassimali 13 (force method), App. D (three-moment equation), 15 (slope-deflection), 16 (moment distribution);
 // Hibbeler 10 to 12. The answers come from the stiffness solve (elastic.js); the chosen method writes its own worked
 // solution, reaches its numbers by its own route and is checked against the stiffness solve.
+import { theoryVerdict, structureLinks } from './common.js';
 import { S, v, u, recorder, check, verdictOf, blank, fail } from '../../core/steps.js';
 import { buildModel } from './model.js';
 import { determinacy } from './statics.js';
@@ -43,8 +44,13 @@ export function run(input) {
   if (md.errors.length) return { vals: { error: md.errors[0] }, result: fail(md.errors, dia()) };
   const det = determinacy(md);
   vals.det = { status: det.status, degree: det.status === 'unstable' ? 0 : det.degree };
-  if (det.status === 'unstable') return { vals, result: fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })) };
+  if (det.status === 'unstable') { const r = fail(['The structure is unstable: ' + det.reason], Object.assign(dia(), { mechanism: det.mechanism })); r.send = structureLinks(input, mode, ['determinacy']); r.stopTitle = 'Unstable. '; return { vals: vals, result: r }; }
   const opts = { alpha: input.alpha === '' || input.alpha == null ? 0 : Number(input.alpha) };
+  // E, I and A: all given or all blank (a blank counts as 1 and would sit beside real values)
+  const fr = md.members.filter((m) => m.type !== 'truss'), br = md.members.filter((m) => m.type === 'truss');
+  const mixed = (list, key) => list.length > 1 && list.some((m) => m[key] == null) && list.some((m) => m[key] != null);
+  const mixErr = [['E', md.members], ['I', fr], ['A', br]].filter(([k, list]) => mixed(list, k)).map(([k]) => k + ' is given for some members and left blank for others: give it for every member (any consistent value: forces under loads depend only on the ratios), or leave it blank everywhere.');
+  if (mixErr.length) return { vals: { error: mixErr[0] }, result: fail(mixErr, dia()) };
   const el = elasticSolve(md, opts);
   if (!el.ok) return { vals: { error: el.error }, result: fail([el.error], dia()) };
 
@@ -116,7 +122,7 @@ export function run(input) {
     note: 'Counterclockwise on the member +. Balance: −(unbalanced moment) × DF; carry-over: ½ of the balance to the far end.' }));
   if (md.truss || md.members.some((m) => m.type === 'truss')) ctx.tables.push({ title: 'Member forces', head: ['Member', 'Force', ''], rows: md.members.map((m, k) => ({ cells: [m.id, u(Math.abs(el.N[k]), 'force'), Math.abs(el.N[k]) < 1e-9 ? 'Zero force' : el.N[k] > 0 ? 'Tension' : 'Compression'] })) });
   reactionUnknowns(md).forEach((r) => { const val = (el.reac[md.joints[r.joint].id] || {})[r.dir] || 0; out.results.push({ label: r.name + ' ' + arrowOf(r, val), symbol: '', value: Math.abs(val), q: r.dir === 'M' ? 'moment' : 'force' }); });
-  out.verdict = verdictOf(out.checks);
+  out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   // drawings: the shear-moment panels, the deflected shape, the method's own data (distribution table)
   const curves = md.members.map((m, k) => memberCurve(md, el, k));

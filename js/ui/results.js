@@ -30,7 +30,8 @@ export function tables(result, ctx) {
 }
 
 export function sendLinks(result, onSend) {
-  if (!result.ok || !result.send || !result.send.length) return null;
-  return h('section', { class: 'card o-extra', 'aria-label': 'Send to another calculator' }, h('h3', { class: 'h3' }, 'Send to next module'),
+  // a stop message may carry links too (for example: indeterminate, use another module), shown under it
+  if (!result.send || !result.send.length) return null;
+  return h('section', { class: 'card o-extra', 'aria-label': 'Send to another calculator' }, h('h3', { class: 'h3' }, result.ok ? 'Send to next module' : 'Continue in'),
     h('div', { class: 'sendrow' }, result.send.map((sd) => h('button', { type: 'button', class: 'btn', onClick: () => onSend(sd) }, sd.label + ' →'))));
 }
