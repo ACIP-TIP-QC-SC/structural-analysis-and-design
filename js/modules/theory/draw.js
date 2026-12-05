@@ -89,7 +89,7 @@ export function structureSvg(D, o, opts = {}) {
   const svg = canvas(W, H, opts.aria || 'Structure with its supports and loads', o);
   svg.classList.add('mxc', 'thc');
   const L = layout(D, o, opts.layout), { X, Y } = L;
-  const P = placer();
+  const P = opts.placer || placer();      // a caller may share its placer (labels added later avoid these)
   const J = D.joints || [], M = D.members || [];
   if (opts.title) { svg.add(text(10, 17, opts.title, 'start', 'mx-ttl')); P.block([6, 6, opts.title.length * 5.9 + 8, 15]); }
   if (!J.length) return svg;

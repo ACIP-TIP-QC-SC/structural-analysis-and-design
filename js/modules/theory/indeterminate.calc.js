@@ -87,13 +87,15 @@ export function run(input) {
 
   const out = blank(), rec = recorder();
   out.warnings.push(...md.warnings);
-  const blankEI = md.members.some((m) => m.E == null || (m.type !== 'truss' && m.I == null));
+  const blankEI = md.members.some((m) => m.E == null || (m.type !== 'truss' && m.I == null) || (m.type === 'truss' && m.A == null));
   if (blankEI && md.joints.some((j) => j.settled)) out.warnings.push('Support settlements need the real E and I: with E or I blank (taken as 1) the forces they cause are not meaningful.');
   rec.add('Degree of indeterminacy', [md.truss ? 'compare m + r with 2j' : 'compare 3m + r with 3j + ec'],
     [md.truss ? det.m + ' + ' + det.r + ' = ' + det.lhs + ' vs 2(' + det.j + ') = ' + det.rhs : '3(' + det.m + ') + ' + det.r + ' = ' + det.lhs + ' vs 3(' + det.j + ') + ' + det.ec + ' = ' + det.rhs],
     [det.status === 'determinate' ? 'statically determinate (the methods still apply; the equations of equilibrium alone would do)' : 'statically indeterminate to degree ' + det.degree], 'theory.st.determinacy');
   const list = METHODS[mode], method = list.some(([id]) => id === input.method) ? input.method : list[0][0];
-  const ctx = { input, el, vals, det, tables: [], opts, modified: !!input.modified, redundants: input.redundants, femOf: (k) => femOf(md, el, k) };
+  // displacements in the worked solution: multiples of 1/EI (1/EA) when E or I (A) is blank
+  const symD = md.truss ? (blankEI ? 'EA' : '') : blankEI ? 'EI' : '';
+  const ctx = { input, el, vals, det, tables: [], opts, modified: !!input.modified, redundants: input.redundants, femOf: (k) => femOf(md, el, k), symD };
   let got = null;
   try { got = RUN[method](rec, md, ctx); } catch (e) { got = { error: 'The ' + method + ' solution could not be written: ' + e.message }; }
   if (got && got.error) out.warnings.push(got.error);
@@ -107,7 +109,7 @@ export function run(input) {
     Object.entries(got.Msup || {}).forEach(([key, x]) => { if (vals.Msup[key] != null) cmp(x, vals.Msup[key]); });
     const rel = diff / big, tol = got.tol || 1e-4;
     const name = list.find(([id]) => id === method)[1];
-    out.checks.push(check('The ' + name.toLowerCase() + ' answer agrees with the stiffness method', ['largest difference, relative', rel, 'ratio'], ['allowed', tol, 'ratio'], rel / tol, 'theory.st.stiffness'));
+    out.checks.push(check('The ' + name.toLowerCase().replace('castigliano', 'Castigliano') + ' answer agrees with the stiffness method', ['largest difference, relative', rel, 'ratio'], ['allowed', tol, 'ratio'], rel / tol, 'theory.st.stiffness'));
   }
   // final values
   const endRows = md.members.filter((m) => m.type !== 'truss').map((m) => ({ cells: [m.id, J(m.i) + J(m.j) + ': ' + fmt(vals.Mend[J(m.i) + J(m.j)]), J(m.j) + J(m.i) + ': ' + fmt(vals.Mend[J(m.j) + J(m.i)]), u(vals.end[m.id].Vi, 'force'), u(vals.end[m.id].Vj, 'force')] }));

@@ -204,7 +204,7 @@ export function forceMethod(rec, md, ctx) {
     else { const j = md.joints[c.joint]; Dpres[i] = [j.dx || 0, j.dy || 0, j.rot || 0][c.dir]; }
   }
   rec.add('Deflections of the primary structure', ['virtual work: Δ_iO = Σ ∫ m_i M_O dx / EI + Σ n_i N_O L/EA' + (md.joints.some((j) => j.settled) ? ' − Σ r_i s (settlements)' : '') + ' ; f_ij = Σ ∫ m_i m_j dx / EI + Σ n_i n_j L/EA'],
-    [names.map((nm, i) => 'Δ_' + nm + ',O = ' + f4(D0[i])).join('; ') + '; ' + names.map((a, i) => names.map((b, j) => 'f_' + a + ',' + b + ' = ' + f4(F[i][j])).join(', ')).join('; ')], ['in m (or rad) per kN, kN·m: E and I as given'], 'theory.st.forceMethod');
+    [names.map((nm, i) => 'Δ_' + nm + ',O = ' + f4(D0[i])).join('; ') + '; ' + names.map((a, i) => names.map((b, j) => 'f_' + a + ',' + b + ' = ' + f4(F[i][j])).join(', ')).join('; ')], [ctx.symD ? (md.truss ? 'multiples of 1/EA (E and A blank): Δ in kN·m/EA, f in m/EA' : 'multiples of 1/EI (E and I blank): Δ in kN·m³/EI, f in m³/EI (for a moment redundant: kN·m²/EI and m/EI)') : 'displacements in m (rotations in rad); f in m per kN (rad per kN·m) with E and I as given'], 'theory.st.forceMethod');
   const X = solveSq(F, D0.map((d, i) => Dpres[i] - d));
   if (!X) return { error: 'The compatibility equations are singular.' };
   rec.add('Compatibility equations', ['Δ_iO + Σ f_ij R_j = Δ_i (the movement the released restraint allows: 0, a settlement, or the member\'s own stretch)'],
@@ -403,7 +403,7 @@ export function slopeDeflection(rec, md, ctx) {
   });
   const X = solveSq(A, b);
   if (!X) return { error: 'The slope-deflection equations are singular.' };
-  rec.add('Equilibrium equations', ['moment equilibrium of each joint; one shear equation per sidesway unknown'], [eqs.join('; ')], names.map((nm, i) => nm + ' = ' + f4(X[i]) + (i < nT ? ' rad' : ' m')).join('; ') || '–', 'theory.st.slopeDeflection');
+  rec.add('Equilibrium equations', ['moment equilibrium of each joint; one shear equation per sidesway unknown'], [eqs.join('; ')], names.map((nm, i) => nm + ' = ' + f4(X[i]) + (ctx.symD ? (i < nT ? ' kN·m²/' + ctx.symD : ' kN·m³/' + ctx.symD) : i < nT ? ' rad' : ' m')).join('; ') || '–', 'theory.st.slopeDeflection');
   const Mend = {};
   forms.forEach((f) => { Mend[f.e.key] = f.c0 + f.coef.reduce((a, c, i) => a + c * X[i], 0); });
   rec.add('End moments', ['substitute back into the slope-deflection equations'], [], Object.entries(Mend).map(([k, x]) => 'M_' + k + ' = ' + f4(x)).join('; '), 'theory.st.slopeDeflection');

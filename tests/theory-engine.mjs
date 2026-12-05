@@ -104,5 +104,31 @@ export async function theoryTests() {
       t(id + ' ' + p.test + ': preset unchanged by the field defaults', key(a) === key(b));
     });
   }
+  // T5: a trussed portal (K 12.3): fixed bases, columns 6 m, knee braces from 4.5 m, a triangulated truss between
+  // the knees and the column tops, 40 kN at the top. By hand: each column takes 20 kN; M at the knee = 20 × 2.25 = 45;
+  // the axial forces from the overturning about the hinge level: 40 × 3.75 / 12 = 12.5 kN.
+  {
+    const ap = await imp('js/modules/theory/approximate.calc.js');
+    const J = (id, x, y, s, FX) => ({ id, x, y, support: s || 'free', FX: FX || '' });
+    const tp = { mode: 'frame', method: 'portal', trussed: true,
+      joints: [J('A', 0, 0, 'fixed'), J('B', 12, 0, 'fixed'), J('C', 0, 4.5), J('P', 4, 4.5), J('Q', 8, 4.5), J('D', 12, 4.5), J('E', 0, 6, null, 40), J('G', 4, 6), J('H', 8, 6), J('F', 12, 6)],
+      members: [['AC', 'A', 'C', 'frame'], ['CE', 'C', 'E', 'frame'], ['BD', 'B', 'D', 'frame'], ['DF', 'D', 'F', 'frame'], ['CP', 'C', 'P', 'truss'], ['PQ', 'P', 'Q', 'truss'], ['QD', 'Q', 'D', 'truss'],
+        ['EG', 'E', 'G', 'truss'], ['GH', 'G', 'H', 'truss'], ['HF', 'H', 'F', 'truss'], ['PG', 'P', 'G', 'truss'], ['QH', 'Q', 'H', 'truss'], ['EP', 'E', 'P', 'truss'], ['GQ', 'G', 'Q', 'truss'], ['QF', 'Q', 'F', 'truss']].map(([id, i, j, type]) => ({ id, i, j, type })) };
+    const r = ap.run(tp), e = r.vals.end || {};
+    const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+    t('trussed portal: column shears 20 kN, knee moment 45 kN·m, axial ±12.5 kN', r.result.ok !== false && near(e.AC.Vi, 20) && near(e.BD.Vi, 20) && near(e.AC.Mj, 45) && near(e.AC.Ni, 12.5) && near(e.BD.Ni, -12.5) && near(r.vals.R.A.M, 45));
+    // a redundant member left in the truss: the method cannot fix every force and says so
+    const tp2 = Object.assign({}, tp, { members: tp.members.concat([{ id: 'CG', i: 'C', j: 'G', type: 'truss' }]) });
+    t('trussed portal with a redundant member stops', ap.run(tp2).result.ok === false);
+  }
+  // Review 2026-12-06 N5, N6: a truss member force from moving loads says T or C; equal segments are one range
+  {
+    const IC = await imp('js/modules/theory/influence.calc.js'), IP = (await imp('presets/theory-influence.js')).default;
+    const run1 = (id) => { const p = IP.find((x) => x.id === id); return IC.solve(Object.assign({ mode: p.mode }, p.inputs)); };
+    const ml5 = run1('ml-5'), bc = ml5.results.find((r) => /^BC max/.test(r.label));
+    t('ML-5: BC max is labelled tension', bc && bc.label === 'BC max (T)' && Math.abs(bc.value - 222.5) < 0.05, bc ? bc.label + ' = ' + bc.value : 'missing');
+    const il1 = run1('il-1'), st = il1.steps.find((s) => /Influence line of Ay/.test(s.title)), n = st ? st.substitution.filter((x) => x === 'Ay = ').length : 0;
+    t('IL-1: the line of Ay is one range', n === 1, n + ' range(s)');
+  }
   return out;
 }

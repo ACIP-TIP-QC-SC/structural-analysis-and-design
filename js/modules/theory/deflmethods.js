@@ -24,12 +24,14 @@ function shift(c, x0) {
 export function polyTok(c, xs = 'x', q = 'ratio') {
   const out = [], pw = (k) => (k === 0 ? '' : k === 1 ? xs : xs + ['', '', '²', '³', '⁴', '⁵', '⁶'][k]);
   let first = true;
+  // rounding noise (a term a millionth of the largest, or any term below 1e−8) is not printed; 1 is not printed as
+  // a coefficient (m = x, not m = 1x)
   const big = Math.max(1e-30, ...c.map(Math.abs));
   c.forEach((ck, k) => {
-    if (Math.abs(ck) < 1e-10 * big || Math.abs(ck) < 1e-12) return;
+    if (Math.abs(ck) < 1e-6 * big || Math.abs(ck) < 1e-8) return;
     out.push(ck < 0 ? (first ? '−' : ' − ') : first ? '' : ' + ');
     first = false;
-    if (k === 0 || Math.abs(Math.abs(ck) - 1) > 1e-12) out.push(v(Math.abs(ck), q));
+    if (k === 0 || Math.abs(Math.abs(ck) - 1) > 1e-6) out.push(v(Math.abs(ck), q));
     out.push(pw(k));
   });
   if (first) out.push('0');
@@ -88,12 +90,12 @@ function lsq(A, b) {
 export function doubleIntegration(rec, md, el, pts, ctx) {
   const segs = beamSegments(md, el, el.q), hinges = new Set(md.joints.filter((j) => j.hinge).map((j) => j.x));
   rec.add('Bending moment equations', ['M(x) of each segment from the free-body diagram of the part to its left (x from the left end of the beam)'],
-    segs.map((s, n) => S`Segment ${n + 1}, ${v(s.X0, 'length_m')} ≤ x ≤ ${v(s.X1, 'length_m')}: M = ${polyTok(s.M)}`).flat().reduce((a, t, i, arr) => a.concat(t), []),
+    segs.flatMap((s, n) => [n ? '; ' : ''].concat(S`Segment ${n + 1}, ${v(s.X0, 'length_m')} ≤ x ≤ ${v(s.X1, 'length_m')}: M = ${polyTok(s.M)}`)),
     ['M in kN·m, x in m'], 'theory.st.deflection');
   // EI y'' = M ; per segment EI θ = F1 + C1, EI y = F2 + C1 x + C2
   segs.forEach((s) => { s.F1 = pint(s.M); s.F2 = pint(s.F1); });
   rec.add('Integrate twice', ['EI θ = ∫M dx + C₁ ;  EI y = ∫∫M dx dx + C₁ x + C₂ (one pair of constants per segment)'],
-    segs.flatMap((s, n) => S`Segment ${n + 1}: EI${s.EI === segs[0].EI ? '' : '′'} θ = ${polyTok(s.F1)} + C${n * 2 + 1} ; EI y = ${polyTok(s.F2)} + C${n * 2 + 1} x + C${n * 2 + 2}`.concat(['\n'])), [], 'theory.st.deflection');
+    segs.flatMap((s, n) => [n ? '; ' : ''].concat(S`Segment ${n + 1}: EI${s.EI === segs[0].EI ? '' : '′'} θ = ${polyTok(s.F1)} + C${n * 2 + 1}, EI y = ${polyTok(s.F2)} + C${n * 2 + 1} x + C${n * 2 + 2}`)), [], 'theory.st.deflection');
   // conditions
   const nU = 2 * segs.length, A = [], b = [], rows = [];
   const th = (n, x) => { const r = new Array(nU).fill(0); r[2 * n] = 1 / segs[n].EI; return [r, polyAt(segs[n].F1, x) / segs[n].EI]; };

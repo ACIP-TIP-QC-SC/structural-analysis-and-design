@@ -528,12 +528,23 @@ export function createViewer(host) {
     const W = host.clientWidth || 600;
     const beside = opts.view === 'stress' && stressNow() && lmode !== 'min' && !lpos && legend.style.display !== 'none' && getComputedStyle(legend).position === 'absolute';
     const f = beside ? Math.min(0.3, Math.round(((legend.offsetWidth + 16) / (2 * W)) * 50) / 50) : 0;
-    if (key + '|' + f !== fitKey) { fitKey = key + '|' + f; fit(f); }
+    if (key + '|' + f !== fitKey) { fitKey = key + '|' + f; fit(f, insets()); }
+  }
+  // The caption box (bottom) and the view buttons (top) lie over the canvas: keep the model clear of them.
+  // The caption is measured while still (it grows by a line or two in Play), with room for three lines at least.
+  let capH = 0;
+  function insets() {
+    const H = host.clientHeight || 400, over = (el) => el && getComputedStyle(el).position === 'absolute';
+    if (!playing && over(hud)) capH = hud.style.display === 'none' ? 0 : hud.offsetHeight + 8;
+    const fb = over(hud) ? Math.min(0.3, Math.max(capH, 72) / H) : 0;
+    const ft = over(tools) ? Math.min(0.15, (tools.offsetTop + tools.offsetHeight + 4) / H) : 0;
+    return [Math.round(fb * 50) / 50, Math.round(ft * 50) / 50];
   }
   // In the stress view the model is fitted into the area right of the legend.
   // A field may ask to be framed on part of the model (a footing slab rather than the soil block under it).
   function focusOn() { const st = opts.view === 'stress' && stressNow(); return !!(st && st.focus && model.focusBounds); }
-  function fit(f) {
+  function fit(f, ins) {
+    const [fb, ft] = ins || [0, 0];
     const b = focusOn() ? model.focusBounds : opts.view === 'stress' && model.stressBounds ? model.stressBounds : model.bounds; // [[x0,y0,z0],[x1,y1,z1]]
     const c = new THREE.Vector3((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
     const preset = VIEWS[viewKey] || (opts.view === 'stress' && model.stressView) || model.view || [0.9, 0.55, 1.3];
@@ -545,7 +556,7 @@ export function createViewer(host) {
     camera.lookAt(c);
     camera.updateMatrixWorld();
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    const tv = Math.tan((camera.fov * Math.PI) / 360), th = tv * camera.aspect * (1 - 2 * f);
+    const tv0 = Math.tan((camera.fov * Math.PI) / 360), tv = tv0 * (1 - fb - ft), th = tv0 * camera.aspect * (1 - 2 * f);
     let dist = 0.1;
     for (let i = 0; i < 8; i++) {
       const p = new THREE.Vector3(b[i & 1][0], b[(i >> 1) & 1][1], b[(i >> 2) & 1][2]).sub(c);
@@ -553,7 +564,7 @@ export function createViewer(host) {
       dist = Math.max(dist, Math.abs(x) / th + z, Math.abs(y) / tv + z);
     }
     dist *= 1.18;
-    const shift = right.clone().multiplyScalar(-f * 2 * dist * tv * camera.aspect);
+    const shift = right.clone().multiplyScalar(-f * 2 * dist * tv0 * camera.aspect).addScaledVector(up, -(fb - ft) * dist * tv0);
     c.add(shift);
     camera.position.copy(c).addScaledVector(dir, dist);
     camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();

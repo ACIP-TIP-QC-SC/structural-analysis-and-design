@@ -121,7 +121,9 @@ export function run(input) {
   const list = METHODS[mode], method = list.some(([id]) => id === inp.method) ? inp.method : list[0][0];
   const rec = recorder(), out = blank();
   out.warnings.push(...md.warnings);
-  if (sym) out.warnings.push((sym === 'EI' || sym === 'EA' ? sym : sym) + ' left blank: the answers are multiples of 1/' + sym + ' (' + (md.truss ? 'kN·m/' + sym : 'kN·m²/' + sym + ' for rotations, kN·m³/' + sym + ' for deflections') + ').');
+  const unitWords = sym === 'EI' ? 'kN·m²/EI for rotations, kN·m³/EI for deflections' : sym === 'EA' ? 'kN·m/EA' : sym === 'E' ? (md.truss ? 'kN/m divided by E' : 'kN/m² divided by E for rotations, kN/m for deflections') : sym === 'I' ? 'm⁴/I for rotations, m⁵/I for deflections' : 'm³/A';
+  if (sym && !inp.unitProps) out.warnings.push((sym.length > 1 ? sym.split('').join(' and ') : sym) + ' left blank: the answers are multiples of 1/' + sym + ' (' + unitWords + ').');
+  if (inp.unitProps) out.notes.push((md.truss ? 'E = 1 and A = 1' : 'E = 1 and I = 1') + ': E and ' + (md.truss ? 'A' : 'I') + ' are treated as constants, so the answers are multiples of 1/' + (md.truss ? 'EA' : 'EI') + '.');
   else if (!md.truss && md.members.every((m) => m.E === 1 && (m.type === 'truss' || m.I === 1))) out.warnings.push('E = 1 and I = 1: the answers are multiples of 1/EI.');
   rec.add('Structure', [det.status === 'determinate' ? 'statically determinate' : 'statically indeterminate to degree ' + det.degree + ' (the real forces come from the stiffness solve)'],
     [md.members.length + ' members, ' + md.joints.length + ' joints'], [], 'theory.st.determinacy');
@@ -140,13 +142,18 @@ export function run(input) {
       ['dx', 'dy', 'rot'].forEach((c) => { if (g[c] == null) return; diff = Math.max(diff, Math.abs(g[c] - e[c]) / big); });
     });
     const name = list.find(([id]) => id === method)[1];
-    out.checks.push(check('The ' + name.toLowerCase() + ' answer agrees with the stiffness method', ['largest difference, relative', diff, 'ratio'], ['allowed', 1e-4, 'ratio'], diff / 1e-4, 'theory.st.stiffness'));
+    out.checks.push(check('The ' + name.toLowerCase().replace('castigliano', 'Castigliano') + ' answer agrees with the stiffness method', ['largest difference, relative', diff, 'ratio'], ['allowed', 1e-4, 'ratio'], diff / 1e-4, 'theory.st.stiffness'));
   }
   // equilibrium of the stiffness solve
   if (mx) rec.add('Maximum deflection', ['where the slope of the elastic curve is zero (exact roots of θ(x) = 0)'], [], S`y_max = ${dispTok(mx.dy, 'dy')} at x = ${u(mx.x, 'length_m')}`, 'theory.st.deflection');
   out.verdict = theoryVerdict(out.checks);
   out.steps = rec.steps;
   // results
+  // a movement below a millionth of the largest one is rounding (or the tiny axial stretch of a member taken as very
+  // stiff axially): shown as 0
+  const bigD = Math.max(1e-300, ...P.flatMap((p) => ['dx', 'dy'].map((c) => Math.abs(vals.d[p.label][c]))));
+  const bigR = Math.max(1e-300, ...P.map((p) => Math.abs(vals.d[p.label].rot)));
+  const snap = (c, x) => (Math.abs(x) < 1e-6 * (c === 'rot' ? bigR : bigD) ? 0 : x);
   const arrow = (c, x) => (Math.abs(x) < 1e-15 ? '' : c === 'dx' ? (x > 0 ? ' →' : ' ←') : c === 'dy' ? (x > 0 ? ' ↑' : ' ↓') : x > 0 ? ' ↺' : ' ↻');
   const resQ = (c) => (sym ? coefQ(c) || 'ratio' : c === 'rot' ? 'rotation' : 'disp');
   const rawU = (c) => (sym && !coefQ(c) ? ' (' + RAW[sym][c === 'rot' ? 'rot' : 'dy'] + ')' : '');
@@ -154,13 +161,19 @@ export function run(input) {
   const comps = mode === 'truss' ? ['dx', 'dy'] : mode === 'beam' ? ['dy', 'rot'] : ['dx', 'dy', 'rot'];
   const nameOf = { dx: 'Δx', dy: 'Δy', rot: 'θ' };
   P.forEach((p) => comps.forEach((c) => {
-    const x = vals.d[p.label][c];
+    const x = snap(c, vals.d[p.label][c]);
     if (c === 'rot' && md.joints[p.joint].hinge) return;
     out.results.push({ label: nameOf[c] + '_' + p.label + arrow(c, x) + (sym ? ' (/' + sym + ')' : '') + rawU(c), symbol: '', value: resV(c, x), q: resQ(c) });
   }));
   if (mx) out.results.push({ label: 'y_max' + arrow('dy', mx.dy) + (sym ? ' (/' + sym + ')' : '') + ' at x = ' + Number(mx.x.toPrecision(4)) + ' m', symbol: '', value: resV('dy', mx.dy), q: resQ('dy') });
   reactionUnknowns(md).forEach((r) => { const val = (el.reac[md.joints[r.joint].id] || {})[r.dir] || 0; out.results.push({ label: r.name + ' ' + arrowOf(r, val), symbol: '', value: Math.abs(val), q: 'force' }); });
-  tables.unshift({ title: 'Slopes and deflections', head: ['Point', 'Δx', 'Δy', 'θ'], rows: P.map((p) => { const d = vals.d[p.label]; const cell = (c) => (c === 'rot' && md.joints[p.joint].hinge ? '–' : sym ? (coefQ(c) ? u(d[c], coefQ(c)) : Number(d[c].toPrecision(4)) + ' ' + RAW[sym][c === 'rot' ? 'rot' : 'dy']) : c === 'rot' ? u(d[c], 'rotation') : u(d[c] * 1000, 'disp')); return { cells: [p.label, cell('dx'), cell('dy'), cell('rot')] }; }), note: (sym ? 'Coefficients of 1/' + sym + '. ' : '') + 'Δx + right, Δy + up, θ + counterclockwise.' });
+  {
+    const cols = md.truss ? ['dx', 'dy'] : ['dx', 'dy', 'rot'];     // a truss joint has no rotation to report
+    const fmtCell = (c, x) => (sym ? (coefQ(c) ? u(x, coefQ(c)) : Number(x.toPrecision(4)) + ' ' + RAW[sym][c === 'rot' ? 'rot' : 'dy']) : c === 'rot' ? u(x, 'rotation') : u(x * 1000, 'disp'));
+    tables.unshift({ title: 'Slopes and deflections', head: ['Point', 'Δx', 'Δy'].concat(md.truss ? [] : ['θ']),
+      rows: P.map((p) => ({ cells: [p.label].concat(cols.map((c) => (c === 'rot' && md.joints[p.joint].hinge ? '–' : fmtCell(c, snap(c, vals.d[p.label][c]))))) })),
+      note: (sym ? 'Coefficients of 1/' + sym + '. ' : '') + 'Δx + right, Δy + up' + (md.truss ? '.' : ', θ + counterclockwise.') });
+  }
   if (md.truss || bars.length) tables.push({ title: 'Member forces', head: ['Member', 'Force', ''], rows: md.members.map((m, k) => ({ cells: [m.id, u(Math.abs(el.N[k]), 'force'), Math.abs(el.N[k]) < 1e-9 ? 'Zero force' : el.N[k] > 0 ? 'Tension' : 'Compression'] })) });
   const shape = stationsOf(md, el, curves);
   let big = 0; shape.forEach((s) => s.dx.forEach((d, n) => { big = Math.max(big, Math.hypot(d, s.dy[n])); }));

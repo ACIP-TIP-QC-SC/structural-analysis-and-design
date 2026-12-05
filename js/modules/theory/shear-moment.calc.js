@@ -15,11 +15,12 @@ function polyTokens(c, xs = 'x') {
   const out = [];
   let first = true;
   const pw = ['', xs, xs + '²', xs + '³'];
+  const big = Math.max(1e-30, ...c.map(Math.abs));
   c.forEach((ck, k) => {
-    if (Math.abs(ck) < 1e-9) return;
+    if (Math.abs(ck) < 1e-8 || Math.abs(ck) < 1e-6 * big) return;      // rounding noise
     out.push(ck < 0 ? (first ? '−' : ' − ') : first ? '' : ' + ');
     first = false;
-    if (k === 0 || Math.abs(Math.abs(ck) - 1) > 1e-12) out.push(v(Math.abs(ck), 'ratio'));
+    if (k === 0 || Math.abs(Math.abs(ck) - 1) > 1e-6) out.push(v(Math.abs(ck), 'ratio'));
     out.push(pw[k]);
   });
   if (first) out.push('0');

@@ -19,7 +19,7 @@ export function run(input) {
   const md0 = buildModel(inp), vals = {};
   const dia0 = () => Object.assign(structureDiagram(md0), { loadDraw: md0.errors.length ? [] : loadDrawItems(md0) });
   if (md0.errors.length) return { vals: { error: md0.errors[0] }, result: fail(md0.errors, dia0()) };
-  if (md0.members.some((m) => Math.abs(m.c) > 1e-9 && Math.abs(m.s) > 1e-9)) return { vals: { error: 'not a building frame' }, result: fail(['Approximate analysis is for building frames: vertical columns and horizontal girders.'], dia0()) };
+  if (md0.members.some((m) => m.type !== 'truss' && Math.abs(m.c) > 1e-9 && Math.abs(m.s) > 1e-9)) return { vals: { error: 'not a building frame' }, result: fail(['Approximate analysis is for building frames: vertical columns and horizontal girders (sloping members only as truss members of a trussed portal).'], dia0()) };
   const res = approximate(inp, method);
   if (res.error) return { vals: { error: res.error }, result: fail([res.error], dia0()) };
   const out = blank(), rec = recorder();

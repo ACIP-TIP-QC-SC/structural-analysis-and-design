@@ -24,6 +24,17 @@ function buildingFrame(si) {
   return { joints, members };
 }
 
+// Trussed portal helper: one bay, columns of the storey height, a 3-panel truss of depth d_k at the top.
+function trussedPortal(si) {
+  const L = Number(si.bay) > 0 ? Number(si.bay) : 12, Hc = Number(si.storey) > 0 ? Number(si.storey) : 6, dk = Math.min(Number(si.knee) > 0 ? Number(si.knee) : 1.5, 0.6 * Hc), yk = Hc - dk;
+  const J = (id, x, y, support) => ({ id, x, y, support: support || 'free', angle: '', hinge: false, FX: '', FY: '', M: '' });
+  const joints = [J('A', 0, 0, 'fixed'), J('B', L, 0, 'fixed'), J('C', 0, yk), J('P', L / 3, yk), J('Q', (2 * L) / 3, yk), J('D', L, yk), J('E', 0, Hc), J('G', L / 3, Hc), J('H', (2 * L) / 3, Hc), J('F', L, Hc)];
+  joints[6].FX = 40;
+  const M = (i, j, type) => ({ id: '', i, j, type, release: 'none' });
+  const members = [M('A', 'C', 'frame'), M('C', 'E', 'frame'), M('B', 'D', 'frame'), M('D', 'F', 'frame'), M('C', 'P', 'truss'), M('P', 'Q', 'truss'), M('Q', 'D', 'truss'), M('E', 'G', 'truss'), M('G', 'H', 'truss'), M('H', 'F', 'truss'), M('P', 'G', 'truss'), M('Q', 'H', 'truss'), M('E', 'P', 'truss'), M('G', 'Q', 'truss'), M('Q', 'F', 'truss')];
+  return { joints, members };
+}
+
 function fields(mode) {
   const d = first(mode);
   const f = [
@@ -37,6 +48,13 @@ function fields(mode) {
   const mf = membersField('frame', 'Structure', { field: { default: d.members } });
   mf.columns = mf.columns.filter((c) => ['id', 'i', 'j'].includes(c.key));
   if (mode === 'cantilever') mf.columns.push({ key: 'A', label: 'Column area A', quantity: 'area', optional: true, placeholder: 'equal', title: 'Relative column areas (blank: all equal)' });
+  if (mode === 'portal') {
+    f.splice(5, 0, { key: 'knee', step: 'Structure', label: 'trussed portal: depth of the truss (column top to knee)', symbol: 'd_k', quantity: 'length_m', default: 1.5, optional: true },
+      { key: 'makeTrussed', type: 'action', step: 'Structure', label: 'Fill the tables with a trussed portal (one bay, 3 truss panels)', hint: 'Uses the bay width and the storey height above as the span and the column height; fixed bases; a Pratt-type truss between the knees and the column tops.',
+        run: (si) => ((typeof window === 'undefined' || window.confirm('Replace the joint and member tables with a trussed portal?')) ? Object.assign(trussedPortal(si), { trussed: true }) : null) });
+    f.splice(0, 0, { key: 'trussed', type: 'check', step: 'Setup', label: 'Trussed portal (knee braces): hinges at mid-height of the columns below the knees; the bracing and the truss above act as a truss', default: false });
+    mf.columns.push({ key: 'type', label: 'Type', type: 'select', options: [{ value: 'frame', label: 'Frame member' }, { value: 'truss', label: 'Truss member (braces, truss)' }], title: 'Knee braces and the members of the truss above are truss members' });
+  }
   f.push(mf);
   if (mode === 'vertical') {
     f.push(loadsField(false, 'Loads', { default: d.loads || [] }),
@@ -49,6 +67,7 @@ function toCalc(input) {
   out.method = input.mode;
   out.girders = String(input.girdersText || '').split(/[,;\s]+/).filter(Boolean);
   if (input.mode !== 'cantilever') out.members = (input.members || []).map((m) => Object.assign({}, m, { A: '' }));
+  if (!(input.mode === 'portal' && input.trussed)) { out.members = (out.members || []).map((m) => Object.assign({}, m, { type: 'frame' })); out.trussed = false; }
   return out;
 }
 
@@ -62,6 +81,6 @@ export default {
   draw: (result, o) => drawShearMoment(result, o, state),
   drawOptions: [{ key: 'loads', label: 'Loads' }, { key: 'reactions', label: 'Reactions' }],
   setupExtra: () => h('div', null, signsCard('frame')),
-  setupNote: 'Approximate analysis of building frames (Kassimali 12): girders under vertical loads with inflection points at 0.1 L, and the portal and cantilever methods for lateral loads, with hinges at the middle of every member. The assumed hinges are drawn as small circles.',
+  setupNote: 'Approximate analysis of building frames (Kassimali 12): girders under vertical loads with inflection points at 0.1 L, and the portal and cantilever methods for lateral loads, with hinges at the middle of every member; the portal method also takes a trussed portal (knee braces). The assumed hinges are drawn as small circles.',
   stepHelp: (step) => (step === 'Structure' ? 'A regular building frame: vertical columns and horizontal girders. The helper fills the tables.' : '')
 };

@@ -4,7 +4,7 @@
 // completed with the method's assumption rows (shear ratios, or axial forces in proportion to the distance from the
 // centroid of the column areas) and solved by least squares (the system is consistent); the residual is checked.
 import { buildModel } from './model.js';
-import { equilibriumMatrix } from './statics.js';
+import { equilibriumMatrix, rankOf } from './statics.js';
 import { simpleBeam } from './loads.js';
 import { internal } from './sections.js';
 
@@ -57,6 +57,9 @@ export function solveRows(md, extra) {
   const nu = E.nu;
   const scale = Math.max(1, ...A.flat().map(Math.abs));
   extra.forEach((row) => { const a = new Array(nu).fill(0); row.coef.forEach((c, k) => { a[k] += c; }); A.push(a); b.push(row.rhs || 0); });
+  // the assumptions must fix every force: rank of the whole system = number of unknowns
+  const rk = rankOf(A.map((row) => row.slice()));
+  if (rk < nu) return { error: 'The method\'s assumptions leave ' + (nu - rk) + ' force' + (nu - rk > 1 ? 's' : '') + ' undetermined (for example redundant members in a roof truss): approximate analysis needs a frame that becomes statically determinate with the assumed hinges.' };
   // normal equations with a tiny regularisation (min-norm when a self-equilibrated set is left free)
   const n = nu, N = Array.from({ length: n }, () => new Array(n).fill(0)), y = new Array(n).fill(0);
   A.forEach((row, r) => { for (let i = 0; i < n; i++) { if (!row[i]) continue; y[i] += row[i] * b[r]; for (let j = 0; j < n; j++) N[i][j] += row[i] * row[j]; } });
@@ -127,11 +130,21 @@ export function approximate(input, method) {
     }
     return { md0, girders: out, method };
   }
-  const sp = splitInput(Object.assign({}, input, { mode: 'frame' }), () => [0.5]);
+  // Trussed portal (K 12.3): hinges only at mid-height of each column's part below the knee (the column member that
+  // starts at a support); the knee braces and the truss above carry the rest as a truss
+  const trussed = method === 'portal' && !!input.trussed;
+  const supportIds = new Set(md0.joints.filter((j) => j.support !== 'free').map((j) => j.id));
+  const sp = splitInput(Object.assign({}, input, { mode: 'frame' }), (m, A, B) => {
+    if (!trussed) return [0.5];
+    const vertical = Math.abs(num(A.x) - num(B.x)) < 1e-9;
+    return vertical && (supportIds.has(String(A.id)) || supportIds.has(String(B.id))) && m.type !== 'truss' ? [0.5] : [];
+  });
   const md = buildModel(sp.input);
   if (md.errors.length) return { error: md.errors[0] };
   // assumption rows per storey on the lower halves of its columns
-  const st = storeys(md0), rows = [], E = equilibriumMatrix(md);
+  const st0 = storeys(md0), rows = [], E = equilibriumMatrix(md);
+  // trussed portal: one 'storey', the column parts at the supports
+  const st = trussed ? [{ y0: 0, y1: 0, cols: st0.flatMap((s2) => s2.cols).filter(({ m }) => supportIds.has(md0.joints[m.i].id) || supportIds.has(md0.joints[m.j].id)).sort((a, b) => md0.joints[a.m.i].x - md0.joints[b.m.i].x) }].map((s2) => { const ys = s2.cols.map(({ m }) => [md0.joints[m.i].y, md0.joints[m.j].y]).flat(); return Object.assign(s2, { y0: Math.min(...ys), y1: Math.max(...ys) }); }) : st0;
   const colOf = (k, kind) => E.meta.findIndex((mt) => mt.kind === kind && mt.member === k);
   const half = (orig) => { const p = sp.parts[orig.id]; const lower = md0.joints[orig.i].y <= md0.joints[orig.j].y ? p[0] : p[p.length - 1]; return { k: md.mid.get(lower.id), up: md0.joints[orig.i].y <= md0.joints[orig.j].y }; };
   const words = [];
@@ -143,7 +156,7 @@ export function approximate(input, method) {
       const V = (c) => { const coef = new Map(), mm = md.members[c.k], sg = c.up ? 1 : -1; const a = colOf(c.k, 'Mi'), b = colOf(c.k, 'Mj'); if (a >= 0) coef.set(a, sg / mm.L); if (b >= 0) coef.set(b, (coef.get(b) || 0) + sg / mm.L); return coef; };
       const ext = cols[0], wt = (c, n) => (n === 0 || n === cols.length - 1 ? 1 : 2);
       cols.forEach((c, n) => { if (n === 0) return; const row = new Map(); V(c).forEach((x, k) => row.set(k, (row.get(k) || 0) + x)); V(ext).forEach((x, k) => row.set(k, (row.get(k) || 0) - x * wt(c, n))); rows.push({ coef: row, rhs: 0 }); });
-      words.push('storey ' + s.y0 + ' to ' + s.y1 + ': interior columns take twice the shear of the exterior ones');
+      words.push(trussed ? 'column parts below the knee braces: hinges at their mid-height; interior columns take twice the shear of the exterior ones' : 'storey ' + s.y0 + ' to ' + s.y1 + ': interior columns take twice the shear of the exterior ones');
     } else {
       // axial forces in proportion to (x − x̄) A
       const Aof = (c) => num(c.m.raw && c.m.raw.A, 1) || 1;
@@ -165,7 +178,7 @@ export function approximate(input, method) {
   const r = solveRows(md, rows);
   if (r.error) return r;
   if (r.residual > 1e-8) return { error: 'The assumptions are not consistent with equilibrium for this frame (residual ' + r.residual.toExponential(2) + '): the method needs a regular building frame.' };
-  return { md0, md, r, parts: sp.parts, storeys: st, words, method };
+  return { md0, md, r, parts: sp.parts, storeys: st, words, method, trussed };
 }
 
 // End forces (N, V, M at both ends, beam convention) of an original member from its pieces.

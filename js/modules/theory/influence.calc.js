@@ -35,6 +35,8 @@ function wants(input) {
   };
 }
 
+// a truss member force: (T) tension, (C) compression, as in the Trusses module
+const tcOf = (f, x) => (f.kind !== 'N' || Math.abs(x) < 1e-9 ? '' : x > 0 ? ' (T)' : ' (C)');
 export function run(input) {
   const mode = input.mode === 'truss' ? 'truss' : 'beam';
   const inp = Object.assign({}, input, { mode });
@@ -72,7 +74,13 @@ export function run(input) {
     // per function: the equations segment by segment
     fns.forEach((f) => {
       const ln = IL.lines[f.label];
-      const segs = ln.segs.filter((s) => s.x1 - s.x0 > 1e-9);
+      // consecutive segments on the same straight line are one range
+      const segs = ln.segs.filter((s) => s.x1 - s.x0 > 1e-9).reduce((acc, s) => {
+        const p = acc[acc.length - 1], tol = 1e-9 * Math.max(1, Math.abs(s.a), Math.abs(s.b));
+        if (p && Math.abs(p.x1 - s.x0) < 1e-9 && Math.abs(p.a - s.a) <= tol && Math.abs(p.b - s.b) <= tol) acc[acc.length - 1] = Object.assign({}, p, { x1: s.x1, y1: s.y1 });
+        else acc.push(s);
+        return acc;
+      }, []);
       rec.add('Influence line of ' + f.label + ' (' + nameOf(f) + ')', ['unit load at x; ' + f.label + ' from the equations of equilibrium' + (f.kind === 'V' || f.kind === 'M' ? ' of the part on one side of the section' : f.kind === 'N' ? ' (method of sections or joints)' : '')],
         segs.flatMap((s, n) => [n ? '; ' : '', f.label + ' = ', ...lineTok(s.a, s.b), ', ', v(s.x0, 'length_m'), ' ≤ x ', n + 1 < segs.length ? '<' : '≤', ' ', v(s.x1, 'length_m')]),
         S`ordinates at the kinks: ${ln.pts.map((p) => Number(p.x.toPrecision(6)) + ': ' + (Math.abs(p.yl - p.yr) > 1e-9 ? fmt4(p.yl) + ' / ' + fmt4(p.yr) : fmt4(p.yr))).join('; ')}${unitOf(f) ? ' (m)' : ''}`, 'theory.st.influence');
@@ -122,8 +130,8 @@ export function run(input) {
       }
       if (wd) lines.push(...S`; dead load over the whole deck: ${u(wd, 'lineload')} × ${v(ln.net, 'ratio')} = ${u(wd * ln.net, q)}`);
       rec.add('Largest values of ' + f.label, [W.wheels ? 'each axle placed on each kink of the line in turn (loading positions); Σ P y' : 'live load where the ordinates have one sign' + (wd ? '; dead load everywhere' : '')], lines,
-        S`${f.label}max = ${u(vals.mv[f.label].max, q)} ; ${f.label}min = ${u(vals.mv[f.label].min, q)}`, 'theory.st.movingLoads');
-      out.results.push({ label: f.label + ' max', symbol: '', value: vals.mv[f.label].max, q }, { label: f.label + ' min', symbol: '', value: vals.mv[f.label].min, q });
+        S`${f.label}max = ${u(vals.mv[f.label].max, q)}${tcOf(f, vals.mv[f.label].max)} ; ${f.label}min = ${u(vals.mv[f.label].min, q)}${tcOf(f, vals.mv[f.label].min)}`, 'theory.st.movingLoads');
+      out.results.push({ label: f.label + ' max' + tcOf(f, vals.mv[f.label].max), symbol: '', value: vals.mv[f.label].max, q }, { label: f.label + ' min' + tcOf(f, vals.mv[f.label].min), symbol: '', value: vals.mv[f.label].min, q });
     });
   }
   // absolute maximum of a simple beam

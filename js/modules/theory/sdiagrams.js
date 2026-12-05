@@ -20,6 +20,7 @@ export function beamPanel(D, o, L, k, title, opts = {}) {
   const y0 = 105, sc = 70 / big, X = L.X, Y = (val) => y0 - val * sc;
   const xs = all.map((p) => p[0]), xa = Math.min(...xs), xb = Math.max(...xs);
   svg.add(line(X(xa), y0, X(xb), y0, 'mx-axis'));
+  segs.forEach((pts) => pts.forEach(([x, val], n) => { if (n % 2 === 0) P.block([X(x) - 2, Y(val) - 2, 4, 4]); }));
   segs.forEach((pts) => {
     // fill each sign separately
     const pos = [[pts[0][0], 0]], neg = [[pts[0][0], 0]];
@@ -38,8 +39,8 @@ export function beamPanel(D, o, L, k, title, opts = {}) {
     });
     if (k === 3) {
       m.zeroV.forEach((x) => { const s = m.st.find((r) => Math.abs(r[0] - x) < 1e-9); if (s) marks.push({ x: x0 + x, val: s[3], peak: true }); });
-      m.infl.forEach((x) => { svg.add(circle(X(x0 + x), y0, 4, 'mx-infl')); const el = P.put([[X(x0 + x), y0 + 16, 'middle']], 'x = ' + fq(o, x0 + x, 'length_m'), 'mx-dtx th-small'); if (el) svg.add(el); });
-    } else if (k === 2) m.zeroV.forEach((x) => { svg.add(circle(X(x0 + x), y0, 3.5, 'mx-infl')); const el = P.put([[X(x0 + x), y0 + 30, 'middle'], [X(x0 + x), y0 - 30, 'middle']], 'V = 0 at x = ' + fq(o, x0 + x, 'length_m'), 'mx-dtx th-small'); if (el) svg.add(el); });
+      m.infl.forEach((x) => { svg.add(circle(X(x0 + x), y0, 4, 'mx-infl')); P.block([X(x0 + x) - 6, y0 - 6, 12, 12]); const el = P.put([[X(x0 + x), y0 + 16, 'middle'], [X(x0 + x), y0 - 10, 'middle'], [X(x0 + x), y0 + 28, 'middle'], [X(x0 + x), y0 - 22, 'middle']], 'x = ' + fq(o, x0 + x, 'length_m'), 'mx-dtx th-small'); if (el) svg.add(el); });
+    } else if (k === 2) m.zeroV.forEach((x) => { svg.add(circle(X(x0 + x), y0, 3.5, 'mx-infl')); P.block([X(x0 + x) - 6, y0 - 6, 12, 12]); const el = P.put([[X(x0 + x), y0 + 30, 'middle'], [X(x0 + x), y0 - 30, 'middle']], 'V = 0 at x = ' + fq(o, x0 + x, 'length_m'), 'mx-dtx th-small'); if (el) svg.add(el); });
   });
   const seenMk = new Set();
   marks.forEach((mk) => {
@@ -83,11 +84,13 @@ function beamShape(D, o, L) {
 
 // Frame: one quantity drawn on the members. k: 1 N, 2 V, 3 M. side: 'compression' or 'tension' (moment).
 function framePanel(D, o, k, title, side) {
-  const svg = structureSvg(D, o, { title, showLoads: false, layout: { bottom: 40 }, aria: title, memberClass: () => 'mx-mem th-thin' });
-  const L = layout(D, o, { bottom: 40 }), P = placer();
+  // one placer for the structure's letters and the diagram's values, so neither sits on the other
+  const P = placer();
+  const svg = structureSvg(D, o, { title, showLoads: false, layout: { bottom: 40 }, aria: title, memberClass: () => 'mx-mem th-thin', placer: P });
+  const L = layout(D, o, { bottom: 40 });
   const all = D.mem.flatMap((m) => m.st.map((s) => Math.abs(s[k])));
   const big = Math.max(1e-12, ...all), sc = (0.12 * L.span * L.k) / big, flip = k === 3 && side === 'tension' ? -1 : 1;
-  const q = k === 3 ? 'moment' : 'force', seen = new Set();
+  const q = k === 3 ? 'moment' : 'force', seen = new Set(), labels = [];
   D.mem.forEach((m, mi) => {
     const mm = D.members[mi], A = D.joints[mm.i], B = D.joints[mm.j], c = (B.x - A.x) / mm.L, s = (B.y - A.y) / mm.L;
     const nx = -s, ny = c;     // local +y in world
@@ -96,13 +99,22 @@ function framePanel(D, o, k, title, side) {
     const fillP = base.concat(pts.slice().reverse().map((p) => [p[0], p[1]]));
     const mostly = m.st.reduce((acc, r) => acc + r[k], 0) >= 0;
     svg.add(poly(fillP, mostly ? 'mx-posf' : 'mx-negf'), pline(pts.map((p) => [p[0], p[1]]), k === 3 ? 'mx-bmd' : 'mx-sfd'));
-    // end values and extremes
-    const lab = (r) => {
+    pts.forEach((p, n) => { if (n % 3 === 0) P.block([p[0] - 2, p[1] - 2, 4, 4]); });
+    // end values (placed a little inside the member, away from the joint where other members meet) and extremes
+    const ex = L.X(B.x) - L.X(A.x), ey = L.Y(B.y) - L.Y(A.y), el = Math.hypot(ex, ey) || 1, ux = ex / el, uy = ey / el;
+    const lab = (r, inward) => {
       const key = Math.round(L.X(A.x + c * r[0])) + ',' + Math.round(L.Y(A.y + s * r[0])) + ',' + fq(o, r[k], q);
-      if (seen.has(key)) return; seen.add(key); const p = [L.X(A.x + c * r[0]) + nx * r[k] * flip * sc, L.Y(A.y + s * r[0]) - ny * r[k] * flip * sc]; if (Math.abs(r[k]) <= 1e-9 * big) return; const el = P.put([[p[0] + 5, p[1] - 4], [p[0] - 5, p[1] - 4, 'end'], [p[0] + 5, p[1] + 12], [p[0] - 5, p[1] + 12, 'end']], fq(o, r[k], q), 'mx-dtx', true); if (el) svg.add(el); };
-    lab(m.st[0]); lab(m.st[m.st.length - 1]);
-    if (k === 3) m.zeroV.forEach((x) => { const r = m.st.find((t) => Math.abs(t[0] - x) < 1e-9); if (r) lab(r); });
+      if (seen.has(key) || Math.abs(r[k]) <= 1e-9 * big) return; seen.add(key);
+      const p = [L.X(A.x + c * r[0]) + nx * r[k] * flip * sc, L.Y(A.y + s * r[0]) - ny * r[k] * flip * sc];
+      const ix = ux * inward, iy = uy * inward, d = Math.min(26, 0.25 * el);
+      labels.push([[[p[0] + ix * d + 5, p[1] + iy * d - 4], [p[0] + ix * d - 5, p[1] + iy * d - 4, 'end'], [p[0] + ix * d + 5, p[1] + iy * d + 12], [p[0] + ix * d - 5, p[1] + iy * d + 12, 'end'],
+        [p[0] + ix * d * 2 + 5, p[1] + iy * d * 2 - 4], [p[0] + ix * d * 2 - 5, p[1] + iy * d * 2 + 12, 'end'], [p[0] + 5, p[1] - 4], [p[0] - 5, p[1] + 12, 'end']], fq(o, r[k], q)]);
+    };
+    lab(m.st[0], 1); lab(m.st[m.st.length - 1], -1);
+    if (k === 3) m.zeroV.forEach((x) => { const r = m.st.find((t) => Math.abs(t[0] - x) < 1e-9); if (r) lab(r, 0); });
   });
+  // labels after every diagram line is blocked
+  labels.forEach(([cands, str]) => { const el = P.put(cands, str, 'mx-dtx', true); if (el) svg.add(el); });
   return svg;
 }
 function frameShape(D, o) {

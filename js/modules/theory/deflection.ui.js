@@ -30,6 +30,11 @@ function toCalc(input) {
   out.members = (input.members || []).map((m) => { const r = Object.assign({}, m); PROPS.forEach(([k, f]) => { r[k] = scale(m[k], 1 / f); }); r.dL = scale(m.dL, 1e-3); return r; });
   out.joints = (input.joints || []).map((j) => { const r = Object.assign({}, j); ['dx', 'dy'].forEach((k) => { r[k] = scale(j[k], 1e-3); }); return r; });
   if (beam && !(input.members || []).length) delete out.members;
+  // E = 1 and I = 1 (A = 1 for a truss) typed in the boxes: E and I are treated as constants, the same as blank
+  // (answers in multiples of 1/EI), with a note
+  const truss = input.mode === 'truss', ones = Number(input.E) === 1 && (truss ? Number(input.A) === 1 : Number(input.I) === 1);
+  const perMember = (input.members || []).some((m) => !blank(m.E) || !blank(m.I) || !blank(m.A));
+  if (ones && !perMember) { out.E = ''; if (truss) out.A = ''; else out.I = ''; out.unitProps = true; }
   return out;
 }
 const presets = presetsFile.map(toUI);

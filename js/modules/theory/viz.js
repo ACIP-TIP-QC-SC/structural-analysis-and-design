@@ -592,7 +592,7 @@ export function deflectionModel(inp, R, mode, ctx) {
     hud: (s) => { const g = ramp(s.t || 0); return (D.P || []).map((p) => p.label + ': ' + (D.beam ? '' : 'Δx ' + fmtv(p.d.dx * g, 'dx') + ', ') + 'Δy ' + fmtv(p.d.dy * g, 'dy') + (D.truss || D.joints[p.joint].hinge ? '' : ', θ ' + fmtv(p.d.rot * g, 'rot'))); },
     disp: (x, y, z, part, s) => { const g = ramp(s.t || 0); if (part.role === 'curve') return [0, 0, 0]; const a = grow(part, x, y, z, Math.max(g, 0.04)), b = part.piece === 'load' && part.role === 'arrow' ? [0, 0, 0] : disp(x, y, z, part, g); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
     ampText: factor ? 'Deflections exaggerated ×' + factor + '.' : 'Answers in 1/' + (D.sym || 'EI') + ': the shape is drawn to a fixed size.',
-    note: 'Show: deflection draws the elastic curve' + (factor ? ' (×' + factor + ')' : '') + '; press Play to see it grow. Sections (illustrative): ' + sectionNote(D, S) + '.'
+    note: 'Show picks the view: deflection, the elastic curve' + (factor ? ' (×' + factor + ')' : '') + (hasM ? '; M, the bending moment on the members' : '') + (D.truss && D.N ? '; N, the member forces' : '') + '. Press Play to see the structure deflect. Sections (illustrative): ' + sectionNote(D, S) + '.'
   });
 }
 
