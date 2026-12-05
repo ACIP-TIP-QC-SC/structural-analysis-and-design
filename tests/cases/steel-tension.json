@@ -363,6 +363,624 @@
     "passing": 187
    },
    "pass": true
+  },
+  {
+   "id": "ST-TL1",
+   "name": "Test: staggered channel (class example), 22 + 2 mm holes, t = (tf + tw)/2 across flange and web (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 5545,
+    "dsec": 360,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 800,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "channel",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "ftop",
+      "y": 60,
+      "x": 100
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 100,
+      "x": 20
+     },
+     {
+      "id": "D",
+      "part": "web",
+      "y": 100,
+      "x": 90
+     },
+     {
+      "id": "E",
+      "part": "web",
+      "y": 180,
+      "x": 50
+     },
+     {
+      "id": "F",
+      "part": "web",
+      "y": 260,
+      "x": 20
+     },
+     {
+      "id": "G",
+      "part": "web",
+      "y": 260,
+      "x": 90
+     },
+     {
+      "id": "H",
+      "part": "fbot",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "I",
+      "part": "fbot",
+      "y": 60,
+      "x": 100
+     }
+    ],
+    "holeFrom": "typed",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 4396.697,
+    "critPath": "A-C-E-F-H",
+    "nPaths": 161,
+    "An_B-D-E-G-I": 4422.912,
+    "An_B-D-G-I": 4540.512,
+    "An_A-C-F-H": 4551.047,
+    "Ae": 4396.697,
+    "PnRupture": 1758.679,
+    "rASD": 879.34,
+    "holeWidth": 24
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL2",
+   "name": "Test: same channel typed as an equivalent plate (gauges 149.5, 80, 80, 149.5) (LRFD)",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 5545,
+    "dsec": 360,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 1200,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "plate",
+    "holes": [
+     {
+      "id": "A",
+      "part": "flange",
+      "y": 0,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "flange",
+      "y": 0,
+      "x": 100
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 149.5,
+      "x": 20
+     },
+     {
+      "id": "D",
+      "part": "web",
+      "y": 149.5,
+      "x": 90
+     },
+     {
+      "id": "E",
+      "part": "web",
+      "y": 229.5,
+      "x": 50
+     },
+     {
+      "id": "F",
+      "part": "web",
+      "y": 309.5,
+      "x": 20
+     },
+     {
+      "id": "G",
+      "part": "web",
+      "y": 309.5,
+      "x": 90
+     },
+     {
+      "id": "H",
+      "part": "flange",
+      "y": 459,
+      "x": 0
+     },
+     {
+      "id": "I",
+      "part": "flange",
+      "y": 459,
+      "x": 100
+     }
+    ],
+    "holeFrom": "typed",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 4396.697,
+    "critPath": "A-C-E-F-H",
+    "An_B-D-E-G-I": 4422.912,
+    "holeWidth": 24,
+    "PnRupture": 1758.679,
+    "rLRFD": 1319.009,
+    "yLRFD": 1237.662
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL3",
+   "name": "Test: same channel, thinner part (tw) in s² t / (4g) across flange and web (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 5545,
+    "dsec": 360,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 800,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "channel",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "ftop",
+      "y": 60,
+      "x": 100
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 100,
+      "x": 20
+     },
+     {
+      "id": "D",
+      "part": "web",
+      "y": 100,
+      "x": 90
+     },
+     {
+      "id": "E",
+      "part": "web",
+      "y": 180,
+      "x": 50
+     },
+     {
+      "id": "F",
+      "part": "web",
+      "y": 260,
+      "x": 20
+     },
+     {
+      "id": "G",
+      "part": "web",
+      "y": 260,
+      "x": 90
+     },
+     {
+      "id": "H",
+      "part": "fbot",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "I",
+      "part": "fbot",
+      "y": 60,
+      "x": 100
+     }
+    ],
+    "holeFrom": "typed",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "thin",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 4393.887,
+    "critPath": "A-C-E-F-H"
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL3a",
+   "name": "Test: same channel, 22 mm used as the hole width (ASD)",
+   "method": "ASD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 5545,
+    "dsec": 360,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 800,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "channel",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "ftop",
+      "y": 60,
+      "x": 100
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 100,
+      "x": 20
+     },
+     {
+      "id": "D",
+      "part": "web",
+      "y": 100,
+      "x": 90
+     },
+     {
+      "id": "E",
+      "part": "web",
+      "y": 180,
+      "x": 50
+     },
+     {
+      "id": "F",
+      "part": "web",
+      "y": 260,
+      "x": 20
+     },
+     {
+      "id": "G",
+      "part": "web",
+      "y": 260,
+      "x": 90
+     },
+     {
+      "id": "H",
+      "part": "fbot",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "I",
+      "part": "fbot",
+      "y": 60,
+      "x": 100
+     }
+    ],
+    "holeFrom": "typed",
+    "dHole": 22,
+    "holeW": "asis",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 4497.497,
+    "critPath": "A-C-E-F-H",
+    "holeWidth": 22
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL4",
+   "name": "Test: channel unfolded from its own gauges (d = 300, tf = 10, tw = 8), M20 (LRFD)",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 4000,
+    "dsec": 300,
+    "bf": 90,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 500,
+    "Lmem": null,
+    "tf": 10,
+    "tw": 8,
+    "holeLayout": "layout",
+    "layShape": "channel",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 50,
+      "x": 0
+     },
+     {
+      "id": "B",
+      "part": "web",
+      "y": 80,
+      "x": 40
+     },
+     {
+      "id": "C",
+      "part": "web",
+      "y": 220,
+      "x": 40
+     },
+     {
+      "id": "D",
+      "part": "fbot",
+      "y": 50,
+      "x": 0
+     }
+    ],
+    "holeFrom": "bolt",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 3195.504,
+    "critPath": "A-B-C-D",
+    "An_A-D": 3520,
+    "An_A-B-D": 3371.546,
+    "holeWidth": 24
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL5",
+   "name": "Test: angle, holes in both legs, gauge across the heel gA + gB − t (LRFD)",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 3060,
+    "dsec": 152,
+    "bf": 102,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 12.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 500,
+    "Lmem": null,
+    "tf": 12.6,
+    "tw": 8.4,
+    "holeLayout": "layout",
+    "layShape": "angle",
+    "holes": [
+     {
+      "id": "a",
+      "part": "legA",
+      "y": 60,
+      "x": 0
+     },
+     {
+      "id": "b",
+      "part": "legB",
+      "y": 64,
+      "x": 40
+     }
+    ],
+    "holeFrom": "bolt",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 2496.042,
+    "critPath": "a-b",
+    "An_a": 2755.2
+   },
+   "pass": true
+  },
+  {
+   "id": "ST-TL6",
+   "name": "Test: I-shape, flange holes 50 mm each side of the web, web hole staggered 40 mm (LRFD)",
+   "method": "LRFD",
+   "input": {
+    "mode": "member",
+    "shape": "custom",
+    "Ag": 8000,
+    "dsec": 300,
+    "bf": 200,
+    "rmin": null,
+    "grade": "A36",
+    "Fy": 248,
+    "Fu": 400,
+    "conn": "bolted",
+    "bolt": 20,
+    "nHoles": 4,
+    "t": 15.7,
+    "nGauge": 0,
+    "sStag": 75,
+    "gStag": 75,
+    "Ucase": "typed",
+    "Utyped": 1,
+    "xbar": 25,
+    "Lconn": 150,
+    "Lweld": 200,
+    "wPlate": 150,
+    "P": 1000,
+    "Lmem": null,
+    "tf": 12,
+    "tw": 8,
+    "holeLayout": "layout",
+    "layShape": "ishape",
+    "holes": [
+     {
+      "id": "A",
+      "part": "ftop",
+      "y": 50,
+      "x": 0
+     },
+     {
+      "id": "W",
+      "part": "web",
+      "y": 150,
+      "x": 40
+     },
+     {
+      "id": "B",
+      "part": "fbot",
+      "y": 50,
+      "x": 0
+     }
+    ],
+    "holeFrom": "bolt",
+    "dHole": 22,
+    "holeW": "plus2",
+    "tStag": "mean",
+    "splicePl": false
+   },
+   "expect": {
+    "An": 6738.474,
+    "critPath": "A-W-B",
+    "An_A-B": 6848
+   },
+   "pass": true
   }
  ]
 }

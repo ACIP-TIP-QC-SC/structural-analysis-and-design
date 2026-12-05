@@ -5,6 +5,7 @@ import { gradeOf, available } from './common.js';
 import { designShape } from './shapeSearch.js';
 import { shapeValue } from '../../core/shapes.js';
 import { TENSION_TYPES } from './fields.js';
+import { unfold, searchPaths, SHAPE_LABEL, label as partLabel } from './netPath.js';
 
 const TEES = ['WT', 'MT', 'ST'];
 
@@ -109,17 +110,46 @@ function run(input, ctx) {
   const bolted = input.conn !== 'welded';
   out.diagram = { kind: 'member', bolted, nHoles: bolted ? input.nHoles : 0, chips: [S`Ag = ${u(Ag, A)}`, [label + ': '].concat(S`Fy = ${v(Fy, ST)}, Fu = ${u(Fu, ST)}`)] };
   let An = Ag;
-  if (bolted) {
-    if (!positive(input, ['bolt', 't']) || !(input.nHoles >= 0)) return stop('Give the bolt size, the number of holes and the thickness of the element with the holes.');
-    const hw = holeWidth(input.bolt, ed);
+  if (bolted && input.holeLayout === 'layout') {
+    const hl = holeOf(input, ed);
+    if (!(hl.hw > 0)) return stop('Give the bolt size or the hole diameter.');
+    const Lay = unfold(input);
+    if (Lay.errors.length) return stop(Lay.errors[0]);
+    out.warnings.push(...Lay.warnings);
+    const sr = searchPaths(Lay, Ag, hl.hw, input.tStag === 'thin' ? 'thin' : 'mean', 60);
+    if (!sr.best) return stop('No failure path could be formed. Check the hole layout.');
+    rec.add('Hole width for net area', hl.formula, hl.subst, S`hole width = ${u(hl.hw, L)}`, hl.clause);
+    layoutSteps(rec, Lay, input);
+    const show = sr.paths.slice(0, 8), crit = sr.best;
+    rec.add('Failure paths checked', S`An = Ag − Σ (hole width · t) + Σ s² t / (4g), for every chain of holes across the section`,
+      [sr.complete ? sr.count + ' paths checked (every chain that crosses the gauge lines in order). The least are:' : 'More than ' + sr.count + ' paths: the least was found directly (dynamic programming). The first listed are:']
+        .concat(...show.map((p, i) => [(i ? ';  ' : '  ') + p.ids.join('-') + ': ', v(p.An, A)])),
+      S`critical path ${crit.ids.join('-')}`, 'steel.tension.netArea',
+      'A path runs from one edge of the developed plate to the other through holes on successive gauge lines; it may pass between the holes of a line.' + (Lay.mult === 2 ? ' I-shape: the path is taken symmetric about the web, so each flange hole has a mirror hole on the other side.' : ''));
+    rec.add('Net area of the critical path ' + crit.ids.join('-'), S`An = Ag − Σ (hole width · t) + Σ s² t / (4g)`, critSubst(Ag, hl.hw, crit, Lay), S`An = ${u(crit.An, A)}`, 'steel.tension.netArea');
+    An = crit.An;
+    if (Lay.shape === 'plate' && input.splicePl) {
+      const lim = SE.splicePlateMax * Ag;
+      rec.add('Splice or gusset plate limit', S`An ≤ ${SE.splicePlateMax} Ag`, S`${SE.splicePlateMax} · ${v(Ag, A)} = ${v(lim, A)}`, S`An = ${u(Math.min(An, lim), A)}${An > lim ? ' (limit governs)' : ''}`, 'steel.splicePlate');
+      An = Math.min(An, lim);
+    }
+    Object.assign(vals, { holeWidth: hl.hw, AnPath: crit.An, critPath: crit.ids.join('-'), nPaths: sr.count, pathsAll: sr.complete });
+    sr.paths.forEach((p) => { vals['An_' + p.ids.join('-')] = p.An; });
+    out.diagram = { kind: 'layout', shape: Lay.shape, hw: hl.hw, lines: Lay.lines.map((l) => ({ u: l.u, part: l.part })), holes: Lay.holes.map((h) => ({ id: h.id, u: h.u, x: h.x, part: h.part })),
+      path: crit.ids, mirror: Lay.mult === 2,
+      chips: [S`Ag = ${u(Ag, A)}`, S`critical path ${crit.ids.join('-')}: An = ${u(crit.An, A)}`, S`hole width ${u(hl.hw, L)}`] };
+  } else if (bolted) {
+    if (!(input.nHoles >= 0) || !(input.t > 0)) return stop('Give the bolt size, the number of holes and the thickness of the element with the holes.');
+    const hl = holeOf(input, ed), hw = hl.hw;
+    if (!(hw > 0)) return stop('Give the bolt size or the hole diameter.');
     const stag = input.nGauge > 0 ? { n: input.nGauge, s: input.sStag, g: input.gStag } : null;
     if (stag && !(stag.s > 0 && stag.g > 0)) return stop('The stagger needs a pitch s and a gauge g.');
     const na = netArea(Ag, input.nHoles, hw, input.t, stag);
     An = na.An;
-    rec.add('Hole width for net area', S`hole width = standard hole + ${u(SE.holeAdd, L)}`, S`M${input.bolt}: ${v(SE.holeDia(input.bolt), L)} + ${v(SE.holeAdd, L)}`, S`hole width = ${u(hw, L)}`, 'steel.holes');
+    rec.add('Hole width for net area', hl.formula, hl.subst, S`hole width = ${u(hw, L)}`, hl.clause);
     rec.add('Net area', S`An = Ag − Σ(hole width · t) + Σ s² t / (4g)`, S`An = ${v(Ag, A)} − ${input.nHoles} · ${v(hw, L)} · ${v(input.t, L)}${stag ? S` + ${stag.n} · ${v(stag.s, L)}² · ${v(input.t, L)} / (4 · ${v(stag.g, L)})` : ''}`, S`An = ${u(An, A)}`, 'steel.tension.netArea');
     vals.holeWidth = hw;
-    out.diagram.chips.push(S`M${input.bolt} bolts, ${input.nHoles} holes in the section`);
+    out.diagram.chips.push(input.holeFrom === 'typed' ? S`${input.nHoles} holes in the section` : S`M${input.bolt} bolts, ${input.nHoles} holes in the section`);
   } else rec.add('Net area', S`An = Ag for a welded connection (no holes)`, null, S`An = ${u(An, A)}`, 'steel.tension.netArea');
   if (!(An > 0)) return stop('The holes remove the whole section. Check the number of holes and the thickness.');
   const sl = shearLagU(input, ed), U = sl.U;
@@ -145,4 +175,50 @@ function run(input, ctx) {
   out.results = [res('An', An, A), res('U', U), res('Ae', Ae, A), res(cap + ' yielding', aY, F), res(cap + ' rupture', aR, F), res('Available strength', gov, F)];
   out.steps = rec.steps; out.verdict = verdictOf(out.checks);
   return { vals, result: out };
+}
+
+// Hole width for net area: from the bolt size (standard hole + 2 mm), or a typed nominal hole diameter
+// (+ 2 mm by Sec. 504.3.2, or used as typed when the problem gives the width itself).
+function holeOf(input, ed) {
+  const SE = ed.steel;
+  if (input.holeFrom === 'typed') {
+    const dh = input.dHole, plus = input.holeW !== 'asis';
+    if (!(dh > 0)) return { hw: NaN };
+    return plus ? { hw: dh + SE.holeAdd, formula: S`hole width = nominal hole + ${u(SE.holeAdd, L)}`, subst: S`${v(dh, L)} + ${v(SE.holeAdd, L)}`, clause: 'steel.tension.netArea' }
+      : { hw: dh, formula: S`hole width = typed width (used as given)`, subst: null, clause: 'steel.tension.netArea' };
+  }
+  if (!(input.bolt > 0)) return { hw: NaN };
+  return { hw: holeWidth(input.bolt, ed), formula: S`hole width = standard hole + ${u(SE.holeAdd, L)}`, subst: S`M${input.bolt}: ${v(SE.holeDia(input.bolt), L)} + ${v(SE.holeAdd, L)}`, clause: 'steel.holes' };
+}
+
+// Steps that show how the section was unfolded into the equivalent plate.
+function layoutSteps(rec, Lay, input) {
+  const { shape, g, lines } = Lay;
+  const gaps = [];
+  for (let i = 1; i < lines.length; i++) gaps.push(lines[i].u - lines[i - 1].u);
+  const lineText = [].concat(...lines.map((l, i) => [(i ? ';  ' : '') + 'line ' + (i + 1) + ' (' + partLabel(shape, l.part) + ', ' + l.holes.map((h) => h.id).join(', ') + ')' + (i ? ': g = ' : ''), i ? v(gaps[i - 1], L) : '']));
+  let formula;
+  if (shape === 'plate') formula = S`gauges as typed in the equivalent plate`;
+  else if (shape === 'angle') formula = S`g across the heel = gA + gB − t = gA + gB − ${v(g.t, L)}`;
+  else if (shape === 'channel') formula = S`g across a corner = g1 + g2 − (tf + tw)/2 = g1 + g2 − (${v(g.tf, L)} + ${v(g.tw, L)})/2  (= g1 + g2 − t when tf = tw)`;
+  else formula = S`half section, symmetric about the web: g flange-to-web = (g1/2) + gw − tf/2 = g + gw − ${v(g.tf / 2, L)}`;
+  rec.add(shape === 'plate' ? 'Gauge lines of the equivalent plate' : 'Unfold the ' + SHAPE_LABEL[shape] + ' into an equivalent plate', formula, lineText, S`${lines.length} gauge lines`, 'steel.tension.netArea',
+    shape === 'plate' ? 'Each hole deducts hole width × the thickness of its own part (tf, tw or t).' : 'Gauge positions are measured along the mid-thickness lines; each hole deducts hole width × the thickness of its own element.');
+  if (lines.some((l, i) => i && l.t !== lines[i - 1].t))
+    rec.add('Thickness in s² t / (4g) between parts of different thickness', S`t = ${input.tStag !== 'thin' ? 'average of the two parts, (t1 + t2)/2' : 'thinner part crossed'}`, null, S`${input.tStag !== 'thin' ? 'average thickness' : 'thinner thickness (conservative)'}`, 'steel.tension.netArea');
+}
+
+function critSubst(Ag, hw, crit, Lay) {
+  const m = Lay.mult, out = [];
+  out.push('An = ', v(Ag, A), m === 2 ? ' − 2 [' : ' − [');
+  crit.holes.forEach((h, i) => { out.push(i ? ' + ' : '', v(hw, L), ' · ', v(h.tDed, L)); });
+  out.push(']');
+  const segs = crit.segs.filter((s) => s.add > 0);
+  if (segs.length) {
+    out.push(m === 2 ? ' + 2 [' : ' + [');
+    segs.forEach((s, i) => { out.push(i ? ' + ' : '', v(s.s, L), '² · ', v(s.t, L), ' / (4 · ', v(s.g, L), ')'); });
+    out.push(']');
+  }
+  out.push(';  holes ', v(crit.deduct, A), ', stagger ', v(crit.add, A));
+  return out;
 }
